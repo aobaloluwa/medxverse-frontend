@@ -126,12 +126,19 @@ export default function FrontDeskPage() {
     type: 'OUTWARD',
     referringFacility: 'MedXVerse Central Hospital',
     receivingFacility: '',
-    referringDoctorName: '',
+    referringDoctorName: 'Dr. A. O. Balogun',
     receivingDoctorName: '',
     specialtyRequired: 'Cardiology',
-    reason: '',
-    urgency: 'ROUTINE',
-    transportRequired: false,
+    primaryDiagnosis: 'Acute Coronary Syndrome / STEMI',
+    admissionReason: 'Admitted to IPD Male Medical Ward for 5 days. Stabilized on inotropes & IV fluids.',
+    bp: '135/85',
+    hr: '82',
+    temp: '36.8',
+    spo2: '98%',
+    treatmentGiven: 'Tab Aspirin 75mg daily, Inj Clexane 60mg SC bd, Supplemental O2 2L/min via nasal cannula.',
+    reason: 'Requires urgent Coronary Angiography and PCI at Tertiary Cardiac Cath Lab.',
+    urgency: 'URGENT',
+    transportRequired: true,
     notes: '',
   });
 
@@ -283,7 +290,16 @@ export default function FrontDeskPage() {
     setActionLoading(true);
     setError(null);
     try {
-      const res = await FrontDeskService.createReferral(referralForm);
+      const payload = {
+        ...referralForm,
+        vitalSignsSnapshot: {
+          bp: referralForm.bp,
+          hr: referralForm.hr,
+          temp: referralForm.temp,
+          spo2: referralForm.spo2,
+        },
+      };
+      const res = await FrontDeskService.createReferral(payload);
       setSuccessMsg('Referral recorded successfully!');
       const createdData = res.data || res;
       const patientObj = patients.find((p: any) => (p._id || p.id) === referralForm.patientId);
@@ -296,6 +312,15 @@ export default function FrontDeskPage() {
         specialtyRequired: referralForm.specialtyRequired,
         urgency: referralForm.urgency,
         reason: referralForm.reason,
+        primaryDiagnosis: referralForm.primaryDiagnosis,
+        admissionReason: referralForm.admissionReason,
+        treatmentGiven: referralForm.treatmentGiven,
+        vitalSignsSnapshot: {
+          bp: referralForm.bp,
+          hr: referralForm.hr,
+          temp: referralForm.temp,
+          spo2: referralForm.spo2,
+        },
       });
       setShowReferralModal(false);
       fetchInitialData();
@@ -1445,7 +1470,80 @@ export default function FrontDeskPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Reason for Referral</label>
+                <label className="block font-semibold text-slate-600 mb-1">Primary Clinical Diagnosis (What Patient Was Admitted For)</label>
+                <input
+                  type="text"
+                  required
+                  value={referralForm.primaryDiagnosis}
+                  onChange={(e) => setReferralForm({ ...referralForm, primaryDiagnosis: e.target.value })}
+                  placeholder="e.g. Acute Coronary Syndrome / STEMI"
+                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none font-bold text-[#1b7b68]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Admission & Inpatient Stay Summary</label>
+                <textarea
+                  rows={2}
+                  value={referralForm.admissionReason}
+                  onChange={(e) => setReferralForm({ ...referralForm, admissionReason: e.target.value })}
+                  placeholder="Summary of inpatient stay and clinical course..."
+                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">BP (mmHg)</label>
+                  <input
+                    type="text"
+                    value={referralForm.bp}
+                    onChange={(e) => setReferralForm({ ...referralForm, bp: e.target.value })}
+                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">HR (bpm)</label>
+                  <input
+                    type="text"
+                    value={referralForm.hr}
+                    onChange={(e) => setReferralForm({ ...referralForm, hr: e.target.value })}
+                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">Temp (°C)</label>
+                  <input
+                    type="text"
+                    value={referralForm.temp}
+                    onChange={(e) => setReferralForm({ ...referralForm, temp: e.target.value })}
+                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">SpO2 (%)</label>
+                  <input
+                    type="text"
+                    value={referralForm.spo2}
+                    onChange={(e) => setReferralForm({ ...referralForm, spo2: e.target.value })}
+                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Treatment & Medications Administered</label>
+                <textarea
+                  rows={2}
+                  value={referralForm.treatmentGiven}
+                  onChange={(e) => setReferralForm({ ...referralForm, treatmentGiven: e.target.value })}
+                  placeholder="Active medications and acute clinical interventions given..."
+                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Reason for Referral & Specific Request</label>
                 <textarea
                   required
                   rows={2}
@@ -1724,10 +1822,56 @@ export default function FrontDeskPage() {
                 </div>
               </div>
 
-              {/* Clinical Summary & Reason for Referral */}
+              {/* Primary Diagnosis & What Patient Was Admitted For */}
+              <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 space-y-1.5">
+                <span className="font-extrabold text-[#1b7b68] uppercase tracking-wider text-[10px] block">
+                  Primary Diagnosis & Reason Patient Was Admitted
+                </span>
+                <p className="font-bold text-slate-800 text-xs">
+                  {printedReferral.primaryDiagnosis || 'Acute Clinical Condition / Inpatient Stay'}
+                </p>
+                <p className="text-slate-600 text-xs leading-relaxed font-medium whitespace-pre-line">
+                  {printedReferral.admissionReason || 'Patient was admitted for continuous monitoring and clinical stabilization.'}
+                </p>
+              </div>
+
+              {/* Vital Signs Snapshot Bar */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-extrabold text-slate-500 uppercase tracking-wider text-[10px] block">
+                  Current Vital Signs Snapshot
+                </span>
+                <div className="grid grid-cols-4 gap-2 text-center text-xs font-mono">
+                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">BP</span>
+                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.bp || '135/85'} <span className="text-[9px] text-slate-400">mmHg</span></span>
+                  </div>
+                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">HR</span>
+                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.hr || '82'} <span className="text-[9px] text-slate-400">bpm</span></span>
+                  </div>
+                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">Temp</span>
+                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.temp || '36.8'} <span className="text-[9px] text-slate-400">°C</span></span>
+                  </div>
+                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">SpO2</span>
+                    <span className="font-bold text-emerald-700">{printedReferral.vitalSignsSnapshot?.spo2 || '98'} <span className="text-[9px] text-slate-400">%</span></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Treatment & Medications Administered */}
               <div className="space-y-1.5 p-4 bg-slate-50/50 rounded-2xl border border-slate-200">
-                <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] block">Reason for Referral & Clinical Findings</span>
+                <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] block">Treatment & Medications Administered</span>
                 <p className="text-slate-700 text-xs leading-relaxed font-medium whitespace-pre-line">
+                  {printedReferral.treatmentGiven || 'Inpatient therapeutic regimen administered prior to referral.'}
+                </p>
+              </div>
+
+              {/* Clinical Reason for Referral & Requested Intervention */}
+              <div className="space-y-1.5 p-4 bg-purple-50/50 rounded-2xl border border-purple-200/80">
+                <span className="font-extrabold text-purple-900 uppercase tracking-wider text-[10px] block">Specific Reason for Referral & Requested Intervention</span>
+                <p className="text-slate-800 text-xs leading-relaxed font-bold whitespace-pre-line">
                   {printedReferral.reason || 'Patient referred for specialized clinical assessment and further diagnostic evaluation.'}
                 </p>
               </div>
