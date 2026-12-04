@@ -1281,24 +1281,45 @@ export default function FrontDeskPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ward</label>
-                  <input
-                    type="text"
+                  <label className="block font-semibold text-slate-600 mb-1">Ward Location</label>
+                  <select
                     required
                     value={admissionForm.wardId}
                     onChange={(e) => setAdmissionForm({ ...admissionForm, wardId: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none"
-                  />
+                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none font-bold text-indigo-700"
+                  >
+                    <option value="Male Medical Ward">Male Medical Ward</option>
+                    <option value="Female Medical Ward">Female Medical Ward</option>
+                    <option value="Male Surgical Ward">Male Surgical Ward</option>
+                    <option value="Female Surgical Ward">Female Surgical Ward</option>
+                    <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
+                    <option value="High Dependency Unit (HDU)">High Dependency Unit (HDU)</option>
+                    <option value="Maternity & Delivery Ward">Maternity & Delivery Ward</option>
+                    <option value="Pediatric & NICU Ward">Pediatric & NICU Ward</option>
+                    <option value="Private VIP Suite">Private VIP Suite</option>
+                    <option value="Isolation & Infection Ward">Isolation & Infection Ward</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Bed Number</label>
-                  <input
-                    type="text"
+                  <label className="block font-semibold text-slate-600 mb-1">Bed Number Tag</label>
+                  <select
                     required
                     value={admissionForm.bedNumber}
                     onChange={(e) => setAdmissionForm({ ...admissionForm, bedNumber: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none"
-                  />
+                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none font-bold text-slate-800"
+                  >
+                    <option value="Bed A-101">Bed A-101 (General)</option>
+                    <option value="Bed A-102">Bed A-102 (General)</option>
+                    <option value="Bed A-103">Bed A-103 (General)</option>
+                    <option value="Bed A-104">Bed A-104 (General)</option>
+                    <option value="Bed B-201">Bed B-201 (Monitored)</option>
+                    <option value="Bed B-202">Bed B-202 (Monitored)</option>
+                    <option value="Bed ICU-01">Bed ICU-01 (Ventilator)</option>
+                    <option value="Bed ICU-02">Bed ICU-02 (Ventilator)</option>
+                    <option value="Bed MAT-01">Bed MAT-01 (Maternity)</option>
+                    <option value="Bed MAT-02">Bed MAT-02 (Maternity)</option>
+                    <option value="Bed PED-01">Bed PED-01 (Pediatric Cot)</option>
+                  </select>
                 </div>
               </div>
 
@@ -1633,24 +1654,41 @@ export default function FrontDeskPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ward</label>
-                  <input
-                    type="text"
+                  <label className="block font-semibold text-slate-600 mb-1">Ward Location</label>
+                  <select
                     required
                     value={visitorForm.wardId}
                     onChange={(e) => setVisitorForm({ ...visitorForm, wardId: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                  />
+                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none font-bold text-emerald-800"
+                  >
+                    <option value="Male Medical Ward">Male Medical Ward</option>
+                    <option value="Female Medical Ward">Female Medical Ward</option>
+                    <option value="Male Surgical Ward">Male Surgical Ward</option>
+                    <option value="Female Surgical Ward">Female Surgical Ward</option>
+                    <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
+                    <option value="High Dependency Unit (HDU)">High Dependency Unit (HDU)</option>
+                    <option value="Maternity & Delivery Ward">Maternity & Delivery Ward</option>
+                    <option value="Pediatric & NICU Ward">Pediatric & NICU Ward</option>
+                    <option value="Private VIP Suite">Private VIP Suite</option>
+                    <option value="Isolation & Infection Ward">Isolation & Infection Ward</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Bed Number</label>
-                  <input
-                    type="text"
+                  <label className="block font-semibold text-slate-600 mb-1">Bed Number Tag</label>
+                  <select
                     required
                     value={visitorForm.bedNumber}
                     onChange={(e) => setVisitorForm({ ...visitorForm, bedNumber: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                  />
+                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none font-bold text-slate-800"
+                  >
+                    <option value="Bed A-101">Bed A-101 (General)</option>
+                    <option value="Bed A-102">Bed A-102 (General)</option>
+                    <option value="Bed A-103">Bed A-103 (General)</option>
+                    <option value="Bed B-201">Bed B-201 (Monitored)</option>
+                    <option value="Bed ICU-01">Bed ICU-01 (Ventilator)</option>
+                    <option value="Bed MAT-01">Bed MAT-01 (Maternity)</option>
+                    <option value="Bed PED-01">Bed PED-01 (Pediatric Cot)</option>
+                  </select>
                 </div>
               </div>
 
