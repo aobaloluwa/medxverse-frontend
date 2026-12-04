@@ -73,6 +73,7 @@ export default function FrontDeskPage() {
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [showVisitorModal, setShowVisitorModal] = useState(false);
   const [printedPass, setPrintedPass] = useState<any>(null);
+  const [printedReferral, setPrintedReferral] = useState<any>(null);
 
   // Form states
   const [regForm, setRegForm] = useState({
@@ -282,8 +283,20 @@ export default function FrontDeskPage() {
     setActionLoading(true);
     setError(null);
     try {
-      await FrontDeskService.createReferral(referralForm);
+      const res = await FrontDeskService.createReferral(referralForm);
       setSuccessMsg('Referral recorded successfully!');
+      const createdData = res.data || res;
+      const patientObj = patients.find((p: any) => (p._id || p.id) === referralForm.patientId);
+      setPrintedReferral({
+        ...createdData,
+        patientObj,
+        type: referralForm.type,
+        referringFacility: referralForm.referringFacility,
+        receivingFacility: referralForm.receivingFacility,
+        specialtyRequired: referralForm.specialtyRequired,
+        urgency: referralForm.urgency,
+        reason: referralForm.reason,
+      });
       setShowReferralModal(false);
       fetchInitialData();
     } catch (err: any) {
@@ -875,12 +888,13 @@ export default function FrontDeskPage() {
                   <th className="p-3">Specialty</th>
                   <th className="p-3">Urgency</th>
                   <th className="p-3">Status</th>
+                  <th className="p-3 text-right rounded-r-xl">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {referrals.filter((r) => referralFilter === 'ALL' || r.type === referralFilter).length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
+                    <td colSpan={8} className="p-8 text-center text-slate-400">
                       No referral records found.
                     </td>
                   </tr>
@@ -917,6 +931,20 @@ export default function FrontDeskPage() {
                           <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">
                             {ref.status}
                           </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => {
+                              const patientObj = patients.find((p: any) => (p._id || p.id) === (ref.patientId?._id || ref.patientId?.id || ref.patientId));
+                              setPrintedReferral({
+                                ...ref,
+                                patientObj: ref.patientId && typeof ref.patientId === 'object' ? ref.patientId : patientObj,
+                              });
+                            }}
+                            className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-lg font-bold text-[11px] hover:bg-purple-100 transition inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3.5 h-3.5" /> Print PDF
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -1581,6 +1609,160 @@ export default function FrontDeskPage() {
                 className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs flex items-center gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5" /> Print Badge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRINTABLE CLINICAL REFERRAL LETTERHEAD MODAL */}
+      {printedReferral && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-8 space-y-6 shadow-2xl border border-slate-100 my-8">
+            {/* Top Toolbar Actions */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 print:hidden">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-purple-600" /> Printable Referral Letterhead
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition shadow-sm"
+                >
+                  <Printer className="w-4 h-4" /> Print Referral Document (PDF)
+                </button>
+                <button
+                  onClick={() => setPrintedReferral(null)}
+                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Printable Document Area */}
+            <div id="printable-referral-document" className="space-y-6 text-slate-800 text-xs font-sans">
+              {/* Header Letterhead */}
+              <div className="border-b-2 border-slate-800 pb-4 flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-[#1b7b68] font-black text-lg tracking-tight">
+                    <Building className="w-6 h-6" /> MedXVerse Central Hospital
+                  </div>
+                  <p className="text-[11px] font-semibold text-slate-600 mt-0.5">Teaching Hospital & Multi-Specialty Clinical Center</p>
+                  <p className="text-[10px] text-slate-500">Plot 45 Medical City Layout, Victoria Island, Lagos | Tel: +234 800 MEDXVERSE</p>
+                </div>
+                <div className="text-right">
+                  <span className="px-2.5 py-1 bg-purple-100 text-purple-900 font-extrabold text-[10px] rounded uppercase tracking-wider">
+                    {printedReferral.type || 'OUTWARD'} REFERRAL
+                  </span>
+                  <p className="text-[11px] font-mono font-bold text-purple-800 mt-1">
+                    {printedReferral.referralCode || `REF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`}
+                  </p>
+                  <p className="text-[10px] text-slate-400 font-medium">Date: {new Date(printedReferral.createdAt || Date.now()).toLocaleDateString()}</p>
+                </div>
+              </div>
+
+              {/* Title Banner */}
+              <div className="text-center py-2 bg-slate-50 rounded-xl border border-slate-200">
+                <h2 className="text-sm font-black text-slate-800 uppercase tracking-wide">Official Clinical Referral Letterhead</h2>
+              </div>
+
+              {/* Patient Identification Box */}
+              <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-2">
+                <h3 className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#1b7b68]" /> Patient Demographics
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">Patient Full Name</span>
+                    <span className="font-extrabold text-slate-800">
+                      {printedReferral.patientObj?.firstName
+                        ? `${printedReferral.patientObj.firstName} ${printedReferral.patientObj.lastName}`
+                        : printedReferral.patientId?.firstName
+                        ? `${printedReferral.patientId.firstName} ${printedReferral.patientId.lastName}`
+                        : 'Registered Patient'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">MRN Number</span>
+                    <span className="font-mono font-bold text-[#1b7b68]">
+                      {printedReferral.patientObj?.mrn || printedReferral.patientId?.mrn || 'MRN-2025-081'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">Phone Number</span>
+                    <span className="font-semibold text-slate-700">
+                      {printedReferral.patientObj?.phone || printedReferral.patientId?.phone || '+2348000000000'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Referral Pathway Grid */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-1">
+                  <span className="text-purple-700 font-extrabold uppercase text-[10px] block">Referring Facility</span>
+                  <p className="font-bold text-slate-800 text-xs">{printedReferral.referringFacility || 'MedXVerse Central Hospital'}</p>
+                </div>
+                <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-1">
+                  <span className="text-purple-700 font-extrabold uppercase text-[10px] block">Receiving Facility & Unit</span>
+                  <p className="font-bold text-slate-800 text-xs">{printedReferral.receivingFacility || 'Specialty Care Center'}</p>
+                </div>
+              </div>
+
+              {/* Specialty & Urgency Bar */}
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <div>
+                  <span className="text-slate-400 font-bold uppercase text-[10px] block">Specialty Required</span>
+                  <span className="font-extrabold text-[#1b7b68] text-xs">{printedReferral.specialtyRequired || 'Cardiology'}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400 font-bold uppercase text-[10px] block">Urgency Level</span>
+                  <span className="px-2.5 py-0.5 bg-rose-100 text-rose-800 font-black text-[10px] rounded uppercase">
+                    {printedReferral.urgency || 'ROUTINE'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Clinical Summary & Reason for Referral */}
+              <div className="space-y-1.5 p-4 bg-slate-50/50 rounded-2xl border border-slate-200">
+                <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] block">Reason for Referral & Clinical Findings</span>
+                <p className="text-slate-700 text-xs leading-relaxed font-medium whitespace-pre-line">
+                  {printedReferral.reason || 'Patient referred for specialized clinical assessment and further diagnostic evaluation.'}
+                </p>
+              </div>
+
+              {/* Physician Sign-Off & Official Stamp Block */}
+              <div className="pt-8 border-t border-slate-200 flex items-end justify-between">
+                <div className="space-y-1">
+                  <div className="w-48 h-10 border-b border-slate-400 flex items-end">
+                    <span className="font-serif italic text-slate-600 text-xs">Dr. A. O. Balogun</span>
+                  </div>
+                  <p className="font-extrabold text-slate-800 text-xs">Referring Attending Physician</p>
+                  <p className="text-[10px] text-slate-500 font-mono">MDCN Reg #: MDCN/2022/89412</p>
+                </div>
+
+                <div className="w-28 h-28 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center text-center p-2 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span>Hospital Official Seal & Stamp</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Bottom Actions */}
+            <div className="pt-4 border-t border-slate-100 flex justify-end gap-3 print:hidden">
+              <button
+                type="button"
+                onClick={() => setPrintedReferral(null)}
+                className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-200 transition"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition flex items-center gap-2"
+              >
+                <Printer className="w-4 h-4" /> Print Document (PDF)
               </button>
             </div>
           </div>
