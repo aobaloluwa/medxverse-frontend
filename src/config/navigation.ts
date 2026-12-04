@@ -32,7 +32,6 @@ import {
   GraduationCap,
   Scale,
   Cpu,
-  MessageSquare,
 } from 'lucide-react';
 
 import { AccountType } from '@/types/auth.types';
@@ -65,15 +64,9 @@ export const NAV_CONFIG: Record<AccountType, NavItem[]> = {
     },
 
     {
-      label: 'Pediatrics, NICU & MCH',
+      label: 'Maternal & Child Health',
       href: '/hms/mch',
       icon: Baby,
-    },
-
-    {
-      label: 'Rehabilitation & Allied Health',
-      href: '/hms/clinical-specialties',
-      icon: HeartPulse,
     },
 
     {
@@ -107,13 +100,7 @@ export const NAV_CONFIG: Record<AccountType, NavItem[]> = {
     },
 
     {
-      label: 'Communication & Messaging',
-      href: '/staff/messages',
-      icon: MessageSquare,
-    },
-
-    {
-      label: 'Reports & System Architecture',
+      label: 'Reports & System',
       href: '/hms/reports-system',
       icon: Cpu,
     },

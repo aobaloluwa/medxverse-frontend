@@ -4,9 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
-import { NAV_CONFIG, NavItem } from '@/config/navigation';
+import { NAV_CONFIG } from '@/config/navigation';
 import { AccountType } from '@/types/auth.types';
-import { LogOut, ChevronRight, Sparkles } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -50,7 +50,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onCloseMobile }: Si
 
       {/* Fixed Left Sidebar Container */}
       <aside
-        className={`fixed top-16 left-0 bottom-0 z-40 bg-white border-r border-slate-100/80 flex flex-col justify-between py-3.5 transition-all duration-300 ease-in-out font-sans overflow-hidden ${
+        className={`fixed top-16 left-0 bottom-0 z-40 bg-white border-r border-slate-100 flex flex-col justify-between py-3.5 transition-all duration-300 ease-in-out font-sans overflow-hidden ${
           isCollapsed ? 'w-20 px-2.5' : 'w-64 px-3'
         } ${
           isMobileOpen
@@ -58,22 +58,22 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onCloseMobile }: Si
             : '-translate-x-full md:translate-x-0'
         }`}
       >
-        {/* Navigation Scrollable Workspace */}
+        {/* Navigation Items */}
         <div className="flex-1 min-h-0 space-y-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pr-0.5">
-          {visibleNavItems.map((item) => {
+          {visibleNavItems.map((item, idx) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
 
             return (
               <Link
-                key={`${item.href}-${item.label}`}
+                key={`${item.href}-${idx}`}
                 href={item.href}
                 onClick={onCloseMobile}
                 title={isCollapsed ? item.label : undefined}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-200 group ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 group ${
                   isActive
-                    ? 'bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/25 font-bold'
-                    : 'text-slate-600 hover:text-[#1b7b68] hover:bg-[#1b7b68]/5'
+                    ? 'bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20 font-bold'
+                    : 'text-slate-500 hover:text-[#1b7b68] hover:bg-[#e8f5f3]/80'
                 } ${isCollapsed ? 'justify-center px-0' : ''}`}
               >
                 <Icon
@@ -82,50 +82,47 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onCloseMobile }: Si
                   }`}
                 />
                 {!isCollapsed && (
-                  <span className="truncate tracking-wide flex-1">{item.label}</span>
-                )}
-                {!isCollapsed && isActive && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                  <span className="truncate tracking-wide">{item.label}</span>
                 )}
               </Link>
             );
           })}
         </div>
 
-        {/* User Card & Sign Out Footer */}
-        <div className="shrink-0 pt-2.5 mt-2 border-t border-slate-100/80 space-y-2">
+        {/* User Card & Logout Section */}
+        <div className="shrink-0 pt-2.5 mt-2 border-t border-slate-100 space-y-2">
           {!isCollapsed ? (
             <>
-              {/* Practitioner / Admin Profile Card */}
-              <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#145e50] to-[#1b7b68] text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm shrink-0">
-                  {account?.name?.substring(0, 2) || 'MD'}
+              {/* Profile Card */}
+              <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50/80 border border-slate-100">
+                <div className="w-7 h-7 rounded-lg bg-[#1b7b68] text-white flex items-center justify-center font-bold text-[11px] uppercase shadow-sm shrink-0">
+                  {account?.name?.substring(0, 2) || 'RM'}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold text-slate-800 truncate leading-tight">
-                    {account?.name || 'Administrator'}
+                  <p className="text-[11px] font-bold text-slate-800 truncate leading-tight">
+                    {account?.name || 'Admin User'}
                   </p>
-                  <p className="text-[10px] font-semibold text-slate-400 truncate leading-tight mt-0.5">
-                    {account?.email || 'admin@medxverse.org'}
+                  <p className="text-[10px] text-slate-400 truncate leading-tight mt-0.5">
+                    {account?.email || 'admin@hospital.com'}
                   </p>
                 </div>
               </div>
 
-              {/* Sign Out Button */}
+              {/* Red Sign Out Pill */}
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-2xl border border-rose-200/80 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition-all duration-200 active:scale-98"
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-rose-200/80 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition-all duration-200 active:scale-98"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" />
-                <span>Sign Out Workstation</span>
+                <span>Sign Out</span>
               </button>
             </>
           ) : (
             <button
               type="button"
               onClick={handleLogout}
-              title="Sign Out Workstation"
+              title="Sign Out"
               className="w-full flex items-center justify-center py-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-all"
             >
               <LogOut className="w-4 h-4" />

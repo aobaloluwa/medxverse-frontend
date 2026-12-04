@@ -21,9 +21,6 @@ import {
   ScanLine,
   Activity,
   ChevronRight,
-  Wifi,
-  Sparkles,
-  Command,
 } from 'lucide-react';
 import { globalSearchService } from '@/services/global-search.service';
 import { GlobalSearchResult } from '@/types/global-search';
@@ -53,15 +50,14 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
   const isHmo = account?.accountType === 'HMO';
   const isHms = account?.accountType === 'HOSPITAL' && account?.userType !== 'STAFF';
 
-  const hospitalName = account?.name || 'MedXVerse Medical Center';
-  const systemSuffix = isHmo ? 'HMO Portal' : 'Clinical Workstation v3.5';
+  const hospitalName = account?.name || 'Hospital';
+  const systemSuffix = isHmo ? 'HMO Portal' : 'Hospital Management System';
 
   const [searchValue, setSearchValue] = useState('');
   const [results, setResults] = useState<GlobalSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -93,17 +89,6 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
       document.title = `${pageTitle} | ${currentHospitalName} ${systemSuffix}`;
     }
   }, [pathname, account, hasHydrated, systemSuffix]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   useEffect(() => {
     if (!isHms) {
@@ -180,91 +165,72 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 w-full h-16 bg-white/90 backdrop-blur-xl border-b border-slate-100/80 z-50 px-4 md:px-6 flex items-center justify-between transition-all duration-300 font-sans shadow-sm">
-      {/* Left Brand & Sidebar Toggle */}
-      <div className="flex items-center gap-3 md:gap-4 min-w-0 sm:min-w-[260px]">
+    <header className="fixed top-0 left-0 right-0 w-full h-16 bg-white/95 backdrop-blur-md border-b border-slate-100 z-50 px-4 md:px-6 flex items-center justify-between transition-all duration-300 font-sans">
+      <div className="flex items-center gap-3 md:gap-5 min-w-0 sm:min-w-[240px]">
         <button
           onClick={onToggleSidebar}
-          className="p-2 rounded-xl text-slate-500 hover:text-[#1b7b68] hover:bg-[#1b7b68]/10 transition-all duration-200 active:scale-95 shrink-0"
-          title={isSidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+          className="p-2 rounded-xl text-slate-500 hover:text-[#1b7b68] hover:bg-[#e8f5f3] transition-all duration-200 active:scale-95 shrink-0"
+          title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label="Toggle sidebar"
         >
           <PanelLeft className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#145e50] via-[#1b7b68] to-[#2ab398] text-white flex items-center justify-center shadow-md shadow-[#1b7b68]/20 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#1b7b68] text-white flex items-center justify-center shadow-md shadow-[#1b7b68]/20 shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
 
           <div className="flex flex-col hidden sm:flex">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-extrabold tracking-tight text-slate-800 leading-tight">
-                {hospitalName}
-              </span>
-              <span className="px-1.5 py-0.5 rounded-full bg-[#1b7b68]/10 text-[#1b7b68] font-bold text-[9px] uppercase tracking-wider">
-                HQ
-              </span>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase flex items-center gap-1.5 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-base font-bold tracking-tight text-slate-800 leading-tight">
+              {hospitalName}
+            </span>
+            <span className="text-[10px] font-semibold text-slate-400 tracking-wider uppercase">
               {systemSuffix}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Center Search Command Bar */}
       <div ref={searchRef} className="flex-1 max-w-xl mx-4 hidden sm:block relative">
-        <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchValue}
-            onFocus={() => {
-              if (searchValue.trim().length >= 2) setSearchOpen(true);
-            }}
-            onChange={(event) => {
-              setSearchValue(event.target.value);
-              setSearchOpen(event.target.value.trim().length >= 2);
-            }}
-            onKeyDown={handleSearchKeyDown}
-            disabled={!isHms}
-            placeholder={
-              isHms
-                ? 'Search patients (MRN), clinical records, appointments, staff...'
-                : 'Search patients, appointments, doctors...'
-            }
-            className="w-full pl-10 pr-12 py-2 bg-slate-50/80 border border-slate-200/60 rounded-2xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1b7b68]/20 focus:bg-white focus:border-[#1b7b68] transition-all duration-200 disabled:cursor-default"
-            aria-label="Search HMS Workstation"
-          />
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+        <input
+          type="text"
+          value={searchValue}
+          onFocus={() => {
+            if (searchValue.trim().length >= 2) setSearchOpen(true);
+          }}
+          onChange={(event) => {
+            setSearchValue(event.target.value);
+            setSearchOpen(event.target.value.trim().length >= 2);
+          }}
+          onKeyDown={handleSearchKeyDown}
+          disabled={!isHms}
+          placeholder={isHms ? 'Search patients, records, appointments, staff...' : 'Search patients, appointments, doctors...'}
+          className="w-full pl-10 pr-10 py-2 bg-slate-50 border border-slate-100 rounded-2xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1b7b68]/20 focus:bg-white focus:border-[#1b7b68] transition-all duration-200 disabled:cursor-default"
+          aria-label="Search HMS"
+        />
 
-          {searchValue ? (
-            <button
-              type="button"
-              onClick={clearSearch}
-              className="absolute right-3 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
-              aria-label="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <kbd className="absolute right-3 hidden md:flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-200/60 text-[10px] font-mono text-slate-500 font-bold border border-slate-300/40">
-              <Command className="w-2.5 h-2.5" />K
-            </kbd>
-          )}
-        </div>
+        {searchValue && isHms && (
+          <button
+            type="button"
+            onClick={clearSearch}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            aria-label="Clear search"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         {searchOpen && isHms && (
-          <div className="absolute left-0 right-0 top-[calc(100%+8px)] bg-white border border-slate-100 rounded-2xl shadow-2xl shadow-slate-900/10 overflow-hidden z-50">
+          <div className="absolute left-0 right-0 top-[calc(100%+10px)] bg-white border border-slate-100 rounded-2xl shadow-2xl shadow-slate-900/10 overflow-hidden">
             {searching ? (
               <div className="px-4 py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin text-[#1b7b68]" />
-                Querying clinical database...
+                Searching hospital records...
               </div>
             ) : results.length > 0 ? (
-              <div className="max-h-[min(70vh,520px)] overflow-y-auto py-1.5 divide-y divide-slate-50">
+              <div className="max-h-[min(70vh,520px)] overflow-y-auto py-1.5">
                 {results.map((result) => {
                   const Icon = iconForType(result.type);
                   return (
@@ -272,25 +238,28 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
                       key={`${result.type}-${result.id}`}
                       type="button"
                       onClick={() => openResult(result)}
-                      className="w-full text-left px-3.5 py-2.5 flex items-center gap-3 hover:bg-[#1b7b68]/5 transition-colors group"
+                      className="w-full text-left px-3 py-2.5 flex items-center gap-3 hover:bg-[#f0f8f6] transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-xl bg-[#1b7b68]/10 text-[#1b7b68] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <div className="w-9 h-9 rounded-xl bg-[#e8f5f3] text-[#1b7b68] flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <p className="text-xs font-bold text-slate-800 truncate">{result.title}</p>
-                          <span className="shrink-0 text-[9px] font-extrabold uppercase tracking-wider text-[#1b7b68] bg-[#1b7b68]/10 px-1.5 py-0.5 rounded-md">
+                          <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide text-[#1b7b68] bg-[#e8f5f3] px-1.5 py-0.5 rounded-md">
                             {result.label}
                           </span>
                         </div>
                         {result.subtitle && (
-                          <p className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">{result.subtitle}</p>
+                          <p className="text-[10px] text-slate-500 truncate mt-0.5">{result.subtitle}</p>
+                        )}
+                        {result.description && (
+                          <p className="text-[10px] text-slate-400 truncate mt-0.5">{result.description}</p>
                         )}
                       </div>
 
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#1b7b68] shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
                     </button>
                   );
                 })}
@@ -298,9 +267,9 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
             ) : (
               <div className="px-4 py-5 text-center">
                 <Search className="w-5 h-5 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-600">No matching medical records</p>
+                <p className="text-xs font-semibold text-slate-600">No matching records found</p>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Try searching by MRN, patient full name, appointment ID, or staff member.
+                  Try a patient name, MRN, phone number, staff name, record ID, or medication.
                 </p>
               </div>
             )}
@@ -308,21 +277,14 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
         )}
       </div>
 
-      {/* Right Workstation Actions & Profile */}
       <div className="flex items-center gap-2 md:gap-3 shrink-0">
-        {/* System Health Status Badge */}
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200/60 rounded-xl text-[11px] font-bold text-emerald-800">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-          <span>System Nominal</span>
-        </div>
-
         <button
           type="button"
           onClick={() => router.push(account?.accountType === 'HMO' ? '/hmo/settings' : '/hms/settings')}
           className={`p-2 rounded-xl transition-all ${
-            pathname === '/hms/settings' || pathname.startsWith('/hms/settings/')
-              ? 'bg-[#1b7b68]/10 text-[#1b7b68]'
-              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+            pathname === '/hms/settings' || pathname.startsWith('/hms/settings/') || pathname === '/hmo/settings' || pathname.startsWith('/hmo/settings/')
+              ? 'bg-[#e8f5f3] text-[#1b7b68]'
+              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
           }`}
           aria-label="Open settings"
           title="Settings"
@@ -330,17 +292,15 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
           <Settings className="w-5 h-5" />
         </button>
 
-        <div className="h-6 w-px bg-slate-200 mx-0.5 hidden md:block" />
+        <div className="h-6 w-px bg-slate-200 mx-1 hidden md:block" />
 
-        {/* User Profile Avatar Pill */}
-        <div className="flex items-center gap-2.5 pl-1">
-          <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#1b7b68] to-[#145e50] border-2 border-white shadow-sm flex items-center justify-center text-white font-bold text-xs overflow-hidden">
+        <div className="flex items-center gap-3 pl-1">
+          <div className="w-9 h-9 rounded-full bg-[#e8f5f3] border-2 border-[#1b7b68]/30 flex items-center justify-center text-[#1b7b68] font-bold text-xs overflow-hidden">
             <img
               src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${account?.name || 'Admin'}`}
               alt="Avatar"
               className="w-full h-full object-cover"
             />
-            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
           </div>
         </div>
       </div>
