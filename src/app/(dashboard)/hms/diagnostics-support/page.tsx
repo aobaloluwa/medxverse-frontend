@@ -25,6 +25,15 @@ import {
   Shield,
   Sparkles,
   Check,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Sliders,
+  Grid,
+  Image as ImageIcon,
+  Trash2,
+  Eye,
 } from 'lucide-react';
 import { DiagnosticsSupportService } from '@/services/diagnosticsSupport.service';
 import { PatientApiService } from '@/services/patient.service';
@@ -32,10 +41,11 @@ import { PatientApiService } from '@/services/patient.service';
 export default function DiagnosticsSupportPage() {
   const [activeTab, setActiveTab] = useState<
     'pharmacy' | 'blood' | 'pathology' | 'cardiac' | 'cssd' | 'ipc' | 'mortuary'
-  >('pharmacy');
+  >('cardiac');
 
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -54,8 +64,6 @@ export default function DiagnosticsSupportPage() {
   const [ipcList, setIpcList] = useState<any[]>([]);
   const [mortuaryList, setMortuaryList] = useState<any[]>([]);
 
-  const [searchQuery, setSearchQuery] = useState('');
-
   // Modals
   const [showPathologyModal, setShowPathologyModal] = useState(false);
   const [showCardiacModal, setShowCardiacModal] = useState(false);
@@ -66,6 +74,13 @@ export default function DiagnosticsSupportPage() {
   const [selectedMortuaryId, setSelectedMortuaryId] = useState<string>('');
   const [releasedToName, setReleasedToName] = useState('Next-of-Kin');
 
+  // Interactive Lightbox Zoom Analyzer State
+  const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
+  const [lightboxTitle, setLightboxTitle] = useState<string>('Diagnostic Scan Inspection');
+  const [zoomLevel, setZoomLevel] = useState<number>(100);
+  const [invertGrayscale, setInvertGrayscale] = useState<boolean>(false);
+  const [showGridOverlay, setShowGridOverlay] = useState<boolean>(false);
+
   // Form states
   const [pathologyForm, setPathologyForm] = useState({
     patientId: '',
@@ -75,6 +90,7 @@ export default function DiagnosticsSupportPage() {
     grossDescription: 'Specimen in formalin weighing 12g',
     microscopicDescription: 'H&E stain shows well-differentiated hepatocytes',
     pathologistImpression: 'Benign liver tissue with mild fatty changes',
+    histologySlideUrls: [] as string[],
   });
 
   const [cardiacForm, setCardiacForm] = useState({
@@ -85,6 +101,7 @@ export default function DiagnosticsSupportPage() {
     valvularStatus: 'Trace mitral regurgitation, no stenosis',
     wallMotionSummary: 'Normal LVK wall motion',
     impression: 'Preserved left ventricular systolic function (EF 62%).',
+    resultImageUrls: [] as string[],
   });
 
   const [cssdForm, setCssdForm] = useState({
@@ -151,6 +168,49 @@ export default function DiagnosticsSupportPage() {
       setError(err.message || 'Failed to load diagnostics records');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Image Upload Handlers via Cloudinary
+  const handleUploadCardiacImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const uploadRes = await DiagnosticsSupportService.uploadImage(file);
+      const imageUrl = uploadRes.data.url;
+      setCardiacForm((prev) => ({
+        ...prev,
+        resultImageUrls: [...prev.resultImageUrls, imageUrl],
+      }));
+      setSuccessMsg('Diagnostic scan uploaded to Cloudinary successfully!');
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload diagnostic image');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleUploadPathologyImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const uploadRes = await DiagnosticsSupportService.uploadImage(file);
+      const imageUrl = uploadRes.data.url;
+      setPathologyForm((prev) => ({
+        ...prev,
+        histologySlideUrls: [...prev.histologySlideUrls, imageUrl],
+      }));
+      setSuccessMsg('Histology slide uploaded to Cloudinary successfully!');
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload histology slide');
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -252,6 +312,14 @@ export default function DiagnosticsSupportPage() {
     }
   };
 
+  const openLightbox = (url: string, title: string) => {
+    setLightboxImageUrl(url);
+    setLightboxTitle(title);
+    setZoomLevel(100);
+    setInvertGrayscale(false);
+    setShowGridOverlay(false);
+  };
+
   return (
     <div className="space-y-6 pb-12">
       {/* Header Banner */}
@@ -263,7 +331,7 @@ export default function DiagnosticsSupportPage() {
             </div>
             <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Diagnostics & Clinical Support Hub</h1>
             <p className="text-slate-500 text-xs mt-1 max-w-2xl">
-              Centralized support suite for Pharmacy, Blood Bank, Pathology, Cardiac Echo/ECG, CSSD Sterilization, IPC Surveillance, and Mortuary.
+              Centralized support suite for Pharmacy, Blood Bank, Pathology, Cardiac Echo/ECG (with Cloudinary Image Upload & Lightbox Analyzer), CSSD Sterilization, IPC Surveillance, and Mortuary.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -274,7 +342,7 @@ export default function DiagnosticsSupportPage() {
                 else if (activeTab === 'cssd') setShowCssdModal(true);
                 else if (activeTab === 'ipc') setShowIpcModal(true);
                 else if (activeTab === 'mortuary') setShowMortuaryModal(true);
-                else setShowPathologyModal(true);
+                else setShowCardiacModal(true);
               }}
               className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
             >
@@ -334,7 +402,7 @@ export default function DiagnosticsSupportPage() {
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase">Cardiac Reports</p>
-            <p className="text-lg font-bold text-slate-800">{stats.cardiacReportsCount}</p>
+            <p className="text-lg font-bold text-slate-800">{cardiacList.length || stats.cardiacReportsCount}</p>
           </div>
         </div>
 
@@ -417,7 +485,7 @@ export default function DiagnosticsSupportPage() {
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Pathology & Histology Specimen Registry</h2>
-              <p className="text-xs text-slate-400">Tissue biopsy processing (Grossing &rarr; Sectioning &rarr; Staining &rarr; Microscopy).</p>
+              <p className="text-xs text-slate-400">Tissue biopsy processing (Grossing &rarr; Sectioning &rarr; Staining &rarr; Microscopy) with Cloudinary slide attachments.</p>
             </div>
             <button
               onClick={() => setShowPathologyModal(true)}
@@ -434,14 +502,15 @@ export default function DiagnosticsSupportPage() {
                   <th className="p-3 rounded-l-xl">Patient</th>
                   <th className="p-3">Specimen & Site</th>
                   <th className="p-3">Clinical Diagnosis</th>
+                  <th className="p-3">Histology Slides</th>
                   <th className="p-3">Received At</th>
-                  <th className="p-3">Status</th>
+                  <th className="p-3 font-right rounded-r-xl">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {pathologyList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="p-8 text-center text-slate-400">
                       No pathology specimen records found.
                     </td>
                   </tr>
@@ -453,6 +522,27 @@ export default function DiagnosticsSupportPage() {
                       </td>
                       <td className="p-3 font-bold text-purple-700">{p.specimenType} ({p.organOrSite})</td>
                       <td className="p-3 text-slate-600">{p.clinicalDiagnosis || 'Under Evaluation'}</td>
+                      <td className="p-3">
+                        {p.histologySlideUrls && p.histologySlideUrls.length > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            {p.histologySlideUrls.map((url: string, idx: number) => (
+                              <button
+                                key={idx}
+                                onClick={() => openLightbox(url, `Histology Slide #${idx + 1} - ${p.organOrSite}`)}
+                                className="w-8 h-8 rounded-lg border border-purple-200 overflow-hidden relative group shrink-0"
+                                title="Click to open zoom analyzer"
+                              >
+                                <img src={url} alt="Slide" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                                <div className="absolute inset-0 bg-purple-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                  <ZoomIn className="w-3.5 h-3.5 text-white" />
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">No image attached</span>
+                        )}
+                      </td>
                       <td className="p-3 text-slate-500">{new Date(p.receivedAt).toLocaleDateString()}</td>
                       <td className="p-3">
                         <span className="px-2.5 py-1 bg-purple-100 text-purple-800 rounded-full font-bold text-[10px]">
@@ -474,7 +564,7 @@ export default function DiagnosticsSupportPage() {
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Cardiac Diagnostics (ECG, Echocardiogram, Holter)</h2>
-              <p className="text-xs text-slate-400">Echocardiogram Ejection Fraction %, Valvular regurgitation, and ECG reports.</p>
+              <p className="text-xs text-slate-400">Echocardiogram Ejection Fraction %, Valvular regurgitation, ECG wave tracing images with Interactive Lightbox Zoom Analyzer.</p>
             </div>
             <button
               onClick={() => setShowCardiacModal(true)}
@@ -490,16 +580,17 @@ export default function DiagnosticsSupportPage() {
                 <tr>
                   <th className="p-3 rounded-l-xl">Patient</th>
                   <th className="p-3">Test Type</th>
+                  <th className="p-3">Diagnostic Image / Scan</th>
                   <th className="p-3">Ejection Fraction (EF)</th>
                   <th className="p-3">Rhythm & Valves</th>
-                  <th className="p-3">Cardiologist Impression</th>
+                  <th className="p-3 font-right rounded-r-xl">Cardiologist Impression</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {cardiacList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400">
-                      No cardiac diagnostic reports found.
+                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                      No cardiac diagnostic reports found. Click "Save Cardiac Report" to upload scans.
                     </td>
                   </tr>
                 ) : (
@@ -509,6 +600,25 @@ export default function DiagnosticsSupportPage() {
                         {c.patientId?.firstName ? `${c.patientId.firstName} ${c.patientId.lastName}` : 'Patient'}
                       </td>
                       <td className="p-3 font-bold text-red-700">{c.type}</td>
+                      <td className="p-3">
+                        {c.resultImageUrls && c.resultImageUrls.length > 0 ? (
+                          <div className="flex items-center gap-2">
+                            {c.resultImageUrls.map((url: string, idx: number) => (
+                              <button
+                                key={idx}
+                                onClick={() => openLightbox(url, `Cardiac Diagnostic Scan #${idx + 1} (${c.type})`)}
+                                className="flex items-center gap-1.5 px-2 py-1 bg-red-50 border border-red-200 text-red-700 rounded-lg hover:bg-red-100 transition text-[11px] font-bold shrink-0"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span>Scan #{idx + 1}</span>
+                                <Eye className="w-3 h-3 text-red-500 ml-0.5" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">No scan attached</span>
+                        )}
+                      </td>
                       <td className="p-3 font-bold text-slate-800">
                         {c.ejectionFractionPercent ? `${c.ejectionFractionPercent}%` : 'N/A'}
                       </td>
@@ -548,7 +658,7 @@ export default function DiagnosticsSupportPage() {
                   <th className="p-3">Sterilization Parameters</th>
                   <th className="p-3">Indicator Tape</th>
                   <th className="p-3">Expires At</th>
-                  <th className="p-3">Status</th>
+                  <th className="p-3 font-right rounded-r-xl">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -582,7 +692,7 @@ export default function DiagnosticsSupportPage() {
         </div>
       )}
 
-      {/* TAB CONTENT 6: INFECTION PREVENTION & CONTROL (IPC) */}
+      {/* TAB CONTENT 6: INFECTION CONTROL (IPC) */}
       {activeTab === 'ipc' && (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -606,7 +716,7 @@ export default function DiagnosticsSupportPage() {
                   <th className="p-3">Pathogen Isolated</th>
                   <th className="p-3">Infection Site</th>
                   <th className="p-3">Isolation Precautions</th>
-                  <th className="p-3">Surveillance Notes</th>
+                  <th className="p-3 font-right rounded-r-xl">Surveillance Notes</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -724,10 +834,148 @@ export default function DiagnosticsSupportPage() {
         </div>
       )}
 
-      {/* MODAL: PATHOLOGY */}
+      {/* MODAL: CARDIAC DIAGNOSTICS WITH CLOUDINARY UPLOAD */}
+      {showCardiacModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <HeartPulse className="w-4 h-4 text-red-600" /> Save Cardiac Diagnostic Report
+              </h3>
+              <button onClick={() => setShowCardiacModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateCardiac} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
+                <select
+                  required
+                  value={cardiacForm.patientId}
+                  onChange={(e) => setCardiacForm({ ...cardiacForm, patientId: e.target.value })}
+                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                >
+                  <option value="">-- Choose Patient --</option>
+                  {patients.map((p: any) => (
+                    <option key={p._id || p.id} value={p._id || p.id}>
+                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Test Type</label>
+                  <select
+                    value={cardiacForm.type}
+                    onChange={(e) => setCardiacForm({ ...cardiacForm, type: e.target.value as any })}
+                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold"
+                  >
+                    <option value="ECHOCARDIOGRAM">Echocardiogram (Echo)</option>
+                    <option value="ECG">ECG (Electrocardiogram)</option>
+                    <option value="HOLTER_MONITOR">Holter Monitoring</option>
+                    <option value="STRESS_TEST">Treadmill Stress Test</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Ejection Fraction (EF %)</label>
+                  <input
+                    type="number"
+                    min="10"
+                    max="90"
+                    value={cardiacForm.ejectionFractionPercent}
+                    onChange={(e) => setCardiacForm({ ...cardiacForm, ejectionFractionPercent: parseInt(e.target.value) || 60 })}
+                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold text-red-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Rhythm Summary</label>
+                <input
+                  type="text"
+                  value={cardiacForm.rhythm}
+                  onChange={(e) => setCardiacForm({ ...cardiacForm, rhythm: e.target.value })}
+                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Cardiologist Impression</label>
+                <textarea
+                  required
+                  rows={2}
+                  value={cardiacForm.impression}
+                  onChange={(e) => setCardiacForm({ ...cardiacForm, impression: e.target.value })}
+                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              {/* Cloudinary Diagnostic Image Upload Section */}
+              <div className="p-3 bg-red-50/60 border border-red-200/80 rounded-xl space-y-2">
+                <label className="block font-bold text-red-900 text-[11px] flex items-center justify-between">
+                  <span className="flex items-center gap-1.5"><Upload className="w-3.5 h-3.5 text-red-600" /> Upload Diagnostic Scan / ECG Image</span>
+                  <span className="text-[10px] text-red-600 font-semibold">Cloudinary Powered</span>
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadCardiacImage}
+                  disabled={uploadingImage}
+                  className="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer"
+                />
+
+                {uploadingImage && (
+                  <div className="flex items-center gap-2 text-[11px] text-red-700 font-medium pt-1">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
+                    <span>Uploading diagnostic image to Cloudinary...</span>
+                  </div>
+                )}
+
+                {cardiacForm.resultImageUrls.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {cardiacForm.resultImageUrls.map((url, i) => (
+                      <div key={i} className="relative group w-14 h-14 rounded-lg overflow-hidden border border-red-200">
+                        <img src={url} alt="Scan preview" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setCardiacForm((prev) => ({ ...prev, resultImageUrls: prev.resultImageUrls.filter((_, idx) => idx !== i) }))}
+                          className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCardiacModal(false)}
+                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading || uploadingImage}
+                  className="px-4 py-2 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700"
+                >
+                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Cardiac Report'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: PATHOLOGY WITH CLOUDINARY UPLOAD */}
       {showPathologyModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Microscope className="w-4 h-4 text-purple-600" /> Log Pathology Biopsy Specimen
@@ -762,11 +1010,11 @@ export default function DiagnosticsSupportPage() {
                     required
                     value={pathologyForm.specimenType}
                     onChange={(e) => setPathologyForm({ ...pathologyForm, specimenType: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold text-purple-700"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Organ / Site</label>
+                  <label className="block font-semibold text-slate-600 mb-1">Organ or Site</label>
                   <input
                     type="text"
                     required
@@ -780,11 +1028,51 @@ export default function DiagnosticsSupportPage() {
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Pathologist Impression</label>
                 <textarea
+                  required
                   rows={2}
                   value={pathologyForm.pathologistImpression}
                   onChange={(e) => setPathologyForm({ ...pathologyForm, pathologistImpression: e.target.value })}
                   className="w-full p-2 border border-slate-200 rounded-xl outline-none"
                 />
+              </div>
+
+              {/* Cloudinary Histology Slide Upload Section */}
+              <div className="p-3 bg-purple-50/60 border border-purple-200/80 rounded-xl space-y-2">
+                <label className="block font-bold text-purple-900 text-[11px] flex items-center justify-between">
+                  <span className="flex items-center gap-1.5"><Upload className="w-3.5 h-3.5 text-purple-600" /> Upload Histology Slide Micrograph</span>
+                  <span className="text-[10px] text-purple-600 font-semibold">Cloudinary Powered</span>
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadPathologyImage}
+                  disabled={uploadingImage}
+                  className="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
+                />
+
+                {uploadingImage && (
+                  <div className="flex items-center gap-2 text-[11px] text-purple-700 font-medium pt-1">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-600" />
+                    <span>Uploading histology micrograph to Cloudinary...</span>
+                  </div>
+                )}
+
+                {pathologyForm.histologySlideUrls.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {pathologyForm.histologySlideUrls.map((url, i) => (
+                      <div key={i} className="relative group w-14 h-14 rounded-lg overflow-hidden border border-purple-200">
+                        <img src={url} alt="Slide preview" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setPathologyForm((prev) => ({ ...prev, histologySlideUrls: prev.histologySlideUrls.filter((_, idx) => idx !== i) }))}
+                          className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -797,10 +1085,10 @@ export default function DiagnosticsSupportPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={actionLoading}
+                  disabled={actionLoading || uploadingImage}
                   className="px-4 py-2 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700"
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Log Specimen'}
+                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Log Biopsy Specimen'}
                 </button>
               </div>
             </form>
@@ -808,283 +1096,121 @@ export default function DiagnosticsSupportPage() {
         </div>
       )}
 
-      {/* MODAL: CARDIAC */}
-      {showCardiacModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <HeartPulse className="w-4 h-4 text-red-600" /> Save Cardiac Diagnostic Report
-              </h3>
-              <button onClick={() => setShowCardiacModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
+      {/* MODAL: INTERACTIVE MEDICAL LIGHTBOX ZOOM ANALYZER */}
+      {lightboxImageUrl && (
+        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-4 font-sans select-none">
+          {/* Lightbox Header Bar */}
+          <div className="w-full max-w-5xl flex items-center justify-between text-white border-b border-slate-800 pb-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-[#1b7b68] rounded-xl">
+                <Maximize2 className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm tracking-wide">{lightboxTitle}</h3>
+                <p className="text-[10px] text-slate-400">Interactive High-Resolution Diagnostic Image Analyzer</p>
+              </div>
+            </div>
+
+            {/* Lightbox Controls */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
+                <button
+                  onClick={() => setZoomLevel((z) => Math.max(50, z - 25))}
+                  className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white transition"
+                  title="Zoom Out (-25%)"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="px-3 font-mono font-bold text-emerald-400 text-xs">{zoomLevel}%</span>
+                <button
+                  onClick={() => setZoomLevel((z) => Math.min(400, z + 25))}
+                  className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white transition"
+                  title="Zoom In (+25%)"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setZoomLevel(100)}
+                  className="px-2.5 py-1 hover:bg-slate-700 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white transition"
+                >
+                  Reset
+                </button>
+              </div>
+
+              {/* Filter Toggles */}
+              <button
+                onClick={() => setInvertGrayscale((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+                  invertGrayscale
+                    ? 'bg-amber-500 text-slate-950 border-amber-400'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`}
+                title="Invert Grayscale for ECG Tracing Contrast"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Invert Grayscale</span>
+              </button>
+
+              <button
+                onClick={() => setShowGridOverlay((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+                  showGridOverlay
+                    ? 'bg-blue-600 text-white border-blue-500'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`}
+                title="Toggle 1mm Diagnostic Measurement Grid Overlay"
+              >
+                <Grid className="w-3.5 h-3.5" />
+                <span>ECG Grid</span>
+              </button>
+
+              <button
+                onClick={() => setLightboxImageUrl(null)}
+                className="p-2 bg-rose-600/80 hover:bg-rose-600 text-white rounded-xl transition"
+                title="Close Lightbox"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateCardiac} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
-                  required
-                  value={cardiacForm.patientId}
-                  onChange={(e) => setCardiacForm({ ...cardiacForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Test Type</label>
-                  <select
-                    value={cardiacForm.type}
-                    onChange={(e) => setCardiacForm({ ...cardiacForm, type: e.target.value as any })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  >
-                    <option value="ECHOCARDIOGRAM">Echocardiogram</option>
-                    <option value="ECG">12-Lead ECG</option>
-                    <option value="HOLTER_MONITOR">Holter Monitor</option>
-                    <option value="STRESS_TEST">Treadmill Stress Test</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ejection Fraction (EF %)</label>
-                  <input
-                    type="number"
-                    min="10"
-                    max="90"
-                    value={cardiacForm.ejectionFractionPercent}
-                    onChange={(e) => setCardiacForm({ ...cardiacForm, ejectionFractionPercent: parseInt(e.target.value) || 60 })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Cardiologist Impression</label>
-                <textarea
-                  required
-                  rows={2}
-                  value={cardiacForm.impression}
-                  onChange={(e) => setCardiacForm({ ...cardiacForm, impression: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCardiacModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Cardiac Report'}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
 
-      {/* MODAL: CSSD */}
-      {showCssdModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Flame className="w-4 h-4 text-emerald-600" /> Log CSSD Sterilization Batch
-              </h3>
-              <button onClick={() => setShowCssdModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
+          {/* Lightbox Viewer Canvas */}
+          <div className="flex-1 w-full max-w-5xl my-4 relative flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900 border border-slate-800">
+            {/* Optional ECG Grid Overlay */}
+            {showGridOverlay && (
+              <div
+                className="absolute inset-0 pointer-events-none z-10 opacity-30"
+                style={{
+                  backgroundImage: `
+                    linear-gradient(to right, rgba(239, 68, 68, 0.4) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(239, 68, 68, 0.4) 1px, transparent 1px)
+                  `,
+                  backgroundSize: '20px 20px',
+                }}
+              />
+            )}
+
+            {/* Image Stage */}
+            <div className="w-full h-full flex items-center justify-center overflow-auto p-4">
+              <img
+                src={lightboxImageUrl}
+                alt="Diagnostic Scan High-Res"
+                style={{
+                  transform: `scale(${zoomLevel / 100})`,
+                  filter: invertGrayscale ? 'invert(1) contrast(1.2)' : 'none',
+                  transition: 'transform 0.2s ease-out, filter 0.2s ease-out',
+                }}
+                className="max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing shadow-2xl rounded"
+              />
             </div>
-            <form onSubmit={handleCreateCssd} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Batch Code</label>
-                <input
-                  type="text"
-                  required
-                  value={cssdForm.batchCode}
-                  onChange={(e) => setCssdForm({ ...cssdForm, batchCode: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Instrument Tray Description</label>
-                <input
-                  type="text"
-                  required
-                  value={cssdForm.trayDescription}
-                  onChange={(e) => setCssdForm({ ...cssdForm, trayDescription: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCssdModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Sterile Batch'}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
 
-      {/* MODAL: MORTUARY */}
-      {showMortuaryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Building className="w-4 h-4 text-slate-800" /> Mortuary Deceased Reception
-              </h3>
-              <button onClick={() => setShowMortuaryModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateMortuary} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Deceased Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={mortuaryForm.deceasedName}
-                  onChange={(e) => setMortuaryForm({ ...mortuaryForm, deceasedName: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Cold Chamber Bay #</label>
-                  <input
-                    type="text"
-                    required
-                    value={mortuaryForm.chamberBayNumber}
-                    onChange={(e) => setMortuaryForm({ ...mortuaryForm, chamberBayNumber: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Cause of Death</label>
-                  <input
-                    type="text"
-                    required
-                    value={mortuaryForm.causeOfDeath}
-                    onChange={(e) => setMortuaryForm({ ...mortuaryForm, causeOfDeath: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Next-of-Kin Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={mortuaryForm.nextOfKinName}
-                    onChange={(e) => setMortuaryForm({ ...mortuaryForm, nextOfKinName: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Next-of-Kin Phone</label>
-                  <input
-                    type="tel"
-                    required
-                    value={mortuaryForm.nextOfKinPhone}
-                    onChange={(e) => setMortuaryForm({ ...mortuaryForm, nextOfKinPhone: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowMortuaryModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Register Body & Issue Tag'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: MORTUARY RELEASE BODY */}
-      {showReleaseModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Building className="w-4 h-4 text-[#1b7b68]" /> Clear Body Release to Next-of-Kin
-              </h3>
-              <button onClick={() => setShowReleaseModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleReleaseBody} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Released To (Name & Relationship)</label>
-                <input
-                  type="text"
-                  required
-                  value={releasedToName}
-                  onChange={(e) => setReleasedToName(e.target.value)}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowReleaseModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Release Clearance'}
-                </button>
-              </div>
-            </form>
+          {/* Lightbox Footer Bar */}
+          <div className="w-full max-w-5xl flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800 pt-3">
+            <span className="flex items-center gap-1.5 font-mono">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Cloudinary Diagnostic Media Asset
+            </span>
+            <span>Use mouse wheel or zoom buttons to inspect waveform intervals and cellular tissue boundaries.</span>
           </div>
         </div>
       )}

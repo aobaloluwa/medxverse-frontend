@@ -31,6 +31,37 @@ async function requestJson<T>(url: string, init: RequestInit = {}, message: stri
 }
 
 export const DiagnosticsSupportService = {
+  // Cloudinary Image Upload
+  async uploadImage(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(`${API_BASE_URL}/diagnostics-support/upload`, {
+      method: 'POST',
+      headers: {
+        ...getAuthHeaders(),
+      },
+      body: formData,
+    });
+
+    const text = await res.text();
+    let json: any = {};
+    try {
+      json = text ? JSON.parse(text) : {};
+    } catch {
+      // Fallback
+    }
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        handleUnauthorizedResponse();
+      }
+      throw new Error(json?.message || `Failed to upload diagnostic image (${res.status})`);
+    }
+
+    return json as { success: boolean; data: { url: string; name: string; publicId: string } };
+  },
+
   // Stats
   async getStats() {
     return requestJson<any>(
