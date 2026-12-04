@@ -31,6 +31,24 @@ async function requestJson<T>(url: string, init: RequestInit = {}, message: stri
 }
 
 export const FrontDeskService = {
+  // --- Wards & Beds API Binding ---
+  async getWards() {
+    return requestJson<any>(
+      `${API_BASE_URL}/bed-ward/wards`,
+      { method: 'GET' },
+      'Failed to fetch hospital wards'
+    );
+  },
+
+  async getBeds(wardId?: string) {
+    const query = wardId ? `?wardId=${encodeURIComponent(wardId)}` : '';
+    return requestJson<any>(
+      `${API_BASE_URL}/bed-ward/beds${query}`,
+      { method: 'GET' },
+      'Failed to fetch available beds'
+    );
+  },
+
   // --- Referrals ---
   async getReferrals(params: { type?: string; status?: string; search?: string } = {}) {
     const query = new URLSearchParams();
