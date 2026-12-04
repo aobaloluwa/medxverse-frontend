@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { QualityComplianceService } from '@/services/qualityCompliance.service';
 import { PatientApiService } from '@/services/patient.service';
+import SearchablePatientSelect from '@/components/common/SearchablePatientSelect';
 
 export default function QualityCompliancePage() {
   const [activeTab, setActiveTab] = useState<
@@ -740,19 +741,12 @@ export default function QualityCompliancePage() {
             <form onSubmit={handleCreateConsent} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={consentForm.patientId}
+                  onSelectPatient={(id) => setConsentForm({ ...consentForm, patientId: id })}
                   required
-                  value={consentForm.patientId}
-                  onChange={(e) => setConsentForm({ ...consentForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
@@ -882,19 +876,12 @@ export default function QualityCompliancePage() {
             <form onSubmit={handleCreateSurveillance} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={surveillanceForm.patientId}
+                  onSelectPatient={(id) => setSurveillanceForm({ ...surveillanceForm, patientId: id })}
                   required
-                  value={surveillanceForm.patientId}
-                  onChange={(e) => setSurveillanceForm({ ...surveillanceForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

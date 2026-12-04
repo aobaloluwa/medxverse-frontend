@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { DiagnosticsSupportService } from '@/services/diagnosticsSupport.service';
 import { PatientApiService } from '@/services/patient.service';
+import SearchablePatientSelect from '@/components/common/SearchablePatientSelect';
 
 export default function DiagnosticsSupportPage() {
   const [activeTab, setActiveTab] = useState<
@@ -849,19 +850,12 @@ export default function DiagnosticsSupportPage() {
             <form onSubmit={handleCreateCardiac} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={cardiacForm.patientId}
+                  onSelectPatient={(id) => setCardiacForm({ ...cardiacForm, patientId: id })}
                   required
-                  value={cardiacForm.patientId}
-                  onChange={(e) => setCardiacForm({ ...cardiacForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -987,19 +981,12 @@ export default function DiagnosticsSupportPage() {
             <form onSubmit={handleCreatePathology} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={pathologyForm.patientId}
+                  onSelectPatient={(id) => setPathologyForm({ ...pathologyForm, patientId: id })}
                   required
-                  value={pathologyForm.patientId}
-                  onChange={(e) => setPathologyForm({ ...pathologyForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

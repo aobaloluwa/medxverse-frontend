@@ -32,6 +32,7 @@ import {
 import { FrontDeskService } from '@/services/frontDesk.service';
 import { PatientApiService } from '@/services/patient.service';
 import { IPatient } from '@/types/patient';
+import SearchablePatientSelect from '@/components/common/SearchablePatientSelect';
 
 export default function FrontDeskPage() {
   const [activeTab, setActiveTab] = useState<'registration' | 'triage' | 'queue' | 'admissions' | 'referrals' | 'visitors'>('registration');
@@ -1143,19 +1144,12 @@ export default function FrontDeskPage() {
             <form onSubmit={handleIssueQueueToken} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={queueForm.patientId}
+                  onSelectPatient={(id) => setQueueForm({ ...queueForm, patientId: id })}
                   required
-                  value={queueForm.patientId}
-                  onChange={(e) => setQueueForm({ ...queueForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
@@ -1224,19 +1218,12 @@ export default function FrontDeskPage() {
             <form onSubmit={handleAdmitPatient} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={admissionForm.patientId}
+                  onSelectPatient={(id) => setAdmissionForm({ ...admissionForm, patientId: id })}
                   required
-                  value={admissionForm.patientId}
-                  onChange={(e) => setAdmissionForm({ ...admissionForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1373,19 +1360,12 @@ export default function FrontDeskPage() {
 
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Patient</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={referralForm.patientId}
+                  onSelectPatient={(id) => setReferralForm({ ...referralForm, patientId: id })}
                   required
-                  value={referralForm.patientId}
-                  onChange={(e) => setReferralForm({ ...referralForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1517,19 +1497,12 @@ export default function FrontDeskPage() {
 
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">Patient to Visit</label>
-                <select
+                <SearchablePatientSelect
+                  patients={patients}
+                  selectedPatientId={visitorForm.patientId}
+                  onSelectPatient={(id) => setVisitorForm({ ...visitorForm, patientId: id })}
                   required
-                  value={visitorForm.patientId}
-                  onChange={(e) => setVisitorForm({ ...visitorForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                >
-                  <option value="">-- Choose Patient --</option>
-                  {patients.map((p: any) => (
-                    <option key={p._id || p.id} value={p._id || p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
