@@ -1,15 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Search, Plus } from 'lucide-react';
-
-const MOCK_CAMPAIGNS = [
-  { id: 1, name: 'Flu Shot Reminder', channel: 'SMS', target: 'All Patients', status: 'Running', sent: '1,200', date: 'Today' },
-  { id: 2, name: 'System Maintenance', channel: 'Email', target: 'Staff', status: 'Scheduled', sent: '0', date: 'Tomorrow' },
-];
+import { useState, useEffect } from 'react';
+import { Search, Plus, Loader2 } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
 
 export default function CommunicationCampaignsPage() {
   const [search, setSearch] = useState('');
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchCampaigns = async () => {
+      try {
+        const response = await apiClient.get<any, any>('/notifications/campaigns');
+        if (mounted) setCampaigns(response.data || []);
+      } catch (err: any) {
+        if (mounted) setError(err.message || 'Failed to load campaigns.');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchCampaigns();
+    return () => { mounted = false; };
+  }, []);
+
+  const filteredCampaigns = campaigns.filter(camp =>
+    camp.name?.toLowerCase().includes(search.toLowerCase()) ||
+    camp.targetAudience?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -35,8 +56,18 @@ export default function CommunicationCampaignsPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
+        {loading ? (
+          <div className="flex h-32 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#1b7b68]" />
+          </div>
+        ) : error ? (
+          <div className="flex h-32 items-center justify-center text-sm text-rose-600">
+            {error}
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Campaign</th>
@@ -47,15 +78,16 @@ export default function CommunicationCampaignsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
-              {MOCK_CAMPAIGNS.map((camp) => (
-                <tr key={camp.id} className="hover:bg-slate-50 cursor-pointer">
+              {filteredCampaigns.map((camp) => (
+                <tr key={camp._id} className="hover:bg-slate-50 cursor-pointer">
                   <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{camp.name}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{camp.channel}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{camp.target}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-700">{camp.sent}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{camp.templateId?.channel || 'Unknown'}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{camp.targetAudience}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-700">{camp.stats?.sent || 0}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">
                     <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset ${
-                      camp.status === 'Running' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
+                      camp.status === 'RUNNING' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
+                      camp.status === 'FAILED' ? 'bg-rose-50 text-rose-700 ring-rose-600/20' :
                       'bg-blue-50 text-blue-700 ring-blue-600/20'
                     }`}>
                       {camp.status}
@@ -63,9 +95,19 @@ export default function CommunicationCampaignsPage() {
                   </td>
                 </tr>
               ))}
+              {filteredCampaigns.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">No campaigns found</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
+        <div className="border-t border-slate-200 px-6 py-4">
+          <p className="text-sm text-slate-500">Showing {filteredCampaigns.length} campaigns</p>
+        </div>
+        </>
+        )}
       </div>
     </div>
   );

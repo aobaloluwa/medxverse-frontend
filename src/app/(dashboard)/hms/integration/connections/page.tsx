@@ -1,17 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Search, Plus } from 'lucide-react';
-
-const MOCK_CONNECTIONS = [
-  { id: 1, connection: 'Sysmex analyser', type: 'ASTM', messages: '3,210', errors: '0', status: 'Up' },
-  { id: 2, connection: 'NIN service', type: 'REST', messages: '412', errors: '2', status: 'Up' },
-  { id: 3, connection: 'DHIS2', type: 'REST', messages: '1', errors: '0', status: 'Monthly' },
-  { id: 4, connection: 'Paystack', type: 'Webhook', messages: '880', errors: '12', status: 'Retrying' },
-];
+import { useState, useEffect } from 'react';
+import { Download, Search, Plus, Loader2 } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
 
 export default function IntegrationConnectionsPage() {
   const [search, setSearch] = useState('');
+  const [connections, setConnections] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchConnections = async () => {
+      try {
+        const response = await apiClient.get<any, any>('/integration/connections');
+        if (mounted) setConnections(response.data || []);
+      } catch (err: any) {
+        if (mounted) setError(err.message || 'Failed to load connections.');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchConnections();
+    return () => { mounted = false; };
+  }, []);
+
+  const filteredConnections = connections.filter(conn =>
+    conn.name?.toLowerCase().includes(search.toLowerCase()) ||
+    conn.type?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -41,8 +60,18 @@ export default function IntegrationConnectionsPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
+        {loading ? (
+          <div className="flex h-32 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#1b7b68]" />
+          </div>
+        ) : error ? (
+          <div className="flex h-32 items-center justify-center text-sm text-rose-600">
+            {error}
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Connection</th>
@@ -53,16 +82,16 @@ export default function IntegrationConnectionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
-              {MOCK_CONNECTIONS.map((conn) => (
-                <tr key={conn.id} className="hover:bg-slate-50 cursor-pointer">
-                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{conn.connection}</td>
+              {filteredConnections.map((conn) => (
+                <tr key={conn._id} className="hover:bg-slate-50 cursor-pointer">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{conn.name}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{conn.type}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{conn.messages}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-rose-600 font-medium">{conn.errors}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{conn.messages || 0}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-rose-600 font-medium">{conn.errors || 0}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">
                     <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset ${
-                      conn.status === 'Up' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
-                      conn.status === 'Retrying' ? 'bg-amber-50 text-amber-700 ring-amber-600/20' :
+                      conn.status === 'UP' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
+                      conn.status === 'DOWN' ? 'bg-rose-50 text-rose-700 ring-rose-600/20' :
                       'bg-blue-50 text-blue-700 ring-blue-600/20'
                     }`}>
                       {conn.status}
@@ -70,12 +99,19 @@ export default function IntegrationConnectionsPage() {
                   </td>
                 </tr>
               ))}
+              {filteredConnections.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">No connections found</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
         <div className="border-t border-slate-200 px-6 py-4">
-          <p className="text-sm text-slate-500">Showing {MOCK_CONNECTIONS.length} of {MOCK_CONNECTIONS.length} &middot; sample data</p>
+          <p className="text-sm text-slate-500">Showing {filteredConnections.length} connections</p>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

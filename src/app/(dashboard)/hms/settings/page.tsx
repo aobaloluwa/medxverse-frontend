@@ -1,17 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Search, SlidersHorizontal } from 'lucide-react';
-
-const MOCK_CHANGELOG = [
-  { id: 1, setting: 'Session timeout', area: 'Security', value: '15 min', by: 'Admin', when: '2 Dec' },
-  { id: 2, setting: 'MRN format', area: 'Numbering', value: 'CMC-######', by: 'Admin', when: '1 Dec' },
-  { id: 3, setting: 'AI scribe', area: 'Feature flags', value: 'On (OPD, O&G)', by: 'Med. Director', when: '28 Nov' },
-  { id: 4, setting: 'Default language', area: 'Localisation', value: 'English', by: 'Admin', when: '20 Nov' },
-];
+import { useState, useEffect } from 'react';
+import { Download, Search, SlidersHorizontal, Loader2 } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
 
 export default function SettingsOverviewPage() {
   const [search, setSearch] = useState('');
+  const [logs, setLogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchLogs = async () => {
+      try {
+        const response = await apiClient.get<any, any>('/administration/audit-logs?limit=50');
+        if (mounted) setLogs(response.data?.logs || []);
+      } catch (err: any) {
+        if (mounted) setError(err.message || 'Failed to load audit logs.');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchLogs();
+    return () => { mounted = false; };
+  }, []);
+
+  const filteredLogs = logs.filter(log =>
+    log.action?.toLowerCase().includes(search.toLowerCase()) ||
+    log.resource?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -39,33 +58,52 @@ export default function SettingsOverviewPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
+        {loading ? (
+          <div className="flex h-32 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#1b7b68]" />
+          </div>
+        ) : error ? (
+          <div className="flex h-32 items-center justify-center text-sm text-rose-600">
+            {error}
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Setting</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Area</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Value</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Changed By</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">When</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Action</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Resource</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Value (Payload)</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">User</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
-              {MOCK_CHANGELOG.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 cursor-pointer">
-                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{log.setting}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{log.area}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-700">{log.value}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{log.by}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{log.when}</td>
+              {filteredLogs.map((log) => (
+                <tr key={log._id || Math.random()} className="hover:bg-slate-50 cursor-pointer">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{log.action}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{log.resource}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-700">
+                    <span className="truncate max-w-[200px] inline-block">{JSON.stringify(log.payload || {})}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{log.userId?.firstName || log.userId?.name || 'System'}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{new Date(log.timestamp).toLocaleString()}</td>
                 </tr>
               ))}
+              {filteredLogs.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">No logs found</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
         <div className="border-t border-slate-200 px-6 py-4">
-          <p className="text-sm text-slate-500">Showing {MOCK_CHANGELOG.length} of {MOCK_CHANGELOG.length} &middot; sample data</p>
+          <p className="text-sm text-slate-500">Showing {filteredLogs.length} entries</p>
         </div>
+        </>
+        )}
       </div>
     </div>
   );
