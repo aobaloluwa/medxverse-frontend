@@ -22,7 +22,7 @@ import {
 import { AccountType } from '@/types/auth.types';
 import { authService } from '@/services/auth.service';
 
-import medxverseLogo from '@/assets/images/IMG_0344-Photoroom.png';
+import mhmsLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -110,23 +110,20 @@ export default function RegisterPage() {
       <div className="relative mx-auto z-10 w-full max-w-[520px]">
         {/* Header */}
         <div className="mb-8 flex flex-col items-center text-center">
-          {/* Logo intentionally hidden to match Login page */}
-{/*           
           <Link
             href="/"
             aria-label="MedXverse home"
-            className="mb-4 flex h-20 w-36 items-center justify-center transition-opacity hover:opacity-85"
+            className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 p-2 backdrop-blur-md shadow-lg border border-white/20 transition-opacity hover:opacity-85"
           >
             <Image
-              src={medxverseLogo}
+              src={mhmsLogo}
               alt="MedXverse"
               priority
-              width={150}
-              height={70}
-              className="h-auto max-h-16 w-auto object-contain"
+              width={64}
+              height={64}
+              className="h-full w-full object-contain rounded-xl"
             />
           </Link>
-          */}
 
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             Create account

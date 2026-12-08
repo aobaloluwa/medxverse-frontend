@@ -38,7 +38,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-import medxverseLogo from '@/assets/images/IMG_0344-Photoroom.png';
+import medxverseLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
 
 const logoUrl = medxverseLogo.src;
 

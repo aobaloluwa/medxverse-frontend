@@ -16,8 +16,33 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MedxVerse | Hospital Management System",
+  title: "MedXverse | Hospital Management System",
   description: "Comprehensive Healthcare & Hospital Management System",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://medxverse-frontend.vercel.app"
+  ),
+  openGraph: {
+    title: "MedXverse | Hospital Management System",
+    description: "Comprehensive Healthcare & Hospital Management System",
+    url: "/",
+    siteName: "MedXverse",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 2400,
+        height: 1200,
+        alt: "MedXverse Hospital Management System",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MedXverse | Hospital Management System",
+    description: "Comprehensive Healthcare & Hospital Management System",
+    images: ["/og-image.png"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

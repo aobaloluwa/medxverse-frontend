@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import mhmsLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
 import {
   Activity,
   Bell,
@@ -190,8 +192,15 @@ export default function StaffShell({ children }: StaffShellProps) {
           </button>
 
           <Link href="/staff" className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20">
-              <Stethoscope className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20 overflow-hidden">
+              <Image
+                src={mhmsLogo}
+                alt="MedXverse Logo"
+                width={40}
+                height={40}
+                className="h-full w-full object-cover"
+                priority
+              />
             </div>
 
             <div className="hidden min-w-0 sm:block">

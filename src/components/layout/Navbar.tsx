@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import mhmsLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
 import {
   PanelLeft,
   Search,
@@ -177,8 +179,15 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#1b7b68] text-white flex items-center justify-center shadow-md shadow-[#1b7b68]/20 shrink-0">
-            <Building2 className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-[#1b7b68] text-white flex items-center justify-center shadow-md shadow-[#1b7b68]/20 shrink-0 overflow-hidden">
+            <Image
+              src={mhmsLogo}
+              alt="MedXverse Logo"
+              width={40}
+              height={40}
+              className="w-full h-full object-cover"
+              priority
+            />
           </div>
 
           <div className="flex flex-col hidden sm:flex">

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, Suspense } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import mhmsLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
 import {
   Mail,
   Lock,
@@ -143,6 +145,20 @@ function LoginForm() {
 
       <div className="relative z-10 w-full max-w-[390px]">
         <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/"
+            aria-label="MedXverse home"
+            className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 p-2 backdrop-blur-md shadow-lg border border-white/20 transition-opacity hover:opacity-85"
+          >
+            <Image
+              src={mhmsLogo}
+              alt="MedXverse Logo"
+              width={64}
+              height={64}
+              className="h-full w-full object-contain rounded-xl"
+              priority
+            />
+          </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             Welcome back
           </h1>

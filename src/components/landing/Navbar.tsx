@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image'
+import Image from 'next/image';
 import { Poppins } from 'next/font/google';
-import medxverseLogo from '@/assets/images/IMG_0344-Photoroom.png';
+import medxverseHorizontalLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_logo-horizontal_1200w.png';
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -46,10 +46,10 @@ export default function Navbar() {
             aria-label="MedXverse home"
           >
             <Image
-              src={medxverseLogo}
+              src={medxverseHorizontalLogo}
               alt="MedXverse"
               priority
-              className="h-auto w-[160px] object-contain transition-opacity duration-200 group-hover:opacity-85 sm:w-[170px] lg:w-[180px]"
+              className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-85 sm:h-11"
             />
           </Link>
 
@@ -129,10 +129,10 @@ export default function Navbar() {
             aria-label="MedXverse home"
           >
             <Image
-              src={medxverseLogo}
+              src={medxverseHorizontalLogo}
               alt="MedXverse"
               priority
-              className="h-auto w-[160px] object-contain transition-opacity duration-200 group-hover:opacity-85 sm:w-[170px] lg:w-[180px]"
+              className="h-9 w-auto object-contain transition-opacity duration-200 group-hover:opacity-85"
             />
           </Link>
 

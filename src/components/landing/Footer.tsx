@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Poppins } from 'next/font/google'
-import medxverseLogo from '@/assets/images/IMG_0344-Photoroom.png';
+import medxverseWhiteHorizontalLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_logo-horizontal-white_1200w.png';
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -60,18 +60,17 @@ export default function Footer() {
           {/* Brand */}
           <div className="max-w-[330px]">
             <Link
-            href="/"
-            // onClick={closeSidebar}
-            className="group flex items-center"
-            aria-label="MedXverse home"
-          >
-            <Image
-              src={medxverseLogo}
-              alt="MedXverse"
-              priority
-              className="h-auto w-[160px] object-contain transition-opacity duration-200 group-hover:opacity-85 sm:w-[170px] lg:w-[180px]"
-            />
-          </Link>
+              href="/"
+              className="group flex items-center"
+              aria-label="MedXverse home"
+            >
+              <Image
+                src={medxverseWhiteHorizontalLogo}
+                alt="MedXverse"
+                priority
+                className="h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-85 sm:h-11"
+              />
+            </Link>
 
             <p className="max-w-[310px] text-[13px] leading-6 text-white/65">
               An intelligent hospital management platform connecting
