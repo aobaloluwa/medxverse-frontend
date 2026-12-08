@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import homecareLightLogo from '@/assets/logo-pack/HomeCare/PNG/HomeCare_app-icon-light_1024px.png';
 import {
   UserRound,
   Mail,
@@ -129,6 +131,20 @@ export default function PatientPortalRegisterPage() {
       <div className="relative z-10 mx-auto w-full max-w-[520px]">
         {/* Header */}
         <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/portal"
+            aria-label="MedXverse Portal home"
+            className="mb-4 flex items-center justify-center transition-opacity hover:opacity-85"
+          >
+            <Image
+              src={homecareLightLogo}
+              alt="HomeCare Logo"
+              width={60}
+              height={60}
+              className="h-14 w-14 object-contain rounded-2xl shadow-md"
+              priority
+            />
+          </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             Create patient account
           </h1>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import rescueLogo from "@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_512px.png";
+import rescueLogo from "@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_1024px.png";
 import {
   Activity,
   AlertCircle,

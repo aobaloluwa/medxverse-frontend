@@ -2,7 +2,9 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import homecareLightLogo from '@/assets/logo-pack/HomeCare/PNG/HomeCare_app-icon-light_1024px.png';
 import {
   Mail,
   UserRound,
@@ -120,6 +122,20 @@ function PatientPortalLoginForm() {
 
       <div className="relative z-10 w-full max-w-[390px]">
         <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/portal"
+            aria-label="MedXverse Portal home"
+            className="mb-4 flex items-center justify-center transition-opacity hover:opacity-85"
+          >
+            <Image
+              src={homecareLightLogo}
+              alt="HomeCare Logo"
+              width={60}
+              height={60}
+              className="h-14 w-14 object-contain rounded-2xl shadow-md"
+              priority
+            />
+          </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             Welcome back
           </h1>

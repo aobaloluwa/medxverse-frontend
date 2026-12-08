@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import mhmsLogo from '@/assets/logo-pack/MHMS/PNG/MHMS_app-icon_1024px.png';
+import homecareLogo from '@/assets/logo-pack/HomeCare/PNG/HomeCare_app-icon_1024px.png';
 import {
   PanelLeft,
   Search,
@@ -51,9 +52,11 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
   const { account, hasHydrated } = useAuthStore();
   const isHmo = account?.accountType === 'HMO';
   const isHms = account?.accountType === 'HOSPITAL' && account?.userType !== 'STAFF';
+  const isPortal = pathname.startsWith('/portal') || account?.accountType === 'PATIENT_PORTAL';
 
+  const currentLogo = isPortal ? homecareLogo : mhmsLogo;
   const hospitalName = account?.name || 'Hospital';
-  const systemSuffix = isHmo ? 'HMO Portal' : 'Hospital Management System';
+  const systemSuffix = isPortal ? 'Patient Portal' : isHmo ? 'HMO Portal' : 'Hospital Management System';
 
   const [searchValue, setSearchValue] = useState('');
   const [results, setResults] = useState<GlobalSearchResult[]>([]);
@@ -181,7 +184,7 @@ export default function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarPr
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#1b7b68] text-white flex items-center justify-center shadow-md shadow-[#1b7b68]/20 shrink-0 overflow-hidden">
             <Image
-              src={mhmsLogo}
+              src={currentLogo}
               alt="MedXverse Logo"
               width={40}
               height={40}

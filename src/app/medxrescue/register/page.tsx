@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import rescueLogo from '@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_512px.png';
+import rescueLogo from '@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon-light_1024px.png';
 import {
   Building2,
   Mail,
