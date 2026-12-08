@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import rescueLogo from "@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_512px.png";
 import {
   Activity,
   AlertCircle,
@@ -250,8 +252,15 @@ export default function AmbulanceShell({ children }: AmbulanceShellProps) {
           </button>
 
           <Link href="/medxrescue/crew" className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20">
-              <Siren className="h-5 w-5 animate-pulse" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20 overflow-hidden">
+              <Image
+                src={rescueLogo}
+                alt="MedXRescue Logo"
+                width={40}
+                height={40}
+                className="h-full w-full object-cover"
+                priority
+              />
             </div>
 
             <div className="hidden min-w-0 sm:block">

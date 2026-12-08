@@ -113,15 +113,15 @@ export default function RegisterPage() {
           <Link
             href="/"
             aria-label="MedXverse home"
-            className="mb-4 flex items-center justify-center transition-opacity hover:opacity-85"
+            className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 p-2 backdrop-blur-md shadow-lg border border-white/20 transition-opacity hover:opacity-85"
           >
             <Image
               src={mhmsLogo}
-              alt="MedXverse Logo"
-              width={60}
-              height={60}
-              className="h-14 w-14 object-contain rounded-2xl shadow-md"
+              alt="MedXverse"
               priority
+              width={64}
+              height={64}
+              className="h-full w-full object-contain rounded-xl"
             />
           </Link>
 

@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import rescueLogo from '@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_512px.png';
 import {
   Building2,
   Mail,
@@ -172,9 +174,20 @@ export default function RescueCrewRegisterPage() {
       <div className="relative mx-auto z-10 w-full max-w-[520px]">
         {/* Header */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-white backdrop-blur-sm border border-white/20">
-            <Siren className="h-6 w-6 animate-pulse" />
-          </div>
+          <Link
+            href="/medxrescue"
+            aria-label="MedXRescue home"
+            className="mb-4 flex items-center justify-center transition-opacity hover:opacity-85"
+          >
+            <Image
+              src={rescueLogo}
+              alt="MedXRescue Logo"
+              width={60}
+              height={60}
+              className="h-14 w-14 object-contain rounded-2xl shadow-md"
+              priority
+            />
+          </Link>
 
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             Register Ambulance Crew

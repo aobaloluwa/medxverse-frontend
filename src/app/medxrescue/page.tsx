@@ -2,7 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import rescueLogo from '@/assets/logo-pack/MedxRescue_Nexus/PNG/MedxRescue_Nexus_app-icon_512px.png';
 import {
   Activity, AlertTriangle, Ambulance, ArrowRight, CheckCircle2, Clock3,
   Crosshair, HeartPulse, MapPin, PhoneCall, ShieldCheck, Siren, XCircle,
@@ -443,7 +445,16 @@ export default function MedxRescueGuestPage() {
       <header className="sticky top-0 z-[9999] backdrop-blur-md bg-white/95 border-b border-teal-100 shadow-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5 transition-transform hover:scale-102">
-            <span className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1b7b68] to-[#125547] text-white shadow-md shadow-teal-900/10"><HeartPulse size={21}/></span>
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-[#1b7b68] text-white shadow-md shadow-teal-900/10 overflow-hidden">
+              <Image
+                src={rescueLogo}
+                alt="MedXRescue Nexus Logo"
+                width={44}
+                height={44}
+                className="h-full w-full object-cover"
+                priority
+              />
+            </div>
             <span><span className="block text-xs sm:text-sm font-black tracking-tight text-slate-900">MedXVerse</span><span className="block text-[10px] sm:text-xs font-bold text-[#1b7b68]">MedXRescue Nexus</span></span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
