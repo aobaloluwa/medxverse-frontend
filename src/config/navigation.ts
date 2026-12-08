@@ -153,6 +153,24 @@ export const NAV_CONFIG: Record<AccountType, NavItem[]> = {
     },
 
     {
+      label: 'Dialysis & Renal',
+      href: '/hms/dialysis',
+      icon: HeartPulse,
+    },
+
+    {
+      label: 'Physiotherapy & Rehab',
+      href: '/hms/physiotherapy',
+      icon: Stethoscope,
+    },
+
+    {
+      label: 'CSSD Sterile Services',
+      href: '/hms/cssd',
+      icon: ShieldCheck,
+    },
+
+    {
       label: 'Surgery & OT',
       href: '/hms/surgery',
       icon: Syringe,
