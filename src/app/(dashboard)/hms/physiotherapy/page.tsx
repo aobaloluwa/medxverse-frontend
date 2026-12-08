@@ -36,6 +36,9 @@ const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api/v1')
   ? RAW_API_BASE_URL
   : `${RAW_API_BASE_URL}/api/v1`;
 
+const textareaClass =
+  'mt-1.5 min-h-24 w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-xs font-medium leading-relaxed text-slate-800 shadow-xs outline-none transition placeholder:text-slate-400 hover:border-slate-300 hover:bg-white focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10';
+
 enum PhysioStatus {
   SCHEDULED = 'SCHEDULED',
   COMPLETED = 'COMPLETED',
@@ -658,7 +661,7 @@ export default function PhysiotherapyPage() {
                   value={scheduleForm.treatmentPlan}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, treatmentPlan: e.target.value })}
                   placeholder="e.g. Joint mobilization..."
-                  className="w-full mt-1.5 p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs outline-none focus:border-[#1b7b68]"
+                  className={textareaClass}
                 />
               </div>
 
@@ -744,7 +747,7 @@ export default function PhysiotherapyPage() {
                   value={updateForm.notes}
                   onChange={(e) => setUpdateForm({ ...updateForm, notes: e.target.value })}
                   placeholder="Observation notes..."
-                  className="w-full mt-1.5 p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs outline-none focus:border-[#1b7b68]"
+                  className={textareaClass}
                 />
               </div>
 
