@@ -182,7 +182,7 @@ export default function HospitalOverviewPage() {
   }, [appointments, searchTerm]);
 
   return (
-    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16 bg-[#f4f7fc] p-4 sm:p-6 rounded-[36px]">
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
       {/* Error Alert */}
       {actionError && (
         <div className="p-4 rounded-3xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-3">
@@ -195,14 +195,14 @@ export default function HospitalOverviewPage() {
       )}
 
       {/* Top Header matching reference EXACTLY: Breadcrumb at top left */}
-      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-2">
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
         <span>Home</span>
         <span className="text-slate-300">❯</span>
         <span className="text-slate-800 font-extrabold">Clinic Overview</span>
       </div>
 
       {/* Title & Select Date / Submit Row matching reference EXACTLY */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-1">
         <h1 className="text-3xl font-black tracking-tight text-[#0a1a30]">
           Clinic Overview
         </h1>
