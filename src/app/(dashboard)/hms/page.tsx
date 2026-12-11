@@ -6,33 +6,21 @@ import {
   AlertCircle,
   AlertTriangle,
   Ambulance,
-  ArrowRight,
   BedDouble,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
   Download,
-  Eye,
   Filter,
-  Flame,
-  Hospital,
   Loader2,
-  Maximize2,
-  Minimize2,
   Moon,
-  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
-  ShieldCheck,
   Siren,
   Sparkles,
-  Stethoscope,
-  Users,
   X,
-  Zap,
 } from 'lucide-react';
 
 const RAW_API_URL =
@@ -45,6 +33,12 @@ const API_BASE_URL = /\/api\/v1$/i.test(NORMALIZED_API_ORIGIN)
   ? NORMALIZED_API_ORIGIN
   : `${NORMALIZED_API_ORIGIN}/api/v1`;
 
+interface ActivePatient {
+  name: string;
+  mrn: string;
+  acuity: string;
+}
+
 interface DepartmentItem {
   id: string;
   department: string;
@@ -56,7 +50,7 @@ interface DepartmentItem {
   alert: string;
   alertSeverity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'NONE';
   staffOnDuty: number;
-  activePatients: { name: string; mrn: string; acuity: string }[];
+  activePatients: ActivePatient[];
   playbook: string;
 }
 
@@ -76,16 +70,10 @@ export default function HospitalOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Screen Tabs: 'live' | 'capacity' | 'forecasts' | 'alerts' | 'wallmode'
-  const [screenTab, setScreenTab] = useState<'live' | 'capacity' | 'forecasts' | 'alerts' | 'wallmode'>('live');
+  // Sub-tabs: 'Live' | 'Capacity' | 'Forecast' | 'Alerts'
+  const [activeTab, setActiveTab] = useState<'Live' | 'Capacity' | 'Forecast' | 'Alerts'>('Live');
 
-  // Inner Sub-Tabs
-  const [subTab, setSubTab] = useState<'Live' | 'Capacity' | 'Forecast' | 'Alerts'>('Live');
-
-  // Persona Role Scope Filter
-  const [activePersona, setActivePersona] = useState<string>('CEO / Medical Director');
-
-  // Table Filters & Search
+  // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
@@ -97,15 +85,14 @@ export default function HospitalOverviewPage() {
   const [drillDownModal, setDrillDownModal] = useState<string | null>(null);
 
   // Wall mode night theme toggle
-  const [isWallModeFull, setIsWallModeFull] = useState(false);
+  const [isWallMode, setIsWallMode] = useState(false);
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const token = localStorage.getItem('token') || '';
-      const roleParam = encodeURIComponent(activePersona);
-      const res = await fetch(`${API_BASE_URL}/overview/kpis?role=${roleParam}`, {
+      const res = await fetch(`${API_BASE_URL}/overview/kpis`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -120,27 +107,13 @@ export default function HospitalOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [activePersona]);
+  }, []);
 
   useEffect(() => {
     fetchOverview();
   }, [fetchOverview]);
 
-  // Wall mode auto-rotation effect
-  useEffect(() => {
-    if (screenTab === 'wallmode') {
-      const interval = setInterval(() => {
-        setSubTab((prev) => {
-          if (prev === 'Live') return 'Capacity';
-          if (prev === 'Capacity') return 'Forecast';
-          if (prev === 'Forecast') return 'Alerts';
-          return 'Live';
-        });
-      }, 30000);
-      return () => clearInterval(interval);
-    }
-  }, [screenTab]);
-
+  // Filtered Departments
   const departments = useMemo(() => {
     if (!telemetry) return [];
     return telemetry.departments.filter((d) => {
@@ -161,121 +134,65 @@ export default function HospitalOverviewPage() {
   };
 
   return (
-    <div className={`space-y-6 font-sans text-slate-800 transition-colors duration-300 pb-16 ${
-      screenTab === 'wallmode' || isWallModeFull ? 'bg-slate-950 text-white p-6 rounded-3xl min-h-screen' : ''
+    <div className={`space-y-5 font-sans text-slate-800 transition-colors duration-300 pb-16 ${
+      isWallMode ? 'bg-slate-950 text-white p-6 rounded-3xl min-h-screen' : ''
     }`}>
-      {/* 1. Specification Module Banner Card */}
-      <div className={`rounded-3xl border p-6 shadow-xs ${
-        screenTab === 'wallmode' || isWallModeFull
-          ? 'bg-slate-900 border-slate-800 text-white'
-          : 'bg-gradient-to-r from-emerald-50/60 via-slate-50 to-white border-slate-100'
-      }`}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1b7b68] text-white font-black text-lg shadow-md shadow-[#1b7b68]/20">
-              01
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#1b7b68]">
-                  COMMAND &amp; INSIGHT
-                </p>
-                <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700">
-                  IN CURRENT BUILD
-                </span>
-              </div>
-              <h1 className="text-2xl font-black tracking-tight mt-0.5">
-                Hospital Overview
-              </h1>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Live command centre: the state of the whole hospital on one screen, with forecasts and suggested actions.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <button
-              onClick={() => {
-                if (screenTab === 'wallmode') {
-                  setScreenTab('live');
-                  setIsWallModeFull(false);
-                } else {
-                  setScreenTab('wallmode');
-                  setIsWallModeFull(true);
-                }
-              }}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm transition active:scale-98"
-            >
-              <Moon className="h-4 w-4 text-purple-600" /> {screenTab === 'wallmode' ? 'Exit Wall Mode' : 'Wall mode'}
-            </button>
-            <button
-              onClick={() => {
-                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(telemetry, null, 2));
-                const downloadAnchor = document.createElement('a');
-                downloadAnchor.setAttribute("href", dataStr);
-                downloadAnchor.setAttribute("download", "hospital_overview_census.json");
-                document.body.appendChild(downloadAnchor);
-                downloadAnchor.click();
-                downloadAnchor.remove();
-              }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#1b7b68]/20 hover:bg-[#166657] transition active:scale-98"
-            >
-              <Download className="h-4 w-4" /> Export Census
-            </button>
-          </div>
+      {/* Top Breadcrumb & Actions Bar */}
+      <div className="flex items-center justify-between text-xs">
+        <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
+          <span>Command &amp; Insight</span>
+          <span>/</span>
+          <strong className="text-slate-800 font-black">Hospital Overview</strong>
         </div>
 
-        {/* Persona Role Selection Pills */}
-        <div className="mt-5 pt-4 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">USERS:</span>
-            {[
-              'CEO / Medical Director',
-              'Bed manager',
-              'Nursing director',
-              'Department heads',
-            ].map((persona) => (
-              <button
-                key={persona}
-                onClick={() => setActivePersona(persona)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  activePersona === persona
-                    ? 'bg-[#1b7b68] text-white shadow-sm'
-                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {persona}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+            3
+          </span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-[11px] font-bold text-slate-700 uppercase">
+            KA
+          </span>
+        </div>
+      </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">SCREENS:</span>
-            {[
-              { id: 'live', label: 'Live dashboard' },
-              { id: 'capacity', label: 'Capacity & flow' },
-              { id: 'forecasts', label: 'Forecasts (24-72 h)' },
-              { id: 'alerts', label: 'Alerts & escalations' },
-            ].map((scr) => (
-              <button
-                key={scr.id}
-                onClick={() => setScreenTab(scr.id as any)}
-                className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
-                  screenTab === scr.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {scr.label}
-              </button>
-            ))}
-          </div>
+      {/* Page Title & Main Action Buttons */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">
+            Hospital Overview
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5 max-w-xl truncate">
+            Live command centre: the state of the whole hospital on one screen, with forecasts and suggested actions.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => setIsWallMode(!isWallMode)}
+            className="rounded-xl border border-slate-200/90 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition active:scale-98"
+          >
+            {isWallMode ? 'Exit Wall Mode' : 'Wall mode'}
+          </button>
+          <button
+            onClick={() => {
+              const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(telemetry, null, 2));
+              const downloadAnchor = document.createElement('a');
+              downloadAnchor.setAttribute("href", dataStr);
+              downloadAnchor.setAttribute("download", "hospital_overview_census.json");
+              document.body.appendChild(downloadAnchor);
+              downloadAnchor.click();
+              downloadAnchor.remove();
+            }}
+            className="rounded-xl bg-[#1b7b68] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#166657] transition active:scale-98"
+          >
+            Export
+          </button>
         </div>
       </div>
 
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
+        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-700">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
             <span>{error}</span>
@@ -286,117 +203,85 @@ export default function HospitalOverviewPage() {
         </div>
       )}
 
-      {/* 2. Top 4 Live KPI Tiles (With Clickable Drill-Down) */}
+      {/* 4 Top KPI Cards Row */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {/* Tile 1: Bed Occupancy */}
+        {/* Card 1: Bed Occupancy */}
         <div
           onClick={() => setDrillDownModal('occupancy')}
-          className="group cursor-pointer rounded-3xl border border-slate-100 bg-white p-5 shadow-sm hover:shadow-md transition space-y-1"
+          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
         >
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bed occupancy</p>
-            <BedDouble className="h-4 w-4 text-[#1b7b68] group-hover:scale-110 transition" />
-          </div>
-          <p className="text-3xl font-black text-slate-900">{kpis.bedOccupancyPct}%</p>
-          <p className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1 pt-1">
-            <Sparkles className="h-3 w-3" /> Tap to view patient bed allocations
-          </p>
+          <p className="text-xs font-bold text-slate-400">Bed occupancy</p>
+          <p className="text-2xl font-black text-amber-700">{kpis.bedOccupancyPct}%</p>
         </div>
 
-        {/* Tile 2: ED Waiting */}
+        {/* Card 2: ED Waiting */}
         <div
           onClick={() => setDrillDownModal('edWaiting')}
-          className="group cursor-pointer rounded-3xl border border-rose-100 bg-rose-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
         >
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-800">ED waiting</p>
-            <Siren className="h-4 w-4 text-rose-600 animate-pulse" />
-          </div>
-          <p className="text-3xl font-black text-rose-600">{kpis.edWaiting}</p>
-          <p className="text-[10px] font-semibold text-rose-700 flex items-center gap-1 pt-1">
-            <AlertTriangle className="h-3 w-3" /> Overcrowding threshold alert
-          </p>
+          <p className="text-xs font-bold text-slate-400">ED waiting</p>
+          <p className="text-2xl font-black text-rose-600">{kpis.edWaiting}</p>
         </div>
 
-        {/* Tile 3: ICU Free */}
+        {/* Card 3: ICU Free */}
         <div
           onClick={() => setDrillDownModal('icu')}
-          className="group cursor-pointer rounded-3xl border border-emerald-100 bg-emerald-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
         >
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">ICU free</p>
-            <Activity className="h-4 w-4 text-emerald-600 group-hover:scale-110 transition" />
-          </div>
-          <p className="text-3xl font-black text-emerald-700">{kpis.icuFree} / {kpis.icuTotal}</p>
-          <p className="text-[10px] font-semibold text-emerald-800 flex items-center gap-1 pt-1">
-            <CheckCircle2 className="h-3 w-3" /> 4 critical care beds available
-          </p>
+          <p className="text-xs font-bold text-slate-400">ICU free</p>
+          <p className="text-2xl font-black text-emerald-600">{kpis.icuFree} / {kpis.icuTotal}</p>
         </div>
 
-        {/* Tile 4: Ambulances */}
+        {/* Card 4: Ambulances */}
         <div
           onClick={() => setDrillDownModal('ambulances')}
-          className="group cursor-pointer rounded-3xl border border-sky-100 bg-sky-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
         >
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-800">Ambulances</p>
-            <Ambulance className="h-4 w-4 text-sky-600 group-hover:scale-110 transition" />
-          </div>
-          <p className="text-3xl font-black text-sky-700">{kpis.ambulancesEnRoute} en route</p>
-          <p className="text-[10px] font-semibold text-sky-800 flex items-center gap-1 pt-1">
-            <Zap className="h-3 w-3" /> MedXRescue GPS live telemetry
-          </p>
+          <p className="text-xs font-bold text-slate-400">Ambulances</p>
+          <p className="text-2xl font-black text-blue-600">{kpis.ambulancesEnRoute} en route</p>
         </div>
       </div>
 
-      {/* 3. Main Filterable Data Table & Heat-Map Section */}
-      <div className="relative flex flex-col lg:flex-row gap-6">
-        <div className="flex-1 bg-white rounded-3xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-4">
-          {/* Inner Sub-Tabs Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2">
-              {(['Live', 'Capacity', 'Forecast', 'Alerts'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setSubTab(tab)}
-                  className={`rounded-2xl px-4 py-2 text-xs font-bold transition ${
-                    subTab === tab
-                      ? 'bg-[#1b7b68] text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+      {/* Sub-Tab Navigation Bar */}
+      <div className="flex items-center gap-2">
+        {(['Live', 'Capacity', 'Forecast', 'Alerts'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              activeTab === tab
+                ? 'bg-[#1b7b68] text-white shadow-xs'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
 
-            <button
-              onClick={fetchOverview}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1b7b68] hover:underline"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Auto-syncing
-            </button>
-          </div>
-
-          {/* Filter Bar */}
+      {/* Main Table Container Card */}
+      <div className="relative flex flex-col lg:flex-row gap-5">
+        <div className="flex-1 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+          {/* Inner Filter Controls Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 w-full max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="relative flex-1 w-full">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 outline-none focus:border-[#1b7b68] focus:bg-white transition"
+                className="w-full px-3.5 py-2 bg-slate-50/60 border border-slate-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 outline-none focus:border-[#1b7b68] focus:bg-white transition"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-              <span className="bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/80">Date: Today</span>
+              <span className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600">
+                Date: Today
+              </span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:border-[#1b7b68]"
+                className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600 outline-none focus:border-[#1b7b68]"
               >
                 <option value="All">Status: All</option>
                 <option value="High">High</option>
@@ -407,9 +292,9 @@ export default function HospitalOverviewPage() {
               <select
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:border-[#1b7b68]"
+                className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600 outline-none focus:border-[#1b7b68]"
               >
-                <option value="All">Department: All</option>
+                <option value="All">Department</option>
                 <option value="Emergency">Emergency</option>
                 <option value="Ward 3 Medicine">Ward 3 Medicine</option>
                 <option value="Maternity">Maternity</option>
@@ -418,23 +303,23 @@ export default function HospitalOverviewPage() {
             </div>
           </div>
 
-          {/* Department Table */}
+          {/* Department Heat-Map Table */}
           {loading ? (
             <div className="flex flex-col items-center justify-center p-12 text-slate-400 space-y-2">
-              <Loader2 className="h-7 w-7 animate-spin text-[#1b7b68]" />
-              <p className="text-xs font-bold">Refreshing live command center...</p>
+              <Loader2 className="h-6 w-6 animate-spin text-[#1b7b68]" />
+              <p className="text-xs font-bold">Syncing live department heat-map...</p>
             </div>
           ) : departments.length === 0 ? (
             <div className="p-12 text-center text-slate-400 space-y-2">
               <Building2 className="h-10 w-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">No department match found</p>
-              <p className="text-xs">Adjust search query or dropdown filters to view department load.</p>
+              <p className="text-sm font-bold text-slate-700">No matching departments</p>
+              <p className="text-xs">Adjust search or filters to view department telemetry.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-medium text-slate-700">
+              <table className="w-full text-left text-xs font-semibold text-slate-700">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                     <th className="py-3 px-3">DEPARTMENT</th>
                     <th className="py-3 px-3">LOAD</th>
                     <th className="py-3 px-3">PATIENTS</th>
@@ -447,14 +332,14 @@ export default function HospitalOverviewPage() {
                     <tr
                       key={dept.id}
                       onClick={() => setSelectedDept(dept)}
-                      className={`cursor-pointer transition hover:bg-slate-50/80 ${
-                        selectedDept?.id === dept.id ? 'bg-[#e8f5f3]/80 font-bold' : ''
+                      className={`cursor-pointer transition hover:bg-slate-50 ${
+                        selectedDept?.id === dept.id ? 'bg-[#e8f5f3]/70 font-bold' : ''
                       }`}
                     >
                       <td className="py-3.5 px-3 font-bold text-slate-900">{dept.department}</td>
                       <td className="py-3.5 px-3">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
                             dept.loadLevel === 'HIGH'
                               ? 'bg-rose-100 text-rose-700'
                               : dept.loadLevel === 'BUSY'
@@ -465,20 +350,20 @@ export default function HospitalOverviewPage() {
                           {dept.load}
                         </span>
                       </td>
-                      <td className="py-3.5 px-3 font-bold">
+                      <td className="py-3.5 px-3 font-bold text-slate-800">
                         {dept.capacity ? `${dept.patients} / ${dept.capacity}` : dept.patients}
                       </td>
                       <td className="py-3.5 px-3 font-bold text-slate-800">{dept.waiting}</td>
                       <td className="py-3.5 px-3">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
                             dept.alertSeverity === 'CRITICAL'
-                              ? 'bg-rose-100 text-rose-800'
+                              ? 'bg-rose-100/90 text-rose-800'
                               : dept.alertSeverity === 'HIGH'
-                              ? 'bg-amber-100 text-amber-800'
+                              ? 'bg-amber-100/90 text-amber-900'
                               : dept.alertSeverity === 'MEDIUM'
-                              ? 'bg-sky-100 text-sky-800'
-                              : 'bg-slate-100 text-slate-500'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-slate-100 text-slate-600'
                           }`}
                         >
                           {dept.alert}
@@ -492,32 +377,32 @@ export default function HospitalOverviewPage() {
           )}
 
           <div className="pt-2 text-right">
-            <p className="text-[10px] font-semibold text-slate-400">
-              Showing {departments.length} of {telemetry?.departments.length || 4} sample data
+            <p className="text-[11px] font-medium text-slate-400">
+              Showing {departments.length} of {telemetry?.departments.length || 4} &middot; sample data
             </p>
           </div>
         </div>
 
         {/* 480px Right-Side Detail Drawer */}
         {selectedDept && (
-          <div className="w-full lg:w-[480px] bg-white rounded-3xl border border-slate-100 shadow-xl p-6 space-y-5 animate-in slide-in-from-right duration-200 shrink-0">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="w-full lg:w-[480px] bg-white rounded-2xl border border-slate-200/80 shadow-lg p-6 space-y-5 animate-in slide-in-from-right duration-200 shrink-0">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68]">
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68]">
                   DEPARTMENT DETAIL DRAWER
-                </span>
+                </p>
                 <h3 className="text-lg font-black text-slate-900 mt-0.5">{selectedDept.department}</h3>
               </div>
               <button
                 onClick={() => setSelectedDept(null)}
-                className="p-2 hover:bg-slate-100 rounded-xl text-slate-400"
+                className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Department Load Badge & Staff */}
-            <div className="flex items-center justify-between bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+            {/* Department Load & Staff */}
+            <div className="flex items-center justify-between bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100">
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Load &amp; Capacity</p>
                 <p className="text-sm font-black text-slate-900 mt-0.5">
@@ -540,7 +425,7 @@ export default function HospitalOverviewPage() {
                       <p className="font-bold text-slate-900">{p.name}</p>
                       <p className="text-[10px] text-slate-400">{p.mrn}</p>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
                       {p.acuity}
                     </span>
                   </div>
@@ -556,9 +441,9 @@ export default function HospitalOverviewPage() {
               <p className="text-xs font-semibold text-amber-950">{selectedDept.playbook}</p>
               <button
                 onClick={() => {
-                  alert(`Activated Escalation Playbook: ${selectedDept.playbook}`);
+                  alert(`Executed Protocol: ${selectedDept.playbook}`);
                 }}
-                className="w-full mt-2 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition"
+                className="w-full mt-2 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs"
               >
                 Execute Escalation Protocol
               </button>
