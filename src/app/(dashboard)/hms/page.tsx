@@ -354,18 +354,12 @@ export default function HospitalOverviewPage() {
             </div>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={periodicData} margin={{ top: 30, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f87171" />
-                    <stop offset="100%" stopColor={MAIN_COLOR} />
-                  </linearGradient>
-                </defs>
                 <XAxis dataKey="name" stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip
                   contentStyle={{ backgroundColor: SECONDARY_COLOR, borderRadius: '20px', color: '#fff', border: 'none' }}
                 />
-                <Bar dataKey="value" fill="url(#barGrad)" radius={[16, 16, 16, 16]} />
+                <Bar dataKey="value" fill={MAIN_COLOR} radius={[16, 16, 16, 16]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
