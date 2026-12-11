@@ -133,7 +133,8 @@ export default function HospitalOverviewPage() {
   const totalPatientsCount = telemetry?.kpis?.patientsCount ?? (patients.length > 0 ? patients.length : 150);
   const totalStaffCount = telemetry?.kpis?.staffCount ?? (staff.length > 0 ? staff.length : 5);
   const totalAppointmentsCount = telemetry?.kpis?.appointmentCount ?? (appointments.length > 0 ? appointments.length : 42);
-  const totalClinicRevenue = telemetry?.kpis?.totalRevenue ?? (appointments.length > 0 ? appointments.length * 35 : 87);
+  const rawRevenue = telemetry?.kpis?.totalRevenue ?? (appointments.length > 0 ? appointments.length * 25000 : 420000);
+  const totalClinicRevenueFormatted = `₦${rawRevenue.toLocaleString()}`;
 
   // Area chart data for metric cards
   const metricAreaTrend = [
@@ -325,7 +326,7 @@ export default function HospitalOverviewPage() {
           </div>
           <div className="mt-5">
             <p className="text-xs font-bold text-slate-400 tracking-tight">Total Clinic Revenue</p>
-            <p className="text-3xl font-black text-[#0a1a30] mt-1">${totalClinicRevenue.toFixed(0)}</p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">{totalClinicRevenueFormatted}</p>
           </div>
           <div className="h-14 mt-4 -mx-6 -mb-6">
             <ResponsiveContainer width="100%" height="100%">
