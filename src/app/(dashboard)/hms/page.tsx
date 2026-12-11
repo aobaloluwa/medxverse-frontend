@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -8,30 +8,40 @@ import {
   Ambulance,
   BedDouble,
   Building2,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
-  Clock,
+  Clock3,
   Download,
+  Droplets,
+  Edit3,
+  Eye,
   Filter,
+  Hospital,
   Loader2,
   Moon,
+  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
   Siren,
   Sparkles,
+  Stethoscope,
+  Users,
   X,
+  Zap,
 } from 'lucide-react';
 
-const RAW_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
+const DEFAULT_HOST = 'https://medxverse-backend.onrender.com';
+const RAW_API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  'https://medxverse-backend.onrender.com/api/v1';
+  process.env.NEXT_PUBLIC_API_URL ||
+  DEFAULT_HOST
+).trim().replace(/\/+$/, '');
 
-const NORMALIZED_API_ORIGIN = RAW_API_URL.replace(/\/$/, '');
-const API_BASE_URL = /\/api\/v1$/i.test(NORMALIZED_API_ORIGIN)
-  ? NORMALIZED_API_ORIGIN
-  : `${NORMALIZED_API_ORIGIN}/api/v1`;
+const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api/v1')
+  ? RAW_API_BASE_URL
+  : `${RAW_API_BASE_URL}/api/v1`;
 
 interface ActivePatient {
   name: string;
@@ -65,16 +75,79 @@ interface OverviewTelemetry {
   departments: DepartmentItem[];
 }
 
+function MetricCard({
+  icon,
+  label,
+  value,
+  iconClass,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | number;
+  iconClass: string;
+  onClick?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 flex items-center justify-between cursor-pointer hover:shadow-md transition"
+    >
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <p className="text-2xl font-black text-slate-800 mt-1">
+          {value}
+        </p>
+      </div>
+      <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${iconClass}`}>
+        {icon}
+      </div>
+    </div>
+  );
+}
+
+function LoadBadge({ loadLevel, label }: { loadLevel: string; label: string }) {
+  const config = loadLevel === 'HIGH'
+    ? 'bg-rose-100 text-rose-700 border-rose-200'
+    : loadLevel === 'BUSY'
+    ? 'bg-amber-100 text-amber-800 border-amber-200'
+    : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+
+  return (
+    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${config}`}>
+      {label}
+    </span>
+  );
+}
+
+function AlertBadge({ severity, label }: { severity: string; label: string }) {
+  const config = severity === 'CRITICAL'
+    ? 'bg-rose-100 text-rose-800 border-rose-200 animate-pulse'
+    : severity === 'HIGH'
+    ? 'bg-amber-100 text-amber-800 border-amber-200'
+    : severity === 'MEDIUM'
+    ? 'bg-sky-100 text-sky-800 border-sky-200'
+    : 'bg-slate-100 text-slate-600 border-slate-200';
+
+  return (
+    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${config}`}>
+      {label}
+    </span>
+  );
+}
+
 export default function HospitalOverviewPage() {
   const [telemetry, setTelemetry] = useState<OverviewTelemetry | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Sub-tabs: 'Live' | 'Capacity' | 'Forecast' | 'Alerts'
   const [activeTab, setActiveTab] = useState<'Live' | 'Capacity' | 'Forecast' | 'Alerts'>('Live');
 
   // Search & Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
 
@@ -89,21 +162,20 @@ export default function HospitalOverviewPage() {
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setActionError(null);
     try {
       const token = localStorage.getItem('token') || '';
       const res = await fetch(`${API_BASE_URL}/overview/kpis`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
         setTelemetry(json.data || null);
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        setError(errJson.message || 'Failed to load hospital overview telemetry.');
+        setActionError(json.message || 'Failed to load hospital overview telemetry.');
       }
     } catch (err: any) {
-      setError('Unable to connect to hospital overview backend.');
+      setActionError('Unable to connect to hospital overview backend.');
     } finally {
       setLoading(false);
     }
@@ -113,17 +185,16 @@ export default function HospitalOverviewPage() {
     fetchOverview();
   }, [fetchOverview]);
 
-  // Filtered Departments
-  const departments = useMemo(() => {
+  const filteredDepartments = useMemo(() => {
     if (!telemetry) return [];
     return telemetry.departments.filter((d) => {
-      const query = searchQuery.toLowerCase();
+      const query = searchTerm.trim().toLowerCase();
       const matchesSearch = !query || d.department.toLowerCase().includes(query) || d.alert.toLowerCase().includes(query);
       const matchesStatus = statusFilter === 'All' || d.load === statusFilter;
       const matchesDept = deptFilter === 'All' || d.department === deptFilter;
       return matchesSearch && matchesStatus && matchesDept;
     });
-  }, [telemetry, searchQuery, statusFilter, deptFilter]);
+  }, [telemetry, searchTerm, statusFilter, deptFilter]);
 
   const kpis = telemetry?.kpis || {
     bedOccupancyPct: 87,
@@ -134,45 +205,53 @@ export default function HospitalOverviewPage() {
   };
 
   return (
-    <div className={`space-y-5 font-sans text-slate-800 transition-colors duration-300 pb-16 ${
+    <div className={`space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16 ${
       isWallMode ? 'bg-slate-950 text-white p-6 rounded-3xl min-h-screen' : ''
     }`}>
-      {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-          <span>Command &amp; Insight</span>
-          <span>/</span>
-          <strong className="text-slate-800 font-black">Hospital Overview</strong>
+      {/* Action Error Banner */}
+      {actionError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-3">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span className="font-medium">{actionError}</span>
+          <button onClick={() => setActionError(null)} className="ml-auto p-1 rounded-lg hover:bg-rose-100">
+            <X className="w-4 h-4" />
+          </button>
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
-            3
-          </span>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-[11px] font-bold text-slate-700 uppercase">
-            KA
-          </span>
-        </div>
-      </div>
-
-      {/* Page Title & Main Action Buttons */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Premium Surgery-Style Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
-            Hospital Overview
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5 max-w-xl truncate">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">
+              Hospital Overview
+            </h1>
+            <span className="bg-[#e8f5f3] text-[#1b7b68] text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+              Command &amp; Insight
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 mt-0.5">
             Live command centre: the state of the whole hospital on one screen, with forecasts and suggested actions.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => setIsWallMode(!isWallMode)}
-            className="rounded-xl border border-slate-200/90 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition active:scale-98"
+            onClick={fetchOverview}
+            className="p-3 rounded-2xl border border-slate-100 bg-white text-slate-500 hover:text-[#1b7b68] hover:bg-[#e8f5f3] transition-all"
+            title="Refresh hospital telemetry"
           >
-            {isWallMode ? 'Exit Wall Mode' : 'Wall mode'}
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+
+          <button
+            onClick={() => setIsWallMode(!isWallMode)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-2xl transition-all"
+          >
+            <Moon className="w-4 h-4 text-purple-600" />
+            <span>{isWallMode ? 'Exit Wall Mode' : 'Wall mode'}</span>
+          </button>
+
           <button
             onClick={() => {
               const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(telemetry, null, 2));
@@ -183,274 +262,328 @@ export default function HospitalOverviewPage() {
               downloadAnchor.click();
               downloadAnchor.remove();
             }}
-            className="rounded-xl bg-[#1b7b68] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#166657] transition active:scale-98"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] hover:bg-[#146253] text-white text-xs font-bold rounded-2xl shadow-md shadow-[#1b7b68]/20 transition-all active:scale-95"
           >
-            Export
+            <Download className="w-4 h-4" />
+            <span>Export</span>
           </button>
         </div>
       </div>
 
-      {/* Error Alert */}
-      {error && (
-        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-700">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button onClick={() => setError(null)} className="rounded-lg p-1 hover:bg-rose-100">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* 4 Top KPI Cards Row */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {/* Card 1: Bed Occupancy */}
-        <div
+      {/* Premium Surgery-Style 4 Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard
+          icon={<BedDouble className="w-5 h-5" />}
+          label="Bed occupancy"
+          value={`${kpis.bedOccupancyPct}%`}
+          iconClass="bg-amber-50 text-amber-600"
           onClick={() => setDrillDownModal('occupancy')}
-          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
-        >
-          <p className="text-xs font-bold text-slate-400">Bed occupancy</p>
-          <p className="text-2xl font-black text-amber-700">{kpis.bedOccupancyPct}%</p>
-        </div>
-
-        {/* Card 2: ED Waiting */}
-        <div
+        />
+        <MetricCard
+          icon={<Siren className="w-5 h-5" />}
+          label="ED waiting"
+          value={kpis.edWaiting}
+          iconClass="bg-rose-50 text-rose-600"
           onClick={() => setDrillDownModal('edWaiting')}
-          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
-        >
-          <p className="text-xs font-bold text-slate-400">ED waiting</p>
-          <p className="text-2xl font-black text-rose-600">{kpis.edWaiting}</p>
-        </div>
-
-        {/* Card 3: ICU Free */}
-        <div
+        />
+        <MetricCard
+          icon={<Activity className="w-5 h-5" />}
+          label="ICU free"
+          value={`${kpis.icuFree} / ${kpis.icuTotal}`}
+          iconClass="bg-emerald-50 text-emerald-600"
           onClick={() => setDrillDownModal('icu')}
-          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
-        >
-          <p className="text-xs font-bold text-slate-400">ICU free</p>
-          <p className="text-2xl font-black text-emerald-600">{kpis.icuFree} / {kpis.icuTotal}</p>
-        </div>
-
-        {/* Card 4: Ambulances */}
-        <div
+        />
+        <MetricCard
+          icon={<Ambulance className="w-5 h-5" />}
+          label="Ambulances"
+          value={`${kpis.ambulancesEnRoute} en route`}
+          iconClass="bg-blue-50 text-blue-600"
           onClick={() => setDrillDownModal('ambulances')}
-          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-2xs hover:shadow-sm transition space-y-1"
-        >
-          <p className="text-xs font-bold text-slate-400">Ambulances</p>
-          <p className="text-2xl font-black text-blue-600">{kpis.ambulancesEnRoute} en route</p>
-        </div>
+        />
       </div>
 
-      {/* Sub-Tab Navigation Bar */}
-      <div className="flex items-center gap-2">
-        {(['Live', 'Capacity', 'Forecast', 'Alerts'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
-              activeTab === tab
-                ? 'bg-[#1b7b68] text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Main Table Container Card */}
-      <div className="relative flex flex-col lg:flex-row gap-5">
-        <div className="flex-1 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
-          {/* Inner Filter Controls Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 w-full">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search..."
-                className="w-full px-3.5 py-2 bg-slate-50/60 border border-slate-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 outline-none focus:border-[#1b7b68] focus:bg-white transition"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-              <span className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600">
-                Date: Today
-              </span>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600 outline-none focus:border-[#1b7b68]"
-              >
-                <option value="All">Status: All</option>
-                <option value="High">High</option>
-                <option value="Busy">Busy</option>
-                <option value="Normal">Normal</option>
-              </select>
-
-              <select
-                value={deptFilter}
-                onChange={(e) => setDeptFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs text-slate-600 outline-none focus:border-[#1b7b68]"
-              >
-                <option value="All">Department</option>
-                <option value="Emergency">Emergency</option>
-                <option value="Ward 3 Medicine">Ward 3 Medicine</option>
-                <option value="Maternity">Maternity</option>
-                <option value="ICU">ICU</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Department Heat-Map Table */}
-          {loading ? (
-            <div className="flex flex-col items-center justify-center p-12 text-slate-400 space-y-2">
-              <Loader2 className="h-6 w-6 animate-spin text-[#1b7b68]" />
-              <p className="text-xs font-bold">Syncing live department heat-map...</p>
-            </div>
-          ) : departments.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 space-y-2">
-              <Building2 className="h-10 w-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">No matching departments</p>
-              <p className="text-xs">Adjust search or filters to view department telemetry.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-semibold text-slate-700">
-                <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                    <th className="py-3 px-3">DEPARTMENT</th>
-                    <th className="py-3 px-3">LOAD</th>
-                    <th className="py-3 px-3">PATIENTS</th>
-                    <th className="py-3 px-3">WAITING</th>
-                    <th className="py-3 px-3">ALERT</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                  {departments.map((dept) => (
-                    <tr
-                      key={dept.id}
-                      onClick={() => setSelectedDept(dept)}
-                      className={`cursor-pointer transition hover:bg-slate-50 ${
-                        selectedDept?.id === dept.id ? 'bg-[#e8f5f3]/70 font-bold' : ''
-                      }`}
-                    >
-                      <td className="py-3.5 px-3 font-bold text-slate-900">{dept.department}</td>
-                      <td className="py-3.5 px-3">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                            dept.loadLevel === 'HIGH'
-                              ? 'bg-rose-100 text-rose-700'
-                              : dept.loadLevel === 'BUSY'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}
-                        >
-                          {dept.load}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-3 font-bold text-slate-800">
-                        {dept.capacity ? `${dept.patients} / ${dept.capacity}` : dept.patients}
-                      </td>
-                      <td className="py-3.5 px-3 font-bold text-slate-800">{dept.waiting}</td>
-                      <td className="py-3.5 px-3">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                            dept.alertSeverity === 'CRITICAL'
-                              ? 'bg-rose-100/90 text-rose-800'
-                              : dept.alertSeverity === 'HIGH'
-                              ? 'bg-amber-100/90 text-amber-900'
-                              : dept.alertSeverity === 'MEDIUM'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {dept.alert}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="pt-2 text-right">
-            <p className="text-[11px] font-medium text-slate-400">
-              Showing {departments.length} of {telemetry?.departments.length || 4} &middot; sample data
-            </p>
-          </div>
-        </div>
-
-        {/* 480px Right-Side Detail Drawer */}
-        {selectedDept && (
-          <div className="w-full lg:w-[480px] bg-white rounded-2xl border border-slate-200/80 shadow-lg p-6 space-y-5 animate-in slide-in-from-right duration-200 shrink-0">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68]">
-                  DEPARTMENT DETAIL DRAWER
-                </p>
-                <h3 className="text-lg font-black text-slate-900 mt-0.5">{selectedDept.department}</h3>
-              </div>
-              <button
-                onClick={() => setSelectedDept(null)}
-                className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Department Load & Staff */}
-            <div className="flex items-center justify-between bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Load &amp; Capacity</p>
-                <p className="text-sm font-black text-slate-900 mt-0.5">
-                  {selectedDept.patients} Patients ({selectedDept.load})
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Staff On Duty</p>
-                <p className="text-sm font-black text-[#1b7b68] mt-0.5">{selectedDept.staffOnDuty} Staff</p>
-              </div>
-            </div>
-
-            {/* Active Patients Queue */}
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Active Patient Queue</p>
-              <div className="space-y-2">
-                {selectedDept.activePatients.map((p, idx) => (
-                  <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-100/80 flex items-center justify-between text-xs">
-                    <div>
-                      <p className="font-bold text-slate-900">{p.name}</p>
-                      <p className="text-[10px] text-slate-400">{p.mrn}</p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
-                      {p.acuity}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Escalation Playbook */}
-            <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/60 space-y-2">
-              <p className="text-xs font-black text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldAlert className="h-4 w-4 text-amber-700" /> Escalation Playbook Trigger
+      {/* Surgery-Style Department Overview & Command Summary Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-100 shadow-sm p-5">
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-800">
+                Department Load Overview
+              </h2>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Real-time patient capacity, waiting list &amp; alert indicators
               </p>
-              <p className="text-xs font-semibold text-amber-950">{selectedDept.playbook}</p>
-              <button
-                onClick={() => {
-                  alert(`Executed Protocol: ${selectedDept.playbook}`);
-                }}
-                className="w-full mt-2 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs"
-              >
-                Execute Escalation Protocol
-              </button>
             </div>
+            <div className="w-10 h-10 rounded-2xl bg-[#e8f5f3] flex items-center justify-center text-[#1b7b68]">
+              <Hospital className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {['Emergency', 'Ward 3 Medicine', 'Maternity', 'ICU'].map((department) => {
+              const deptData = telemetry?.departments.find(
+                (d) => d.department.toLowerCase() === department.toLowerCase()
+              );
+
+              const isHigh = deptData?.loadLevel === 'HIGH';
+              const isBusy = deptData?.loadLevel === 'BUSY';
+
+              return (
+                <div key={department} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700">{department}</span>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isHigh
+                          ? 'bg-rose-500 animate-pulse'
+                          : isBusy
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500'
+                      }`}
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-2">
+                    {deptData ? `${deptData.patients} Patients (${deptData.waiting} waiting)` : '41 Patients'}
+                  </p>
+                  <p className={`text-[11px] font-bold mt-2 ${isHigh ? 'text-rose-600' : isBusy ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    {deptData?.load || 'Normal'}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Quick Command Protocol Card */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-800">Command Summary</h2>
+              <span className="px-2.5 py-1 rounded-full bg-[#e8f5f3] text-[#1b7b68] text-[9px] font-extrabold uppercase">
+                Active
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              Live hospital census &amp; active escalation playbooks.
+            </p>
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between text-xs border-b border-slate-50 pb-2">
+                <span className="text-slate-500 font-medium">Bed Occupancy:</span>
+                <span className="font-bold text-slate-800">87% Capacity</span>
+              </div>
+              <div className="flex items-center justify-between text-xs border-b border-slate-50 pb-2">
+                <span className="text-slate-500 font-medium">ED Triage Queue:</span>
+                <span className="font-bold text-rose-600">23 Waiting</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-medium">Surge Protocol:</span>
+                <span className="font-bold text-emerald-600">Fast-Track Triage Ready</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              alert('Executing Hospital-Wide Surge & Triage Escalation Protocol.');
+            }}
+            className="w-full mt-5 py-2.5 rounded-2xl bg-[#e8f5f3] hover:bg-[#1b7b68] hover:text-white text-[#1b7b68] text-xs font-bold transition-all text-center"
+          >
+            + Execute Surge Protocol
+          </button>
+        </div>
+      </div>
+
+      {/* Surgery-Style Filter & Search Container */}
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 space-y-4">
+        {/* Sub-Tab Navigation Bar */}
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+          {(['Live', 'Capacity', 'Forecast', 'Alerts'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`rounded-2xl px-4 py-2 text-xs font-bold transition ${
+                activeTab === tab
+                  ? 'bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20'
+                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {/* Filter Bar */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative flex-1 w-full max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search..."
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs text-slate-700 outline-none focus:border-[#1b7b68] focus:bg-white transition"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <span className="px-3.5 py-2.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-semibold text-slate-600">
+              Date: Today
+            </span>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3.5 py-2.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-semibold text-slate-700 outline-none focus:border-[#1b7b68] focus:bg-white"
+            >
+              <option value="All">Status: All</option>
+              <option value="High">High</option>
+              <option value="Busy">Busy</option>
+              <option value="Normal">Normal</option>
+            </select>
+
+            <select
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+              className="px-3.5 py-2.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-semibold text-slate-700 outline-none focus:border-[#1b7b68] focus:bg-white"
+            >
+              <option value="All">Department</option>
+              <option value="Emergency">Emergency</option>
+              <option value="Ward 3 Medicine">Ward 3 Medicine</option>
+              <option value="Maternity">Maternity</option>
+              <option value="ICU">ICU</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Surgery-Style List Cards */}
+        {loading ? (
+          <div className="flex items-center justify-center p-12">
+            <Loader2 className="w-6 h-6 animate-spin text-[#1b7b68]" />
+          </div>
+        ) : filteredDepartments.length === 0 ? (
+          <div className="p-12 text-center text-slate-400 space-y-2">
+            <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
+            <p className="text-sm font-bold text-slate-700">No Department Telemetry Found</p>
+            <p className="text-xs">Adjust search or filters to view department telemetry.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredDepartments.map((dept) => (
+              <div
+                key={dept.id}
+                onClick={() => setSelectedDept(dept)}
+                className={`rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 p-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
+                  selectedDept?.id === dept.id ? 'bg-[#e8f5f3]/80 border-[#1b7b68]/30 font-bold' : ''
+                }`}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-2xl bg-[#e8f5f3] flex items-center justify-center text-[#1b7b68] shrink-0">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-extrabold text-slate-800">
+                        {dept.department}
+                      </p>
+                      <LoadBadge loadLevel={dept.loadLevel} label={dept.load} />
+                      <AlertBadge severity={dept.alertSeverity} label={dept.alert} />
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Patients: <strong className="text-slate-700">{dept.capacity ? `${dept.patients} / ${dept.capacity}` : dept.patients}</strong> &bull; Waiting Queue: <strong className="text-rose-600">{dept.waiting} Waiting</strong> &bull; Staff On Duty: <strong className="text-[#1b7b68]">{dept.staffOnDuty} Staff</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end sm:self-center">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedDept(dept);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-[#1b7b68] hover:text-white hover:border-[#1b7b68] transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> View Details
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
+
+        <div className="pt-2 text-right">
+          <p className="text-[11px] font-semibold text-slate-400">
+            Showing {filteredDepartments.length} of {telemetry?.departments.length || 4} &middot; sample data
+          </p>
+        </div>
       </div>
+
+      {/* 480px Right-Side Detail Drawer */}
+      {selectedDept && (
+        <div className="fixed inset-y-0 right-0 z-50 w-full lg:w-[480px] bg-white border-l border-slate-200 p-6 shadow-2xl space-y-5 overflow-y-auto animate-in slide-in-from-right duration-200">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68]">
+                DEPARTMENT DETAIL DRAWER
+              </span>
+              <h3 className="text-lg font-black text-slate-900 mt-0.5">{selectedDept.department}</h3>
+            </div>
+            <button
+              onClick={() => setSelectedDept(null)}
+              className="p-2 hover:bg-slate-100 rounded-xl text-slate-400"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Department Load & Staff */}
+          <div className="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase">Load &amp; Capacity</p>
+              <p className="text-sm font-black text-slate-900 mt-0.5">
+                {selectedDept.patients} Patients ({selectedDept.load})
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-bold text-slate-400 uppercase">Staff On Duty</p>
+              <p className="text-sm font-black text-[#1b7b68] mt-0.5">{selectedDept.staffOnDuty} Staff</p>
+            </div>
+          </div>
+
+          {/* Active Patients Queue */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Active Patient Queue</p>
+            <div className="space-y-2">
+              {selectedDept.activePatients.map((p, idx) => (
+                <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-100/80 flex items-center justify-between text-xs">
+                  <div>
+                    <p className="font-bold text-slate-900">{p.name}</p>
+                    <p className="text-[10px] text-slate-400">{p.mrn}</p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                    {p.acuity}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Escalation Playbook */}
+          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/60 space-y-2">
+            <p className="text-xs font-black text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldAlert className="h-4 w-4 text-amber-700" /> Escalation Playbook Trigger
+            </p>
+            <p className="text-xs font-semibold text-amber-950">{selectedDept.playbook}</p>
+            <button
+              onClick={() => {
+                alert(`Executed Protocol: ${selectedDept.playbook}`);
+              }}
+              className="w-full mt-2 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs"
+            >
+              Execute Escalation Protocol
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Drill-Down Modal */}
       {drillDownModal && (
