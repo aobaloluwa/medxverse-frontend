@@ -27,9 +27,7 @@ import {
   Trash2,
   Eye,
   Check,
-  Clock,
-  Globe,
-  Bell
+  Globe
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -126,7 +124,7 @@ export default function HospitalOverviewPage() {
   const adminCommissionTotal = appointments.length > 0 ? appointments.length * 5.2 : 222;
   const totalClinicRevenue = appointments.length > 0 ? appointments.length * 35 : 87;
 
-  // Area chart data for metric cards (matching reference wavy line graphs)
+  // Area chart data for metric cards
   const metricAreaTrend = [
     { name: 'M', val: 15 },
     { name: 'Tu', val: 28 },
@@ -152,11 +150,11 @@ export default function HospitalOverviewPage() {
 
   // Patient Overview Donut Data matching reference colors & legend
   const patientDonutData = [
-    { name: 'Child', value: 120, color: '#bae6fd' }, // light cyan/blue
-    { name: 'Teen', value: 220, color: '#fde047' },  // yellow
-    { name: 'Adult', value: 320, color: MAIN_COLOR }, // primary green (#7fc453)
-    { name: 'Older', value: 420, color: '#86efac' },  // light green
-    { name: 'Woman', value: 520, color: '#0ea5e9' },  // vivid blue
+    { name: 'Child', value: 120, color: '#bae6fd' },
+    { name: 'Teen', value: 220, color: '#fde047' },
+    { name: 'Adult', value: 320, color: MAIN_COLOR },
+    { name: 'Older', value: 420, color: '#86efac' },
+    { name: 'Woman', value: 520, color: '#0ea5e9' },
   ];
 
   const totalPatientSum = patientDonutData.reduce((acc, item) => acc + item.value, 150);
@@ -196,62 +194,26 @@ export default function HospitalOverviewPage() {
         </div>
       )}
 
-      {/* Top Header matching reference */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white px-8 py-6 rounded-[32px] border border-slate-100 shadow-sm">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0a1a30]">
-            Good Evening <span style={{ color: SECONDARY_COLOR }}>Mr.Ivan Norris</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1 font-medium">
-            Last Update, {selectedDate}
-          </p>
-          <div className="flex items-center gap-2 mt-2 text-xs text-slate-400 font-semibold">
-            <span>Home</span>
-            <span className="text-slate-300">❯</span>
-            <span className="text-slate-700 font-bold">Clinic Overview</span>
-          </div>
-        </div>
-
-        {/* Search & User Profile Top Bar matching reference */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search here..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 rounded-full bg-slate-50/80 border border-slate-200/60 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 transition shadow-inner"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 bg-slate-50/80 px-4 py-2.5 rounded-full border border-slate-200/60 shadow-sm">
-            <Globe className="w-4 h-4 text-slate-500" />
-            <span className="text-xs font-bold text-slate-700">EN</span>
-          </div>
-
-          <div className="flex items-center gap-3 bg-slate-50/80 pl-3 pr-4 py-2 rounded-full border border-slate-200/60 shadow-sm">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 text-white flex items-center justify-center font-bold text-xs shadow-md overflow-hidden">
-              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Avatar" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <p className="text-xs font-black text-slate-800 leading-none">Mr.Ivan Norris</p>
-            </div>
-          </div>
-        </div>
+      {/* Top Header matching reference EXACTLY: Breadcrumb at top left */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-2">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Clinic Overview</span>
       </div>
 
-      {/* Date Selector & Submit Action Row matching reference */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white px-8 py-5 rounded-[32px] border border-slate-100 shadow-sm">
-        <h2 className="text-xl font-black text-[#0a1a30]">Clinic Overview</h2>
+      {/* Title & Select Date / Submit Row matching reference EXACTLY */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-2">
+        <h1 className="text-3xl font-black tracking-tight text-[#0a1a30]">
+          Clinic Overview
+        </h1>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-3 bg-slate-50 px-5 py-3 rounded-full border border-slate-200/60 text-xs font-bold text-slate-700 cursor-pointer shadow-sm">
+          <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-full border border-slate-200/80 text-xs font-bold text-slate-700 cursor-pointer shadow-sm">
             <span className="text-slate-500">Select Date</span>
             <span className="text-slate-400">▼</span>
           </div>
           <button
             onClick={fetchData}
-            className="px-7 py-3 rounded-full text-white text-xs font-bold shadow-lg shadow-[#7fc453]/30 transition active:scale-95 flex items-center gap-2"
+            className="px-8 py-3 rounded-full text-white text-xs font-black shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2"
             style={{ backgroundColor: MAIN_COLOR }}
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -619,7 +581,7 @@ export default function HospitalOverviewPage() {
                 <input type="text" placeholder="e.g. Jane Doe" className="w-full mt-1 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50" />
               </div>
               <div>
-                <label className="font-bold text-slate-600">Service / Specialty</label>
+                <label className="font-bold text-slate-600">Clinic / Service</label>
                 <input type="text" placeholder="e.g. Pediatric Primary" className="w-full mt-1 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50" />
               </div>
               <div>
