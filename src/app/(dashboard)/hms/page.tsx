@@ -147,17 +147,17 @@ export default function HospitalOverviewPage() {
     { name: 'Su', val: totalPatientsCount > 0 ? totalPatientsCount : 42 },
   ];
 
-  // Sleeping Periodic = Total Revenue Chart data (Jan - Sep)
-  const revenueChartData = [
-    { name: 'Jan', value: 1200 },
-    { name: 'Feb', value: 2400 },
-    { name: 'Mar', value: 4800, peak: true },
-    { name: 'Apr', value: 3100 },
-    { name: 'May', value: 2900 },
-    { name: 'Jun', value: 5200 },
-    { name: 'Jul', value: 3800 },
-    { name: 'Aug', value: 4500 },
-    { name: 'Sep', value: 6100 },
+  // Total Revenue Chart data (Jan - Sep)
+  const revenueChartData = telemetry?.revenueChartData || [
+    { name: 'Jan', value: 125000 },
+    { name: 'Feb', value: 240000 },
+    { name: 'Mar', value: 480000, peak: true },
+    { name: 'Apr', value: 310000 },
+    { name: 'May', value: 290000 },
+    { name: 'Jun', value: 520000 },
+    { name: 'Jul', value: 380000 },
+    { name: 'Aug', value: 450000 },
+    { name: 'Sep', value: 610000 },
   ];
 
   // Patient Overview Donut Data
