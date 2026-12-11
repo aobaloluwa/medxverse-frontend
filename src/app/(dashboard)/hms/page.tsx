@@ -63,6 +63,7 @@ export default function HospitalOverviewPage() {
   const [telemetry, setTelemetry] = useState<any>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -81,15 +82,17 @@ export default function HospitalOverviewPage() {
       const token = localStorage.getItem('token') || '';
       const headers = { Authorization: `Bearer ${token}` };
 
-      const [overviewRes, apptRes, patientRes] = await Promise.all([
+      const [overviewRes, apptRes, patientRes, staffRes] = await Promise.all([
         fetch(`${API_BASE_URL}/overview/kpis`, { headers }).catch(() => ({ ok: false } as any)),
         fetch(`${API_BASE_URL}/appointments`, { headers }).catch(() => ({ ok: false } as any)),
         fetch(`${API_BASE_URL}/patients`, { headers }).catch(() => ({ ok: false } as any)),
+        fetch(`${API_BASE_URL}/staff`, { headers }).catch(() => ({ ok: false } as any)),
       ]);
 
       let overviewData = null;
       let apptData = [];
       let patientData = [];
+      let staffData = [];
 
       if (overviewRes && overviewRes.ok && typeof (overviewRes as any).json === 'function') {
         const json = await (overviewRes as Response).json();
@@ -103,10 +106,15 @@ export default function HospitalOverviewPage() {
         const json = await (patientRes as Response).json();
         patientData = Array.isArray(json.data) ? json.data : (json.data?.patients || json.data?.docs || []);
       }
+      if (staffRes && staffRes.ok && typeof (staffRes as any).json === 'function') {
+        const json = await (staffRes as Response).json();
+        staffData = Array.isArray(json.data) ? json.data : (json.data?.staff || json.data?.docs || []);
+      }
 
       setTelemetry(overviewData);
       setAppointments(apptData);
       setPatients(patientData);
+      setStaff(staffData);
     } catch (err: any) {
       setActionError('Unable to connect to backend for real hospital telemetry.');
     } finally {
@@ -118,10 +126,13 @@ export default function HospitalOverviewPage() {
     fetchData();
   }, [fetchData]);
 
-  // Computed Real Metrics matching reference
+  // Mapped metrics requested by user:
+  // appointment = patients
+  // doctor commission = staffs
+  // admin commission = appointment
+  const totalPatientsCount = patients.length > 0 ? patients.length : 150;
+  const totalStaffCount = staff.length > 0 ? staff.length : 24;
   const totalAppointmentsCount = appointments.length > 0 ? appointments.length : 42;
-  const doctorCommissionTotal = appointments.length > 0 ? appointments.length * 5.7 : 240;
-  const adminCommissionTotal = appointments.length > 0 ? appointments.length * 5.2 : 222;
   const totalClinicRevenue = appointments.length > 0 ? appointments.length * 35 : 87;
 
   // Area chart data for metric cards
@@ -132,23 +143,23 @@ export default function HospitalOverviewPage() {
     { name: 'Th', val: 40 },
     { name: 'Fr', val: 35 },
     { name: 'Sa', val: 48 },
-    { name: 'Su', val: totalAppointmentsCount > 0 ? totalAppointmentsCount : 42 },
+    { name: 'Su', val: totalPatientsCount > 0 ? totalPatientsCount : 42 },
   ];
 
-  // Sleeping Periodic bar chart data (Jan - Sep)
-  const periodicData = [
-    { name: 'Jan', value: 35 },
-    { name: 'Feb', value: 55 },
-    { name: 'Mar', value: 92, peak: true },
-    { name: 'Apr', value: 45 },
-    { name: 'May', value: 38 },
-    { name: 'Jun', value: 68 },
-    { name: 'Jul', value: 42 },
-    { name: 'Aug', value: 60 },
-    { name: 'Sep', value: 78 },
+  // Sleeping Periodic = Total Revenue Chart data (Jan - Sep)
+  const revenueChartData = [
+    { name: 'Jan', value: 1200 },
+    { name: 'Feb', value: 2400 },
+    { name: 'Mar', value: 4800, peak: true },
+    { name: 'Apr', value: 3100 },
+    { name: 'May', value: 2900 },
+    { name: 'Jun', value: 5200 },
+    { name: 'Jul', value: 3800 },
+    { name: 'Aug', value: 4500 },
+    { name: 'Sep', value: 6100 },
   ];
 
-  // Patient Overview Donut Data matching reference colors & legend
+  // Patient Overview Donut Data
   const patientDonutData = [
     { name: 'Child', value: 120, color: '#bae6fd' },
     { name: 'Teen', value: 220, color: '#fde047' },
@@ -174,7 +185,6 @@ export default function HospitalOverviewPage() {
         );
       });
     }
-    // Fallback rows matching reference image exactly
     return [
       { id: '1', patientName: 'Sun Patient', date: '08-11-24 At 09:15', service: 'Pediatric Primary', price: '$150.00', doctor: 'Felix Harries', status: 'Check In' },
       { id: '2', patientName: 'Sun Patient', date: '08-11-24 At 09:15', service: 'Pediatric Primary', price: '$150.00', doctor: 'Felix Harries', status: 'Pending' },
@@ -194,14 +204,14 @@ export default function HospitalOverviewPage() {
         </div>
       )}
 
-      {/* Top Header matching reference EXACTLY: Breadcrumb at top left */}
+      {/* Top Header Breadcrumb */}
       <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
         <span>Home</span>
         <span className="text-slate-300">❯</span>
         <span className="text-slate-800 font-extrabold">Clinic Overview</span>
       </div>
 
-      {/* Title & Select Date / Submit Row matching reference EXACTLY */}
+      {/* Title & Select Date / Submit Row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-1">
         <h1 className="text-3xl font-black tracking-tight text-[#0a1a30]">
           Clinic Overview
@@ -222,36 +232,36 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Top 4 Metric Cards matching reference shape and wave area charts */}
+      {/* Top 4 Metric Cards (Mapped: Appointments=Patients, Doctor Commission=Staffs, Admin Commission=Appointment, Total Revenue) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Appointments */}
+        {/* 1. Patients (formerly Appointments) */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-rose-50 text-rose-500 shadow-sm">
-              <CalendarDays className="w-6 h-6" />
+              <Users className="w-6 h-6" />
             </div>
             <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
           <div className="mt-5">
-            <p className="text-xs font-bold text-slate-400 tracking-tight">Appointments</p>
-            <p className="text-3xl font-black text-[#0a1a30] mt-1">{totalAppointmentsCount}</p>
+            <p className="text-xs font-bold text-slate-400 tracking-tight">Patients</p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">{totalPatientsCount}</p>
           </div>
           <div className="h-14 mt-4 -mx-6 -mb-6">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={metricAreaTrend}>
                 <defs>
-                  <linearGradient id="colorAppt" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorPat" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#f87171" stopOpacity={0.3}/>
                     <stop offset="95%" stopColor="#f87171" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="val" stroke="#f87171" strokeWidth={2.5} fillOpacity={1} fill="url(#colorAppt)" />
+                <Area type="monotone" dataKey="val" stroke="#f87171" strokeWidth={2.5} fillOpacity={1} fill="url(#colorPat)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Doctor Commission */}
+        {/* 2. Staffs (formerly Doctor Commission) */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-emerald-50 text-[#7fc453] shadow-sm">
@@ -260,52 +270,52 @@ export default function HospitalOverviewPage() {
             <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
           <div className="mt-5">
-            <p className="text-xs font-bold text-slate-400 tracking-tight">Doctor Commission</p>
-            <p className="text-3xl font-black text-[#0a1a30] mt-1">${doctorCommissionTotal.toFixed(0)}</p>
+            <p className="text-xs font-bold text-slate-400 tracking-tight">Staffs</p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">{totalStaffCount}</p>
           </div>
           <div className="h-14 mt-4 -mx-6 -mb-6">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={metricAreaTrend}>
                 <defs>
-                  <linearGradient id="colorDoc" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorStaff" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={MAIN_COLOR} stopOpacity={0.3}/>
                     <stop offset="95%" stopColor={MAIN_COLOR} stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="val" stroke={MAIN_COLOR} strokeWidth={2.5} fillOpacity={1} fill="url(#colorDoc)" />
+                <Area type="monotone" dataKey="val" stroke={MAIN_COLOR} strokeWidth={2.5} fillOpacity={1} fill="url(#colorStaff)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Admin Commission */}
+        {/* 3. Appointment (formerly Admin Commission) */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-amber-50 text-amber-500 shadow-sm">
-              <Users className="w-6 h-6" />
+              <CalendarDays className="w-6 h-6" />
             </div>
             <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
           <div className="mt-5">
-            <p className="text-xs font-bold text-slate-400 tracking-tight">Admin Commission</p>
-            <p className="text-3xl font-black text-[#0a1a30] mt-1">{adminCommissionTotal.toFixed(0)}</p>
+            <p className="text-xs font-bold text-slate-400 tracking-tight">Appointment</p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">{totalAppointmentsCount}</p>
           </div>
           <div className="h-14 mt-4 -mx-6 -mb-6">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={metricAreaTrend}>
                 <defs>
-                  <linearGradient id="colorAdmin" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorApptCard" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
                     <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="val" stroke="#f59e0b" strokeWidth={2.5} fillOpacity={1} fill="url(#colorAdmin)" />
+                <Area type="monotone" dataKey="val" stroke="#f59e0b" strokeWidth={2.5} fillOpacity={1} fill="url(#colorApptCard)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Total Clinic Revenue */}
+        {/* 4. Total Clinic Revenue */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-cyan-50 text-cyan-500 shadow-sm">
@@ -333,27 +343,23 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Middle Section: Sleeping Periodic & Patient Overview Donut matching reference */}
+      {/* Middle Section: Total Revenue Chart (formerly Sleeping Periodic) & Patient Overview Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Sleeping Periodic */}
+        {/* Total Revenue Chart (formerly Sleeping Periodic) */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-[16px] bg-slate-100 flex items-center justify-center text-slate-700">
-                <Clock3 className="w-5 h-5" />
+                <DollarSign className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-black text-[#0a1a30]">Sleeping Periodic</h3>
+              <h3 className="text-lg font-black text-[#0a1a30]">Total Revenue Chart</h3>
             </div>
             <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer" />
           </div>
 
           <div className="h-72 w-full relative">
-            {/* Floating 6 Hours badge matching reference */}
-            <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 bg-rose-500 text-white text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-lg animate-bounce">
-              6 Hours
-            </div>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={periodicData} margin={{ top: 30, right: 10, left: -20, bottom: 0 }}>
+              <BarChart data={revenueChartData} margin={{ top: 20, right: 10, left: -10, bottom: 0 }}>
                 <XAxis dataKey="name" stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip
@@ -406,7 +412,7 @@ export default function HospitalOverviewPage() {
               </div>
             </div>
 
-            {/* Legend matching reference layout */}
+            {/* Legend */}
             <div className="space-y-3.5">
               {patientDonutData.map((item) => (
                 <div key={item.name} className="flex items-center justify-between text-xs">
@@ -422,7 +428,7 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Bottom Section: Patient Overview Table matching reference */}
+      {/* Bottom Section: Patient Overview Table */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -468,7 +474,7 @@ export default function HospitalOverviewPage() {
           </div>
         </div>
 
-        {/* Table matching reference */}
+        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
