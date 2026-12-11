@@ -166,14 +166,12 @@ export default function HospitalOverviewPage() {
     child: '...',
     teen: '...',
     adult: '...',
-    older: '...',
     woman: '...',
   } : {
     total: patients.length,
     child: 0,
     teen: 0,
     adult: patients.length,
-    older: 0,
     woman: 0,
   });
 
@@ -181,7 +179,6 @@ export default function HospitalOverviewPage() {
     { name: 'Child', value: demo.child, color: '#bae6fd' },
     { name: 'Teen', value: demo.teen, color: '#fde047' },
     { name: 'Adult', value: demo.adult, color: MAIN_COLOR },
-    { name: 'Older', value: demo.older, color: '#86efac' },
     { name: 'Woman', value: demo.woman, color: '#0ea5e9' },
   ];
 
