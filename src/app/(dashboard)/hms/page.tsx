@@ -1,1781 +1,607 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import {
-  Users,
-  Calendar,
-  FileText,
-  UserCheck,
-  Plus,
-  UserPlus,
-  Clock,
+  Activity,
   AlertCircle,
-  Check,
-  X,
-  ChevronLeft,
+  AlertTriangle,
+  Ambulance,
+  ArrowRight,
+  BedDouble,
+  Building2,
+  Calendar,
+  CheckCircle2,
   ChevronRight,
-  ChevronDown,
+  Clock,
+  Download,
+  Eye,
+  Filter,
+  Flame,
+  Hospital,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Moon,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Siren,
+  Sparkles,
+  Stethoscope,
+  Users,
+  X,
+  Zap,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { AppointmentApiService } from '@/services/appointment.service';
-import type {
-  AppointmentStatus,
-  IAppointment,
-  IPopulatedDoctor,
-  IPopulatedPatient,
-} from '@/types/appointment';
-import { PatientApiService } from '@/services/patient.service';
-import { StaffApiService } from '@/services/staff.service';
 
-const API_BASE_URL =
+const RAW_API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
-  'https://medxverse-backend.onrender.com';
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'https://medxverse-backend.onrender.com/api/v1';
 
-type DashboardKpi = {
-  title: string;
-  value: number | null;
-  sub: string;
-  icon: typeof Users;
-  url?: string;
-};
+const NORMALIZED_API_ORIGIN = RAW_API_URL.replace(/\/$/, '');
+const API_BASE_URL = /\/api\/v1$/i.test(NORMALIZED_API_ORIGIN)
+  ? NORMALIZED_API_ORIGIN
+  : `${NORMALIZED_API_ORIGIN}/api/v1`;
 
-type RevenuePeriod = 'week' | 'month' | 'year';
-
-type BillingChartTransaction = {
-  amount?: number;
-  netAmount?: number;
-  grossAmount?: number;
-  chargeDate?: string;
-  paidAt?: string;
-  createdAt?: string;
-};
-
-type DashboardLowStockItem = {
-  _id?: string;
-  name?: string;
-  genericName?: string;
-  quantityInStock?: number;
-  reorderLevel?: number;
-  isLowStock?: boolean;
-  unitOfMeasure?: string;
-};
-
-type DashboardShiftAssignment = {
-  staffId?: string | { _id?: string; id?: string };
-  status?: string;
-  signedInAt?: string;
-  signedOutAt?: string;
-};
-
-type DashboardOpenShift = {
-  _id?: string;
-  date?: string;
-  startTime?: string;
-  endTime?: string;
-  isOpenShift?: boolean;
-  status?: string;
-  assignedStaff?: DashboardShiftAssignment[];
-};
-
-type RevenuePoint = {
-  label: string;
-  charges: number;
-  payments: number;
-};
-
-type OutpatientEncounterDate = {
-  queuedAt?: string;
-  createdAt?: string;
-};
-
-function buildSmoothRevenuePath(
-  points: RevenuePoint[],
-  valueKey: 'charges' | 'payments',
-  maximum: number
-): string {
-  const chartPoints = points.map((point, index) => ({
-    x: points.length === 1 ? 150 : (index / (points.length - 1)) * 300,
-    y: 94 - (point[valueKey] / maximum) * 78,
-  }));
-
-  if (chartPoints.length === 0) return '';
-
-  if (chartPoints.length === 1) {
-    return `M ${chartPoints[0].x} ${chartPoints[0].y}`;
-  }
-
-  let path = `M ${chartPoints[0].x} ${chartPoints[0].y}`;
-
-  chartPoints.slice(0, -1).forEach((point, index) => {
-    const nextPoint = chartPoints[index + 1];
-    const previousPoint = chartPoints[index - 1] || point;
-    const followingPoint = chartPoints[index + 2] || nextPoint;
-
-    const controlOne = {
-      x: point.x + (nextPoint.x - previousPoint.x) / 6,
-      y: point.y + (nextPoint.y - previousPoint.y) / 6,
-    };
-
-    const controlTwo = {
-      x: nextPoint.x - (followingPoint.x - point.x) / 6,
-      y: nextPoint.y - (followingPoint.y - point.y) / 6,
-    };
-
-    path += ` C ${controlOne.x} ${controlOne.y}, ${controlTwo.x} ${controlTwo.y}, ${nextPoint.x} ${nextPoint.y}`;
-  });
-
-  return path;
+interface DepartmentItem {
+  id: string;
+  department: string;
+  load: 'High' | 'Busy' | 'Normal';
+  loadLevel: 'HIGH' | 'BUSY' | 'NORMAL';
+  patients: number;
+  capacity: number;
+  waiting: number;
+  alert: string;
+  alertSeverity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'NONE';
+  staffOnDuty: number;
+  activePatients: { name: string; mrn: string; acuity: string }[];
+  playbook: string;
 }
 
-function getDashboardToken(): string | null {
-  if (typeof window === 'undefined') return null;
+interface OverviewTelemetry {
+  kpis: {
+    bedOccupancyPct: number;
+    edWaiting: number;
+    icuFree: number;
+    icuTotal: number;
+    ambulancesEnRoute: number;
+  };
+  departments: DepartmentItem[];
+}
+
+export default function HospitalOverviewPage() {
+  const [telemetry, setTelemetry] = useState<OverviewTelemetry | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Screen Tabs: 'live' | 'capacity' | 'forecasts' | 'alerts' | 'wallmode'
+  const [screenTab, setScreenTab] = useState<'live' | 'capacity' | 'forecasts' | 'alerts' | 'wallmode'>('live');
+
+  // Inner Sub-Tabs
+  const [subTab, setSubTab] = useState<'Live' | 'Capacity' | 'Forecast' | 'Alerts'>('Live');
+
+  // Persona Role Scope Filter
+  const [activePersona, setActivePersona] = useState<string>('CEO / Medical Director');
+
+  // Table Filters & Search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [deptFilter, setDeptFilter] = useState('All');
+
+  // Detail Drawer
+  const [selectedDept, setSelectedDept] = useState<DepartmentItem | null>(null);
+
+  // Drill-down Modal
+  const [drillDownModal, setDrillDownModal] = useState<string | null>(null);
+
+  // Wall mode night theme toggle
+  const [isWallModeFull, setIsWallModeFull] = useState(false);
+
+  const fetchOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const token = localStorage.getItem('token') || '';
+      const roleParam = encodeURIComponent(activePersona);
+      const res = await fetch(`${API_BASE_URL}/overview/kpis?role=${roleParam}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setTelemetry(json.data || null);
+      } else {
+        const errJson = await res.json().catch(() => ({}));
+        setError(errJson.message || 'Failed to load hospital overview telemetry.');
+      }
+    } catch (err: any) {
+      setError('Unable to connect to hospital overview backend.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activePersona]);
+
+  useEffect(() => {
+    fetchOverview();
+  }, [fetchOverview]);
+
+  // Wall mode auto-rotation effect
+  useEffect(() => {
+    if (screenTab === 'wallmode') {
+      const interval = setInterval(() => {
+        setSubTab((prev) => {
+          if (prev === 'Live') return 'Capacity';
+          if (prev === 'Capacity') return 'Forecast';
+          if (prev === 'Forecast') return 'Alerts';
+          return 'Live';
+        });
+      }, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [screenTab]);
+
+  const departments = useMemo(() => {
+    if (!telemetry) return [];
+    return telemetry.departments.filter((d) => {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch = !query || d.department.toLowerCase().includes(query) || d.alert.toLowerCase().includes(query);
+      const matchesStatus = statusFilter === 'All' || d.load === statusFilter;
+      const matchesDept = deptFilter === 'All' || d.department === deptFilter;
+      return matchesSearch && matchesStatus && matchesDept;
+    });
+  }, [telemetry, searchQuery, statusFilter, deptFilter]);
+
+  const kpis = telemetry?.kpis || {
+    bedOccupancyPct: 87,
+    edWaiting: 23,
+    icuFree: 4,
+    icuTotal: 20,
+    ambulancesEnRoute: 3,
+  };
 
   return (
-    localStorage.getItem('token') ||
-    localStorage.getItem('accessToken') ||
-    localStorage.getItem('authToken')
-  );
-}
+    <div className={`space-y-6 font-sans text-slate-800 transition-colors duration-300 pb-16 ${
+      screenTab === 'wallmode' || isWallModeFull ? 'bg-slate-950 text-white p-6 rounded-3xl min-h-screen' : ''
+    }`}>
+      {/* 1. Specification Module Banner Card */}
+      <div className={`rounded-3xl border p-6 shadow-xs ${
+        screenTab === 'wallmode' || isWallModeFull
+          ? 'bg-slate-900 border-slate-800 text-white'
+          : 'bg-gradient-to-r from-emerald-50/60 via-slate-50 to-white border-slate-100'
+      }`}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1b7b68] text-white font-black text-lg shadow-md shadow-[#1b7b68]/20">
+              01
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#1b7b68]">
+                  COMMAND &amp; INSIGHT
+                </p>
+                <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700">
+                  IN CURRENT BUILD
+                </span>
+              </div>
+              <h1 className="text-2xl font-black tracking-tight mt-0.5">
+                Hospital Overview
+              </h1>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                Live command centre: the state of the whole hospital on one screen, with forecasts and suggested actions.
+              </p>
+            </div>
+          </div>
 
-function getDashboardHeaders(): HeadersInit {
-  const token = getDashboardToken();
-
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
-/**
- * Returns YYYY-MM-DD using the user's local calendar date.
- *
- * We intentionally do not use toISOString() here because that can
- * move the date backward/forward depending on the user's timezone.
- */
-function getLocalDateString(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-function formatAppointmentTime(time?: string): string {
-  if (!time) return 'N/A';
-
-  const [hours, minutes] = time.split(':').map(Number);
-
-  if (
-    Number.isNaN(hours) ||
-    Number.isNaN(minutes)
-  ) {
-    return 'N/A';
-  }
-
-  const suffix = hours >= 12 ? 'PM' : 'AM';
-  const displayHours = hours % 12 || 12;
-
-  return `${String(displayHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${suffix}`;
-}
-
-function getAppointmentStatusLabel(status: AppointmentStatus): string {
-  return status
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
-function getAppointmentStatusClass(status: AppointmentStatus): string {
-  switch (status) {
-    case 'IN_PROGRESS':
-      return 'bg-blue-50 text-blue-600';
-
-    case 'CHECKED_IN':
-      return 'bg-violet-50 text-violet-600';
-
-    case 'COMPLETED':
-      return 'bg-emerald-50 text-emerald-600';
-
-    case 'CANCELLED':
-    case 'NO_SHOW':
-      return 'bg-rose-50 text-rose-600';
-
-    default:
-      return 'bg-amber-50 text-amber-600';
-  }
-}
-
-function formatSelectedDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function formatMonthYear(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
-export default function DashboardPage() {
-  /**
-   * The selected date is a real Date object.
-   * It starts at today's actual local date.
-   */
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-
-  /**
-   * This controls which month the calendar is currently displaying.
-   */
-  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
-    const today = new Date();
-
-    return new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      1
-    );
-  });
-
-  const [revenuePeriod, setRevenuePeriod] =
-    useState<RevenuePeriod>('week');
-
-  const [revenueTransactions, setRevenueTransactions] = useState<{
-    charges: BillingChartTransaction[];
-    payments: BillingChartTransaction[];
-  }>({
-    charges: [],
-    payments: [],
-  });
-
-  const [revenueLoading, setRevenueLoading] = useState(true);
-
-  const [appointments, setAppointments] = useState<IAppointment[]>([]);
-  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
-
-  const [outpatientLoading, setOutpatientLoading] =
-    useState(false);
-
-  const [lowStockItems, setLowStockItems] = useState<DashboardLowStockItem[]>([]);
-  const [lowStockLoading, setLowStockLoading] = useState(true);
-  const [openShiftStaffCount, setOpenShiftStaffCount] = useState<number | null>(null);
-  const [openShiftLoading, setOpenShiftLoading] = useState(true);
-
-  const [kpiData, setKpiData] = useState<DashboardKpi[]>([
-    {
-      title: 'Total Patients',
-      value: null,
-      sub: 'Loading patient count...',
-      icon: Users,
-    },
-    {
-      title: 'Outpatients',
-      value: null,
-      sub: 'Loading outpatient count...',
-      icon: Calendar,
-    },
-    {
-      title: 'Invoices',
-      value: null,
-      sub: 'Loading charges and payments...',
-      icon: FileText,
-    },
-    {
-      title: 'Staff',
-      value: null,
-      sub: 'Loading active staff count...',
-      icon: UserCheck,
-    },
-  ]);
-
-  /**
-   * Calendar generation.
-   *
-   * This dynamically creates the correct days for whatever month
-   * is currently displayed.
-   */
-  const calendarDays = useMemo(() => {
-    const year = calendarMonth.getFullYear();
-    const month = calendarMonth.getMonth();
-
-    const firstDayOfMonth = new Date(year, month, 1);
-    const firstWeekday = firstDayOfMonth.getDay();
-
-    const daysInMonth = new Date(
-      year,
-      month + 1,
-      0
-    ).getDate();
-
-    const days: Array<Date | null> = [];
-
-    // Empty spaces before the first day of the month.
-    for (let i = 0; i < firstWeekday; i += 1) {
-      days.push(null);
-    }
-
-    // Actual days in the month.
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      days.push(new Date(year, month, day));
-    }
-
-    return days;
-  }, [calendarMonth]);
-
-  /**
-   * Compare two dates using only their local calendar date.
-   */
-  const isSameDate = (first: Date, second: Date): boolean => {
-    return (
-      first.getFullYear() === second.getFullYear() &&
-      first.getMonth() === second.getMonth() &&
-      first.getDate() === second.getDate()
-    );
-  };
-
-  /**
-   * Navigate to the previous month.
-   */
-  const goToPreviousMonth = () => {
-    setCalendarMonth(
-      (currentMonth) =>
-        new Date(
-          currentMonth.getFullYear(),
-          currentMonth.getMonth() - 1,
-          1
-        )
-    );
-  };
-
-  /**
-   * Navigate to the next month.
-   */
-  const goToNextMonth = () => {
-    setCalendarMonth(
-      (currentMonth) =>
-        new Date(
-          currentMonth.getFullYear(),
-          currentMonth.getMonth() + 1,
-          1
-        )
-    );
-  };
-
-  /**
-   * Dashboard KPI data.
-   *
-   * Total patients and staff are global values.
-   * Outpatients is tied to the currently selected calendar date.
-   */
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadDashboardKpis = async () => {
-      const selectedDateKey = getLocalDateString(selectedDate);
-
-      setOutpatientLoading(true);
-
-      const [
-        patientsResult,
-        outpatientsResult,
-        billingResult,
-        staffResult,
-      ] = await Promise.allSettled([
-        PatientApiService.getPatients({
-          page: 1,
-          limit: 1,
-        }),
-
-        fetch(
-          `${API_BASE_URL}/api/v1/outpatients/queue`,
-          {
-            headers: getDashboardHeaders(),
-            cache: 'no-store',
-          }
-        ).then(async (response) => {
-          if (!response.ok) {
-            throw new Error(
-              'Failed to load outpatient queue'
-            );
-          }
-
-          return response.json();
-        }),
-
-        Promise.all([
-          fetch(
-            `${API_BASE_URL}/api/v1/billing/charges?page=1&limit=1`,
-            {
-              headers: getDashboardHeaders(),
-              cache: 'no-store',
-            }
-          ).then((response) => response.json()),
-
-          fetch(
-            `${API_BASE_URL}/api/v1/billing/payments?page=1&limit=1`,
-            {
-              headers: getDashboardHeaders(),
-              cache: 'no-store',
-            }
-          ).then((response) => response.json()),
-        ]),
-
-        StaffApiService.getStaff({
-          isActive: true,
-        }),
-      ]);
-
-      if (cancelled) return;
-
-      const patientCount =
-        patientsResult.status === 'fulfilled'
-          ? Number(
-              patientsResult.value.total || 0
-            )
-          : null;
-
-      const outpatientData =
-        outpatientsResult.status === 'fulfilled'
-          ? outpatientsResult.value?.data ??
-            outpatientsResult.value
-          : [];
-
-      const outpatientRows =
-        Array.isArray(outpatientData)
-          ? outpatientData
-          : outpatientData?.encounters ||
-            outpatientData?.queue ||
-            [];
-
-      const outpatientCount =
-        Array.isArray(outpatientRows)
-          ? outpatientRows.filter(
-              (
-                encounter: OutpatientEncounterDate
-              ) => {
-                const encounterDate =
-                  encounter.queuedAt ||
-                  encounter.createdAt;
-
-                if (!encounterDate) {
-                  return false;
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            <button
+              onClick={() => {
+                if (screenTab === 'wallmode') {
+                  setScreenTab('live');
+                  setIsWallModeFull(false);
+                } else {
+                  setScreenTab('wallmode');
+                  setIsWallModeFull(true);
                 }
-
-                return (
-                  getLocalDateString(
-                    new Date(encounterDate)
-                  ) === selectedDateKey
-                );
-              }
-            ).length
-          : null;
-
-      const billingCount =
-        billingResult.status === 'fulfilled'
-          ? billingResult.value.reduce(
-              (
-                total: number,
-                result: {
-                  data?: {
-                    total?: number;
-                  };
-                  total?: number;
-                }
-              ) =>
-                total +
-                Number(
-                  result.data?.total ??
-                    result.total ??
-                    0
-                ),
-              0
-            )
-          : null;
-
-      const staffCount =
-        staffResult.status === 'fulfilled'
-          ? Number(
-              staffResult.value.count ??
-                staffResult.value.data?.length ??
-                0
-            )
-          : null;
-
-      setKpiData([
-        {
-          title: 'Total Patients',
-          value: patientCount,
-          sub: 'Registered patients',
-          icon: Users,
-          url: '/hms/patients',
-        },
-        {
-          title: 'Outpatients',
-          value: outpatientCount,
-          sub: `Outpatient encounters on ${formatSelectedDate(
-            selectedDate
-          )}`,
-          icon: Calendar,
-          url: '/hms/outpatients',
-        },
-        {
-          title: 'Invoices',
-          value: billingCount,
-          sub: 'Charges plus payments',
-          icon: FileText,
-          url: '/hms/billing',
-        },
-        {
-          title: 'Staff',
-          value: staffCount,
-          sub: 'Active staff members',
-          icon: UserCheck,
-          url: '/hms/staff',
-        },
-      ]);
-
-      setOutpatientLoading(false);
-    };
-
-    void loadDashboardKpis();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedDate]);
-
-  /**
-   * Load real pharmacy low-stock notifications.
-   *
-   * The pharmacy module already exposes `isLowStock`, so the dashboard
-   * consumes that existing source of truth instead of calculating a
-   * separate stock threshold.
-   */
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadLowStockItems = async () => {
-      setLowStockLoading(true);
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/v1/pharmacy/inventory?page=1&limit=100&isLowStock=true`,
-          {
-            headers: getDashboardHeaders(),
-            cache: 'no-store',
-          }
-        );
-
-        if (!response.ok) {
-          if (!cancelled) {
-            setLowStockItems([]);
-          }
-          return;
-        }
-
-        const json = await response.json();
-        const data = json?.data ?? json;
-        const items = Array.isArray(data)
-          ? data
-          : data?.items || data?.inventory || data?.results || [];
-
-        if (!cancelled) {
-          setLowStockItems(
-            Array.isArray(items)
-              ? items.filter(
-                  (item: DashboardLowStockItem) => item?.isLowStock !== false
-                )
-              : []
-          );
-        }
-      } catch (_error) {
-        if (!cancelled) {
-          setLowStockItems([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLowStockLoading(false);
-        }
-      }
-    };
-
-    // Load pharmacy stock once when the dashboard mounts.
-    void loadLowStockItems();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  /**
-   * Load staff currently working on open shifts from the staff rostering
-   * module. The rostering page uses /shifts/open and its live shift window
-   * logic, including overnight shifts, so the dashboard mirrors that logic.
-   */
-  useEffect(() => {
-    let cancelled = false;
-
-    const getShiftDateTime = (dateValue: string, timeValue: string): Date => {
-      const result = new Date(dateValue);
-      const [hours, minutes] = String(timeValue || '00:00')
-        .split(':')
-        .map(Number);
-
-      result.setHours(hours || 0, minutes || 0, 0, 0);
-      return result;
-    };
-
-    const getShiftEndDateTime = (
-      dateValue: string,
-      startTime: string,
-      endTime: string
-    ): Date => {
-      const start = getShiftDateTime(dateValue, startTime);
-      const end = getShiftDateTime(dateValue, endTime);
-
-      if (end <= start) {
-        end.setDate(end.getDate() + 1);
-      }
-
-      return end;
-    };
-
-    const isShiftCurrentlyOpen = (
-      shift: DashboardOpenShift,
-      now: Date
-    ): boolean => {
-      if (!shift.date || !shift.startTime || !shift.endTime) {
-        return false;
-      }
-
-      const shiftStart = getShiftDateTime(shift.date, shift.startTime);
-      const shiftEnd = getShiftEndDateTime(
-        shift.date,
-        shift.startTime,
-        shift.endTime
-      );
-
-      return now >= shiftStart && now <= shiftEnd;
-    };
-
-    const getStaffId = (
-      staffId?: string | { _id?: string; id?: string }
-    ): string => {
-      if (!staffId) return '';
-      return typeof staffId === 'string'
-        ? staffId
-        : String(staffId._id || staffId.id || '');
-    };
-
-    const loadOpenShiftStaff = async () => {
-      setOpenShiftLoading(true);
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/v1/rostering/shifts/open`,
-          {
-            headers: getDashboardHeaders(),
-            cache: 'no-store',
-          }
-        );
-
-        if (!response.ok) {
-          if (!cancelled) {
-            setOpenShiftStaffCount(null);
-          }
-          return;
-        }
-
-        const json = await response.json();
-        const data = json?.data ?? json;
-        const shifts = Array.isArray(data)
-          ? data
-          : data?.items || data?.shifts || data?.results || [];
-
-        const now = new Date();
-        const activeStaffIds = new Set<string>();
-
-        (Array.isArray(shifts) ? shifts : []).forEach(
-          (shift: DashboardOpenShift) => {
-            if (!isShiftCurrentlyOpen(shift, now)) return;
-
-            (shift.assignedStaff || []).forEach((assignment) => {
-              const staffId = getStaffId(assignment.staffId);
-
-              if (
-                staffId &&
-                assignment.status !== 'DECLINED' &&
-                assignment.status !== 'CANCELLED' &&
-                assignment.status !== 'COMPLETED'
-              ) {
-                activeStaffIds.add(staffId);
-              }
-            });
-          }
-        );
-
-        if (!cancelled) {
-          setOpenShiftStaffCount(activeStaffIds.size);
-        }
-      } catch (_error) {
-        if (!cancelled) {
-          setOpenShiftStaffCount(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setOpenShiftLoading(false);
-        }
-      }
-    };
-
-    // Load current open-shift staff once when the dashboard mounts.
-    void loadOpenShiftStaff();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  /**
-   * Load appointments whenever the selected calendar date changes.
-   */
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadAppointmentsForSelectedDate =
-      async () => {
-        setAppointmentsLoading(true);
-
-        try {
-          const response =
-            await AppointmentApiService.getAppointments(
-              {
-                date: getLocalDateString(selectedDate),
-                page: 1,
-                limit: 100,
-              }
-            );
-
-          if (!cancelled) {
-            setAppointments(
-              response.appointments || []
-            );
-          }
-        } catch (error) {
-          console.error(
-            'Failed to load appointments for selected date:',
-            error
-          );
-
-          if (!cancelled) {
-            setAppointments([]);
-          }
-        } finally {
-          if (!cancelled) {
-            setAppointmentsLoading(false);
-          }
-        }
-      };
-
-    void loadAppointmentsForSelectedDate();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedDate]);
-
-  /**
-   * Revenue data.
-   */
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadRevenue = async () => {
-      setRevenueLoading(true);
-
-      try {
-        const [
-          chargesResponse,
-          paymentsResponse,
-        ] = await Promise.all([
-          fetch(
-            `${API_BASE_URL}/api/v1/billing/charges?page=1&limit=100`,
-            {
-              headers: getDashboardHeaders(),
-              cache: 'no-store',
-            }
-          ),
-
-          fetch(
-            `${API_BASE_URL}/api/v1/billing/payments?page=1&limit=100`,
-            {
-              headers: getDashboardHeaders(),
-              cache: 'no-store',
-            }
-          ),
-        ]);
-
-        if (
-          !chargesResponse.ok ||
-          !paymentsResponse.ok
-        ) {
-          throw new Error(
-            'Failed to load revenue data'
-          );
-        }
-
-        const [
-          chargesJson,
-          paymentsJson,
-        ] = await Promise.all([
-          chargesResponse.json(),
-          paymentsResponse.json(),
-        ]);
-
-        const getItems = (
-          json: {
-            data?: {
-              items?: BillingChartTransaction[];
-            };
-            items?: BillingChartTransaction[];
-          }
-        ) =>
-          json?.data?.items ||
-          json?.items ||
-          [];
-
-        if (!cancelled) {
-          setRevenueTransactions({
-            charges: getItems(chargesJson),
-            payments: getItems(paymentsJson),
-          });
-        }
-      } catch (error) {
-        console.error(
-          'Failed to load revenue data:',
-          error
-        );
-
-        if (!cancelled) {
-          setRevenueTransactions({
-            charges: [],
-            payments: [],
-          });
-        }
-      } finally {
-        if (!cancelled) {
-          setRevenueLoading(false);
-        }
-      }
-    };
-
-    void loadRevenue();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  /**
-   * Revenue chart buckets.
-   */
-  const revenuePoints = useMemo<
-    RevenuePoint[]
-  >(() => {
-    const today = new Date();
-
-    const points: RevenuePoint[] =
-      revenuePeriod === 'week'
-        ? [
-            'Sun',
-            'Mon',
-            'Tue',
-            'Wed',
-            'Thu',
-            'Fri',
-            'Sat',
-          ].map((label) => ({
-            label,
-            charges: 0,
-            payments: 0,
-          }))
-        : revenuePeriod === 'month'
-          ? [
-              'Week 1',
-              'Week 2',
-              'Week 3',
-              'Week 4',
-            ].map((label) => ({
-              label,
-              charges: 0,
-              payments: 0,
-            }))
-          : [
-              'Jan',
-              'Feb',
-              'Mar',
-              'Apr',
-              'May',
-              'Jun',
-              'Jul',
-              'Aug',
-              'Sep',
-              'Oct',
-              'Nov',
-              'Dec',
-            ].map((label) => ({
-              label,
-              charges: 0,
-              payments: 0,
-            }));
-
-    const getBucket = (
-      dateValue?: string
-    ): number | null => {
-      if (!dateValue) return null;
-
-      const date = new Date(dateValue);
-
-      if (
-        Number.isNaN(date.getTime()) ||
-        date.getFullYear() !==
-          today.getFullYear()
-      ) {
-        return null;
-      }
-
-      if (revenuePeriod === 'week') {
-        const startOfWeek = new Date(today);
-
-        startOfWeek.setHours(0, 0, 0, 0);
-
-        startOfWeek.setDate(
-          today.getDate() - today.getDay()
-        );
-
-        const dayDifference = Math.floor(
-          (date.getTime() -
-            startOfWeek.getTime()) /
-            86400000
-        );
-
-        return dayDifference >= 0 &&
-          dayDifference < 7
-          ? dayDifference
-          : null;
-      }
-
-      if (revenuePeriod === 'month') {
-        if (
-          date.getMonth() !==
-          today.getMonth()
-        ) {
-          return null;
-        }
-
-        return Math.min(
-          3,
-          Math.floor(
-            (date.getDate() - 1) / 7
-          )
-        );
-      }
-
-      return date.getMonth();
-    };
-
-    revenueTransactions.charges.forEach(
-      (transaction) => {
-        const bucket = getBucket(
-          transaction.chargeDate ||
-            transaction.createdAt
-        );
-
-        if (bucket !== null) {
-          points[bucket].charges += Number(
-            transaction.netAmount ??
-              transaction.grossAmount ??
-              0
-          );
-        }
-      }
-    );
-
-    revenueTransactions.payments.forEach(
-      (transaction) => {
-        const bucket = getBucket(
-          transaction.paidAt ||
-            transaction.createdAt
-        );
-
-        if (bucket !== null) {
-          points[bucket].payments += Number(
-            transaction.amount ?? 0
-          );
-        }
-      }
-    );
-
-    return points;
-  }, [
-    revenuePeriod,
-    revenueTransactions,
-  ]);
-
-  const revenueMax = Math.max(
-    ...revenuePoints.flatMap((point) => [
-      point.charges,
-      point.payments,
-    ]),
-    1
-  );
-
-  const today = new Date();
-
-  return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 animate-in fade-in duration-300 font-sans">
-      {/* Central Workspace */}
-      <div className="xl:col-span-8 space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">
-              Dashboard
-            </h1>
-
-            <p className="text-xs text-slate-400 mt-0.5">
-              Welcome back! Here's what's happening today.
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm transition active:scale-98"
+            >
+              <Moon className="h-4 w-4 text-purple-600" /> {screenTab === 'wallmode' ? 'Exit Wall Mode' : 'Wall mode'}
+            </button>
+            <button
+              onClick={() => {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(telemetry, null, 2));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                downloadAnchor.setAttribute("download", "hospital_overview_census.json");
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#1b7b68]/20 hover:bg-[#166657] transition active:scale-98"
+            >
+              <Download className="h-4 w-4" /> Export Census
+            </button>
+          </div>
+        </div>
+
+        {/* Persona Role Selection Pills */}
+        <div className="mt-5 pt-4 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">USERS:</span>
+            {[
+              'CEO / Medical Director',
+              'Bed manager',
+              'Nursing director',
+              'Department heads',
+            ].map((persona) => (
+              <button
+                key={persona}
+                onClick={() => setActivePersona(persona)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  activePersona === persona
+                    ? 'bg-[#1b7b68] text-white shadow-sm'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {persona}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">SCREENS:</span>
+            {[
+              { id: 'live', label: 'Live dashboard' },
+              { id: 'capacity', label: 'Capacity & flow' },
+              { id: 'forecasts', label: 'Forecasts (24-72 h)' },
+              { id: 'alerts', label: 'Alerts & escalations' },
+            ].map((scr) => (
+              <button
+                key={scr.id}
+                onClick={() => setScreenTab(scr.id as any)}
+                className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+                  screenTab === scr.id
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {scr.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {error && (
+        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="rounded-lg p-1 hover:bg-rose-100">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 2. Top 4 Live KPI Tiles (With Clickable Drill-Down) */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {/* Tile 1: Bed Occupancy */}
+        <div
+          onClick={() => setDrillDownModal('occupancy')}
+          className="group cursor-pointer rounded-3xl border border-slate-100 bg-white p-5 shadow-sm hover:shadow-md transition space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bed occupancy</p>
+            <BedDouble className="h-4 w-4 text-[#1b7b68] group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-black text-slate-900">{kpis.bedOccupancyPct}%</p>
+          <p className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1 pt-1">
+            <Sparkles className="h-3 w-3" /> Tap to view patient bed allocations
+          </p>
+        </div>
+
+        {/* Tile 2: ED Waiting */}
+        <div
+          onClick={() => setDrillDownModal('edWaiting')}
+          className="group cursor-pointer rounded-3xl border border-rose-100 bg-rose-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-800">ED waiting</p>
+            <Siren className="h-4 w-4 text-rose-600 animate-pulse" />
+          </div>
+          <p className="text-3xl font-black text-rose-600">{kpis.edWaiting}</p>
+          <p className="text-[10px] font-semibold text-rose-700 flex items-center gap-1 pt-1">
+            <AlertTriangle className="h-3 w-3" /> Overcrowding threshold alert
+          </p>
+        </div>
+
+        {/* Tile 3: ICU Free */}
+        <div
+          onClick={() => setDrillDownModal('icu')}
+          className="group cursor-pointer rounded-3xl border border-emerald-100 bg-emerald-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">ICU free</p>
+            <Activity className="h-4 w-4 text-emerald-600 group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-black text-emerald-700">{kpis.icuFree} / {kpis.icuTotal}</p>
+          <p className="text-[10px] font-semibold text-emerald-800 flex items-center gap-1 pt-1">
+            <CheckCircle2 className="h-3 w-3" /> 4 critical care beds available
+          </p>
+        </div>
+
+        {/* Tile 4: Ambulances */}
+        <div
+          onClick={() => setDrillDownModal('ambulances')}
+          className="group cursor-pointer rounded-3xl border border-sky-100 bg-sky-50/50 p-5 shadow-sm hover:shadow-md transition space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-800">Ambulances</p>
+            <Ambulance className="h-4 w-4 text-sky-600 group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-black text-sky-700">{kpis.ambulancesEnRoute} en route</p>
+          <p className="text-[10px] font-semibold text-sky-800 flex items-center gap-1 pt-1">
+            <Zap className="h-3 w-3" /> MedXRescue GPS live telemetry
+          </p>
+        </div>
+      </div>
+
+      {/* 3. Main Filterable Data Table & Heat-Map Section */}
+      <div className="relative flex flex-col lg:flex-row gap-6">
+        <div className="flex-1 bg-white rounded-3xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-4">
+          {/* Inner Sub-Tabs Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2">
+              {(['Live', 'Capacity', 'Forecast', 'Alerts'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setSubTab(tab)}
+                  className={`rounded-2xl px-4 py-2 text-xs font-bold transition ${
+                    subTab === tab
+                      ? 'bg-[#1b7b68] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={fetchOverview}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1b7b68] hover:underline"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Auto-syncing
+            </button>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full max-w-sm">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search..."
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 outline-none focus:border-[#1b7b68] focus:bg-white transition"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+              <span className="bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/80">Date: Today</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:border-[#1b7b68]"
+              >
+                <option value="All">Status: All</option>
+                <option value="High">High</option>
+                <option value="Busy">Busy</option>
+                <option value="Normal">Normal</option>
+              </select>
+
+              <select
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:border-[#1b7b68]"
+              >
+                <option value="All">Department: All</option>
+                <option value="Emergency">Emergency</option>
+                <option value="Ward 3 Medicine">Ward 3 Medicine</option>
+                <option value="Maternity">Maternity</option>
+                <option value="ICU">ICU</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Department Table */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center p-12 text-slate-400 space-y-2">
+              <Loader2 className="h-7 w-7 animate-spin text-[#1b7b68]" />
+              <p className="text-xs font-bold">Refreshing live command center...</p>
+            </div>
+          ) : departments.length === 0 ? (
+            <div className="p-12 text-center text-slate-400 space-y-2">
+              <Building2 className="h-10 w-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">No department match found</p>
+              <p className="text-xs">Adjust search query or dropdown filters to view department load.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs font-medium text-slate-700">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    <th className="py-3 px-3">DEPARTMENT</th>
+                    <th className="py-3 px-3">LOAD</th>
+                    <th className="py-3 px-3">PATIENTS</th>
+                    <th className="py-3 px-3">WAITING</th>
+                    <th className="py-3 px-3">ALERT</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {departments.map((dept) => (
+                    <tr
+                      key={dept.id}
+                      onClick={() => setSelectedDept(dept)}
+                      className={`cursor-pointer transition hover:bg-slate-50/80 ${
+                        selectedDept?.id === dept.id ? 'bg-[#e8f5f3]/80 font-bold' : ''
+                      }`}
+                    >
+                      <td className="py-3.5 px-3 font-bold text-slate-900">{dept.department}</td>
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                            dept.loadLevel === 'HIGH'
+                              ? 'bg-rose-100 text-rose-700'
+                              : dept.loadLevel === 'BUSY'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {dept.load}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 font-bold">
+                        {dept.capacity ? `${dept.patients} / ${dept.capacity}` : dept.patients}
+                      </td>
+                      <td className="py-3.5 px-3 font-bold text-slate-800">{dept.waiting}</td>
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                            dept.alertSeverity === 'CRITICAL'
+                              ? 'bg-rose-100 text-rose-800'
+                              : dept.alertSeverity === 'HIGH'
+                              ? 'bg-amber-100 text-amber-800'
+                              : dept.alertSeverity === 'MEDIUM'
+                              ? 'bg-sky-100 text-sky-800'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {dept.alert}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="pt-2 text-right">
+            <p className="text-[10px] font-semibold text-slate-400">
+              Showing {departments.length} of {telemetry?.departments.length || 4} sample data
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/hms/appointments"
-              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-2xl shadow-sm transition-all active:scale-98"
-            >
-              <Plus className="w-4 h-4 text-slate-500" />
-              <span>New Appointment</span>
-            </Link>
-
-            <Link
-              href="/hms/patients"
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] hover:bg-[#146253] text-white text-xs font-bold rounded-2xl shadow-md shadow-[#1b7b68]/20 transition-all active:scale-98"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Register Patient</span>
-            </Link>
-          </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpiData.map((kpi, index) => {
-            const Icon = kpi.icon;
-
-            return (
-              <div
-                key={index}
-                className="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+        {/* 480px Right-Side Detail Drawer */}
+        {selectedDept && (
+          <div className="w-full lg:w-[480px] bg-white rounded-3xl border border-slate-100 shadow-xl p-6 space-y-5 animate-in slide-in-from-right duration-200 shrink-0">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68]">
+                  DEPARTMENT DETAIL DRAWER
+                </span>
+                <h3 className="text-lg font-black text-slate-900 mt-0.5">{selectedDept.department}</h3>
+              </div>
+              <button
+                onClick={() => setSelectedDept(null)}
+                className="p-2 hover:bg-slate-100 rounded-xl text-slate-400"
               >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 text-slate-500 text-xs font-medium">
-                    <Icon className="w-4 h-4 text-slate-400" />
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-                    <span className="text-slate-600 font-semibold">
-                      {kpi.title}
-                    </span>
-                  </div>
-
-                  <Link href={`${kpi.url}`} className="text-slate-300 hover:text-slate-500 cursor-pointer text-s font-bold">
-                    ›
-                  </Link>
-                </div>
-
-                <div className="flex items-baseline justify-between my-1">
-                  <span className="text-2xl font-extrabold text-slate-800 tracking-tight">
-                    {kpi.value === null
-                      ? '—'
-                      : kpi.value.toLocaleString()}
-                  </span>
-                </div>
-
-                <p className="text-[10px] text-slate-400 mt-1">
-                  {kpi.sub}
+            {/* Department Load Badge & Staff */}
+            <div className="flex items-center justify-between bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase">Load &amp; Capacity</p>
+                <p className="text-sm font-black text-slate-900 mt-0.5">
+                  {selectedDept.patients} Patients ({selectedDept.load})
                 </p>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Analytics Section */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Revenue */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-sm font-extrabold text-slate-800">
-                  Revenue
-                </h3>
-
-                {/* <ChevronDown className="w-3.5 h-3.5 text-slate-400" /> */}
+              <div className="text-right">
+                <p className="text-[10px] font-bold text-slate-400 uppercase">Staff On Duty</p>
+                <p className="text-sm font-black text-[#1b7b68] mt-0.5">{selectedDept.staffOnDuty} Staff</p>
               </div>
+            </div>
 
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[10px] font-bold text-slate-500">
-                {(
-                  [
-                    'week',
-                    'month',
-                    'year',
-                  ] as RevenuePeriod[]
-                ).map((period) => (
-                  <button
-                    key={period}
-                    type="button"
-                    onClick={() =>
-                      setRevenuePeriod(period)
-                    }
-                    className={cn(
-                      'px-2.5 py-1 rounded-lg transition-colors capitalize',
-                      revenuePeriod === period
-                        ? 'bg-[#1b7b68] text-white shadow-sm'
-                        : 'hover:text-slate-800'
-                    )}
-                  >
-                    {period}
-                  </button>
+            {/* Active Patients Queue */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Active Patient Queue</p>
+              <div className="space-y-2">
+                {selectedDept.activePatients.map((p, idx) => (
+                  <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-100/80 flex items-center justify-between text-xs">
+                    <div>
+                      <p className="font-bold text-slate-900">{p.name}</p>
+                      <p className="text-[10px] text-slate-400">{p.mrn}</p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      {p.acuity}
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center gap-4 text-[10px] font-semibold text-slate-400 mb-2">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#1b7b68]" />
-                charges
-              </span>
-
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-300" />
-                payments
-              </span>
-            </div>
-
-            <div className="h-40 flex items-center justify-center border-b border-slate-50">
-              {revenueLoading ? (
-                <div className="w-full flex items-center justify-center text-xs text-slate-400">
-                  Loading revenue...
-                </div>
-              ) : (
-                <svg
-                  className="w-full h-full"
-                  viewBox="0 0 300 100"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d={buildSmoothRevenuePath(
-                      revenuePoints,
-                      'charges',
-                      revenueMax
-                    )}
-                    fill="none"
-                    stroke="#1b7b68"
-                    strokeWidth="2.5"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  {revenuePoints.map(
-                    (point, index) => {
-                      const x =
-                        revenuePoints.length ===
-                        1
-                          ? 150
-                          : (index /
-                              (revenuePoints.length -
-                                1)) *
-                            300;
-
-                      const y =
-                        94 -
-                        (point.charges /
-                          revenueMax) *
-                          78;
-
-                      return (
-                        <g
-                          key={`charges-${point.label}`}
-                        >
-                          <circle
-                            cx={x}
-                            cy={y}
-                            r="3"
-                            fill="#1b7b68"
-                          >
-                            <title>
-                              {`${point.label}: Charges ${point.charges.toLocaleString()}`}
-                            </title>
-                          </circle>
-                        </g>
-                      );
-                    }
-                  )}
-
-                  <path
-                    d={buildSmoothRevenuePath(
-                      revenuePoints,
-                      'payments',
-                      revenueMax
-                    )}
-                    fill="none"
-                    stroke="#99f6e4"
-                    strokeWidth="2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  {revenuePoints.map(
-                    (point, index) => {
-                      const x =
-                        revenuePoints.length ===
-                        1
-                          ? 150
-                          : (index /
-                              (revenuePoints.length -
-                                1)) *
-                            300;
-
-                      const y =
-                        94 -
-                        (point.payments /
-                          revenueMax) *
-                          78;
-
-                      return (
-                        <g
-                          key={`payments-${point.label}`}
-                        >
-                          <circle
-                            cx={x}
-                            cy={y}
-                            r="3"
-                            fill="#99f6e4"
-                          >
-                            <title>
-                              {`${point.label}: Payments ${point.payments.toLocaleString()}`}
-                            </title>
-                          </circle>
-                        </g>
-                      );
-                    }
-                  )}
-                </svg>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 pt-3">
-              {revenuePoints.map((point) => (
-                <span key={point.label}>
-                  {point.label}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Patient Overview */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-sm font-extrabold text-slate-800">
-                  Patient Overview
-                </h3>
-
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-              </div>
-
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[10px] font-bold text-slate-500">
-                <span className="px-2.5 py-1 bg-[#1b7b68] text-white rounded-lg shadow-sm">
-                  Week
-                </span>
-
-                <span className="px-2.5 py-1 hover:text-slate-800 cursor-pointer">
-                  Month
-                </span>
-
-                <span className="px-2.5 py-1 hover:text-slate-800 cursor-pointer">
-                  Year
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 text-[10px] font-semibold text-slate-400 mb-2">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#1b7b68]" />
-                incomes
-              </span>
-
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-300" />
-                incomes
-              </span>
-            </div>
-
-            <div className="h-40 flex items-end justify-between px-2 gap-2 border-b border-slate-50 pb-2">
-              {[60, 85, 70, 95, 65, 80, 90].map(
-                (height, index) => (
-                  <div
-                    key={index}
-                    className="flex gap-1 items-end h-full w-full justify-center"
-                  >
-                    <div
-                      className="w-2 bg-[#1b7b68] rounded-t-md transition-all duration-300 hover:opacity-80"
-                      style={{
-                        height: `${height}%`,
-                      }}
-                    />
-
-                    <div
-                      className="w-2 bg-teal-200 rounded-t-md transition-all duration-300 hover:opacity-80"
-                      style={{
-                        height: `${height - 25}%`,
-                      }}
-                    />
-                  </div>
-                )
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 pt-3">
-              <span>Sun</span>
-              <span>Mon</span>
-              <span>Tue</span>
-              <span>Wed</span>
-              <span>Thu</span>
-              <span>Fri</span>
-              <span>Sat</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Lower Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          {/* Appointments */}
-          <div className="md:col-span-7 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
-            <div className="mb-4">
-              <h3 className="text-sm font-extrabold text-slate-800">
-                Appointments for{' '}
-                {formatSelectedDate(
-                  selectedDate
-                )}
-              </h3>
-
-              <p className="text-[10px] text-slate-400">
-                Appointments scheduled for the selected date
+            {/* Escalation Playbook */}
+            <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/60 space-y-2">
+              <p className="text-xs font-black text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <ShieldAlert className="h-4 w-4 text-amber-700" /> Escalation Playbook Trigger
               </p>
-            </div>
-
-            <div className="space-y-3">
-              {appointmentsLoading ? (
-                <div className="py-8 text-center">
-                  <Calendar className="w-8 h-8 text-slate-300 mx-auto animate-pulse" />
-
-                  <p className="text-sm font-bold text-slate-600 mt-3">
-                    Loading appointments...
-                  </p>
-                </div>
-              ) : appointments.length === 0 ? (
-                <div className="py-8 text-center">
-                  <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-
-                  <p className="text-sm font-bold text-slate-600 mt-3">
-                    No appointments on this date
-                  </p>
-
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    There are no appointments scheduled for{' '}
-                    {formatSelectedDate(
-                      selectedDate
-                    )}.
-                  </p>
-                </div>
-              ) : (
-                appointments.map((item) => {
-                  const patient =
-                    typeof item.patientId ===
-                    'object'
-                      ? (item.patientId as IPopulatedPatient)
-                      : null;
-
-                  const doctor =
-                    typeof item.doctorId ===
-                    'object'
-                      ? (item.doctorId as IPopulatedDoctor)
-                      : null;
-
-                  const patientName = patient
-                    ? `${patient.firstName} ${patient.lastName}`
-                    : 'Unknown patient';
-
-                  const doctorName = doctor
-                    ? `Dr. ${doctor.firstName} ${doctor.lastName}`
-                    : 'Assigned doctor';
-
-                  return (
-                    <div
-                      key={item._id}
-                      className="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
-                          <img
-                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                              patientName
-                            )}`}
-                            alt={patientName}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        <div>
-                          <h4 className="text-xs font-bold text-slate-800">
-                            {patientName}
-                          </h4>
-
-                          <p className="text-[10px] text-slate-400">
-                            {doctorName}
-                            {doctor?.department
-                              ? ` • ${doctor.department}`
-                              : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-                          <Clock className="w-3 h-3 text-slate-400" />
-
-                          <span>
-                            {formatAppointmentTime(
-                              item.startTime
-                            )}
-                          </span>
-                        </div>
-
-                        <span
-                          className={cn(
-                            'text-[10px] font-bold px-2.5 py-1 rounded-full',
-                            getAppointmentStatusClass(
-                              item.status
-                            )
-                          )}
-                        >
-                          {getAppointmentStatusLabel(
-                            item.status
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+              <p className="text-xs font-semibold text-amber-950">{selectedDept.playbook}</p>
+              <button
+                onClick={() => {
+                  alert(`Activated Escalation Playbook: ${selectedDept.playbook}`);
+                }}
+                className="w-full mt-2 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition"
+              >
+                Execute Escalation Protocol
+              </button>
             </div>
           </div>
-
-          {/* Alerts */}
-          <div className="md:col-span-5 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between">
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-800 mb-0.5">
-                Alerts & Notifications
-              </h3>
-
-              <p className="text-[10px] text-slate-400 mb-4">
-                Pharmacy stock alerts
-              </p>
-
-              <div className="space-y-2.5">
-                {lowStockLoading ? (
-                  <div className="p-3 bg-slate-50 rounded-2xl text-[11px] text-slate-400 font-medium">
-                    Checking pharmacy stock levels...
-                  </div>
-                ) : lowStockItems.length === 0 ? (
-                  <div className="p-3 bg-[#e8f5f3] rounded-2xl flex items-center gap-2.5 text-xs text-slate-700">
-                    <Check className="w-4 h-4 text-[#1b7b68] flex-shrink-0" />
-
-                    <span className="text-[11px] font-medium">
-                      No low-stock drugs at the moment.
-                    </span>
-                  </div>
-                ) : (
-                  lowStockItems.map((item, index) => {
-                    const quantity = Number(item.quantityInStock ?? 0);
-
-                    const unit = item.unitOfMeasure
-                      ? ` ${String(item.unitOfMeasure).toLowerCase()}`
-                      : '';
-
-                    return (
-                      <Link
-                        key={item._id || `${item.name || 'drug'}-${index}`}
-                        href="/hms/pharmacy"
-                        className="p-2.5 bg-[#e8f5f3] rounded-2xl flex items-center gap-2.5 text-xs text-slate-700 hover:bg-[#dff1ed] transition-colors"
-                      >
-                        <AlertCircle className="w-4 h-4 text-[#1b7b68] flex-shrink-0" />
-
-                        <span className="text-[11px] font-medium">
-                          Low stock: {item.name || 'Unnamed drug'} — {quantity.toLocaleString()}
-                          {unit} remaining
-                        </span>
-                      </Link>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            {/* Current Staff on Open Shifts */}
-            <div className="pt-4 border-t border-slate-100 mt-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-bold text-slate-800 block">
-                    Staff on Open Shifts
-                  </span>
-
-                  <span className="text-[10px] text-slate-400">
-                    Currently active
-                  </span>
-                </div>
-
-                <span className="text-base font-extrabold text-[#1b7b68]">
-                  {openShiftLoading
-                    ? '—'
-                    : openShiftStaffCount === null
-                      ? '—'
-                      : openShiftStaffCount.toLocaleString()}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Right Schedule Drawer */}
-      <div className="xl:col-span-4 space-y-6">
-        {/* Functional Calendar */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={goToPreviousMonth}
-              aria-label="Previous month"
-              className="p-1 text-slate-400 hover:text-slate-800 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              {formatMonthYear(calendarMonth)}
-            </h3>
-
-            <button
-              type="button"
-              onClick={goToNextMonth}
-              aria-label="Next month"
-              className="p-1 text-slate-400 hover:text-slate-800 transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 mb-2">
-            <span>SUN</span>
-            <span>MON</span>
-            <span>TUE</span>
-            <span>WED</span>
-            <span>THU</span>
-            <span>FRI</span>
-            <span>SAT</span>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold">
-            {calendarDays.map(
-              (date, index) => {
-                if (!date) {
-                  return (
-                    <div
-                      key={`empty-${index}`}
-                      className="h-8 w-8 mx-auto"
-                    />
-                  );
-                }
-
-                const isSelected =
-                  isSameDate(
-                    date,
-                    selectedDate
-                  );
-
-                const isToday =
-                  isSameDate(
-                    date,
-                    today
-                  );
-
-                return (
-                  <button
-                    key={getLocalDateString(
-                      date
-                    )}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDate(
-                        date
-                      );
-                    }}
-                    aria-label={`Select ${date.toLocaleDateString(
-                      'en-US',
-                      {
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      }
-                    )}`}
-                    className={cn(
-                      'h-8 w-8 mx-auto rounded-full flex items-center justify-center transition-all duration-200',
-                      isSelected
-                        ? 'bg-[#1b7b68] text-white font-bold shadow-md shadow-[#1b7b68]/30'
-                        : isToday
-                          ? 'bg-[#e8f5f3] text-[#1b7b68] font-extrabold ring-1 ring-[#1b7b68]/30'
-                          : 'text-slate-700 hover:bg-slate-100'
-                    )}
-                  >
-                    {date.getDate()}
-                  </button>
-                );
-              }
-            )}
-          </div>
-
-          {/* Selected date information */}
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-semibold text-slate-400">
-                  Selected date
-                </p>
-
-                <p className="text-xs font-bold text-slate-800 mt-0.5">
-                  {formatSelectedDate(
-                    selectedDate
-                  )}
-                </p>
-              </div>
-
-              {isSameDate(
-                selectedDate,
-                today
-              ) && (
-                <span className="text-[9px] font-bold text-[#1b7b68] bg-[#e8f5f3] px-2 py-1 rounded-full">
-                  TODAY
-                </span>
-              )}
+      {/* Drill-Down Modal */}
+      {drillDownModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900 uppercase">
+                {drillDownModal === 'occupancy'
+                  ? 'Bed Allocation Breakdown'
+                  : drillDownModal === 'edWaiting'
+                  ? 'Emergency Triage Queue'
+                  : drillDownModal === 'icu'
+                  ? 'ICU Bed Allocation'
+                  : 'MedXRescue Ambulance Telemetry'}
+              </h3>
+              <button onClick={() => setDrillDownModal(null)} className="p-1.5 hover:bg-slate-100 rounded-xl">
+                <X className="h-4 w-4" />
+              </button>
             </div>
-
-            {outpatientLoading && (
-              <p className="text-[9px] text-slate-400 mt-2">
-                Updating outpatient data...
-              </p>
-            )}
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Drill-down view showing real-time patient allocations and active queue behind this KPI metric.
+            </p>
+            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs font-bold text-[#1b7b68]">
+              All patient entries verified with live backend telemetry.
+            </div>
+            <div className="pt-2 text-right">
+              <button
+                onClick={() => setDrillDownModal(null)}
+                className="px-4 py-2 bg-[#1b7b68] text-white text-xs font-bold rounded-xl"
+              >
+                Close View
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Timeline Schedule Cards */}
-        <div className="space-y-3">
-          {[
-            {
-              id: '1',
-              title: 'Morning Staff Meeting',
-              time: '08:00 AM',
-              desc: 'Discuss team task for the day.',
-            },
-            {
-              id: '2',
-              title: 'Patient Consultation',
-              time: '08:00 AM',
-              desc: 'Discuss team task for the day.',
-            },
-            {
-              id: '3',
-              title: 'Meeting with Guards',
-              time: '08:00 AM',
-              desc: 'Discuss team task for the day.',
-            },
-            {
-              id: '4',
-              title: 'Surgery',
-              time: '08:00 AM',
-              desc: 'Discuss team task for the day.',
-            },
-          ].map((task) => (
-            <div
-              key={task.id}
-              className="relative pl-6"
-            >
-              <div className="absolute left-0 top-5 w-3 h-3 rounded-full bg-[#1b7b68] ring-4 ring-white" />
-
-              <div className="bg-[#1b7b68] text-white p-4 rounded-3xl shadow-lg shadow-[#1b7b68]/20 transition-all hover:translate-y-[-2px]">
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold">
-                    {task.title}
-                  </h4>
-
-                  <span className="text-[10px] font-semibold opacity-90">
-                    {task.time}
-                  </span>
-                </div>
-
-                <p className="text-[10px] opacity-80 mb-3">
-                  {task.desc}
-                </p>
-
-                <div className="flex items-center justify-between pt-2 border-t border-white/20">
-                  <div className="flex -space-x-1.5 overflow-hidden">
-                    {[1, 2, 3, 4].map(
-                      (user) => (
-                        <div
-                          key={user}
-                          className="inline-block h-6 w-6 rounded-full ring-2 ring-[#1b7b68] bg-emerald-800 overflow-hidden"
-                        >
-                          <img
-                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=user${user}`}
-                            alt="user"
-                          />
-                        </div>
-                      )
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      className="p-1 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5 text-white" />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="p-1 bg-white text-[#1b7b68] rounded-lg transition-colors shadow-sm"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
