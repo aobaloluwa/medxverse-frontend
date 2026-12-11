@@ -14,6 +14,9 @@ import {
   X,
 } from 'lucide-react';
 
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
+
 interface SidebarProps {
   isCollapsed: boolean;
   isMobileOpen: boolean;
@@ -103,7 +106,7 @@ export default function Sidebar({
                 value={sidebarSearchQuery}
                 onChange={(e) => setSidebarSearchQuery(e.target.value)}
                 placeholder="Search navigation..."
-                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl py-1.5 pl-8 pr-8 text-xs font-semibold text-slate-700 placeholder-slate-400 outline-none focus:border-[#1b7b68] focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl py-1.5 pl-8 pr-8 text-xs font-semibold text-slate-700 placeholder-slate-400 outline-none focus:border-[#7fc453] focus:bg-white transition"
               />
               {sidebarSearchQuery ? (
                 <button
@@ -154,7 +157,7 @@ export default function Sidebar({
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.id)}
-                      className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 hover:text-[#1b7b68] hover:bg-slate-50 transition"
+                      className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 hover:text-[#7fc453] hover:bg-slate-50 transition"
                     >
                       <span className="truncate">{group.title}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -190,8 +193,8 @@ export default function Sidebar({
                             title={isCollapsed ? item.label : undefined}
                             className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-200 group ${
                               isActive
-                                ? 'bg-[#1b7b68] text-white font-bold shadow-sm shadow-[#1b7b68]/20'
-                                : 'text-slate-700 font-semibold hover:text-[#1b7b68] hover:bg-[#e8f5f3]/80'
+                                ? 'bg-[#7fc453] text-white font-bold shadow-sm shadow-[#7fc453]/20'
+                                : 'text-slate-700 font-semibold hover:text-[#7fc453] hover:bg-[#7fc453]/10'
                             } ${isCollapsed ? 'justify-center px-0 py-2.5' : ''}`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -200,7 +203,7 @@ export default function Sidebar({
                                   className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                                     isActive
                                       ? 'text-white'
-                                      : 'text-slate-400 group-hover:text-[#1b7b68]'
+                                      : 'text-slate-400 group-hover:text-[#7fc453]'
                                   }`}
                                 />
                               )}
@@ -209,12 +212,12 @@ export default function Sidebar({
                               )}
                             </div>
 
-                            {/* NEW Orange Badge */}
+                            {/* NEW Badge */}
                             {!isCollapsed && item.isNew && (
                               <span
                                 className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0 ${
                                   isActive
-                                    ? 'bg-white text-[#1b7b68]'
+                                    ? 'bg-white text-[#7fc453]'
                                     : 'bg-amber-500 text-white shadow-xs'
                                 }`}
                               >
@@ -243,14 +246,14 @@ export default function Sidebar({
                   title={isCollapsed ? item.label : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${
                     isActive
-                      ? 'bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20 font-bold'
-                      : 'text-slate-700 hover:text-[#1b7b68] hover:bg-[#e8f5f3]/80'
+                      ? 'bg-[#7fc453] text-white shadow-md shadow-[#7fc453]/20 font-bold'
+                      : 'text-slate-700 hover:text-[#7fc453] hover:bg-[#7fc453]/10'
                   } ${isCollapsed ? 'justify-center px-0' : ''}`}
                 >
                   {Icon && (
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#1b7b68]'
+                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#7fc453]'
                       }`}
                     />
                   )}
