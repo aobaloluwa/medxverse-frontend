@@ -161,15 +161,24 @@ export default function HospitalOverviewPage() {
   ];
 
   // Patient Overview Donut Data
+  const demo = telemetry?.patientDemographics || {
+    total: 1750,
+    child: 120,
+    teen: 220,
+    adult: 320,
+    older: 420,
+    woman: 520,
+  };
+
   const patientDonutData = [
-    { name: 'Child', value: 120, color: '#bae6fd' },
-    { name: 'Teen', value: 220, color: '#fde047' },
-    { name: 'Adult', value: 320, color: MAIN_COLOR },
-    { name: 'Older', value: 420, color: '#86efac' },
-    { name: 'Woman', value: 520, color: '#0ea5e9' },
+    { name: 'Child', value: demo.child, color: '#bae6fd' },
+    { name: 'Teen', value: demo.teen, color: '#fde047' },
+    { name: 'Adult', value: demo.adult, color: MAIN_COLOR },
+    { name: 'Older', value: demo.older, color: '#86efac' },
+    { name: 'Woman', value: demo.woman, color: '#0ea5e9' },
   ];
 
-  const totalPatientSum = patientDonutData.reduce((acc, item) => acc + item.value, 150);
+  const totalPatientSum = demo.total;
 
   // Filtered patients/appointments for table
   const filteredTableRows = useMemo(() => {
