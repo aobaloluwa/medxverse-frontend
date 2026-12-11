@@ -130,10 +130,10 @@ export default function HospitalOverviewPage() {
   // appointment = patients
   // doctor commission = staffs
   // admin commission = appointment
-  const totalPatientsCount = patients.length > 0 ? patients.length : 150;
-  const totalStaffCount = staff.length > 0 ? staff.length : 24;
-  const totalAppointmentsCount = appointments.length > 0 ? appointments.length : 42;
-  const totalClinicRevenue = appointments.length > 0 ? appointments.length * 35 : 87;
+  const totalPatientsCount = telemetry?.kpis?.patientsCount ?? (patients.length > 0 ? patients.length : 150);
+  const totalStaffCount = telemetry?.kpis?.staffCount ?? (staff.length > 0 ? staff.length : 5);
+  const totalAppointmentsCount = telemetry?.kpis?.appointmentCount ?? (appointments.length > 0 ? appointments.length : 42);
+  const totalClinicRevenue = telemetry?.kpis?.totalRevenue ?? (appointments.length > 0 ? appointments.length * 35 : 87);
 
   // Area chart data for metric cards
   const metricAreaTrend = [
