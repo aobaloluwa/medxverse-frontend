@@ -130,11 +130,11 @@ export default function HospitalOverviewPage() {
   // appointment = patients
   // doctor commission = staffs
   // admin commission = appointment
-  const totalPatientsCount = telemetry?.kpis?.patientsCount ?? (patients.length > 0 ? patients.length : 150);
-  const totalStaffCount = telemetry?.kpis?.staffCount ?? (staff.length > 0 ? staff.length : 5);
-  const totalAppointmentsCount = telemetry?.kpis?.appointmentCount ?? (appointments.length > 0 ? appointments.length : 42);
-  const rawRevenue = telemetry?.kpis?.totalRevenue ?? (appointments.length > 0 ? appointments.length * 25000 : 420000);
-  const totalClinicRevenueFormatted = `₦${rawRevenue.toLocaleString()}`;
+  const totalPatientsCount = loading && !telemetry ? '...' : (telemetry?.kpis?.patientsCount ?? patients.length);
+  const totalStaffCount = loading && !telemetry ? '...' : (telemetry?.kpis?.staffCount ?? staff.length);
+  const totalAppointmentsCount = loading && !telemetry ? '...' : (telemetry?.kpis?.appointmentCount ?? appointments.length);
+  const rawRevenue = loading && !telemetry ? null : (telemetry?.kpis?.totalRevenue ?? (appointments.length > 0 ? appointments.length * 25000 : 0));
+  const totalClinicRevenueFormatted = rawRevenue !== null ? `₦${Number(rawRevenue).toLocaleString()}` : '...';
 
   // Area chart data for metric cards
   const metricAreaTrend = [
