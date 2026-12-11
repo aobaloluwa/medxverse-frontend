@@ -148,27 +148,34 @@ export default function HospitalOverviewPage() {
   ];
 
   // Total Revenue Chart data (Jan - Sep)
-  const revenueChartData = telemetry?.revenueChartData || [
-    { name: 'Jan', value: 125000 },
-    { name: 'Feb', value: 240000 },
-    { name: 'Mar', value: 480000, peak: true },
-    { name: 'Apr', value: 310000 },
-    { name: 'May', value: 290000 },
-    { name: 'Jun', value: 520000 },
-    { name: 'Jul', value: 380000 },
-    { name: 'Aug', value: 450000 },
-    { name: 'Sep', value: 610000 },
-  ];
+  const revenueChartData = telemetry?.revenueChartData || (loading ? [] : [
+    { name: 'Jan', value: 0 },
+    { name: 'Feb', value: 0 },
+    { name: 'Mar', value: 0, peak: true },
+    { name: 'Apr', value: 0 },
+    { name: 'May', value: 0 },
+    { name: 'Jun', value: 0 },
+    { name: 'Jul', value: 0 },
+    { name: 'Aug', value: 0 },
+    { name: 'Sep', value: 0 },
+  ]);
 
   // Patient Overview Donut Data
-  const demo = telemetry?.patientDemographics || {
-    total: 1750,
-    child: 120,
-    teen: 220,
-    adult: 320,
-    older: 420,
-    woman: 520,
-  };
+  const demo = telemetry?.patientDemographics || (loading ? {
+    total: '...',
+    child: '...',
+    teen: '...',
+    adult: '...',
+    older: '...',
+    woman: '...',
+  } : {
+    total: patients.length,
+    child: 0,
+    teen: 0,
+    adult: patients.length,
+    older: 0,
+    woman: 0,
+  });
 
   const patientDonutData = [
     { name: 'Child', value: demo.child, color: '#bae6fd' },
