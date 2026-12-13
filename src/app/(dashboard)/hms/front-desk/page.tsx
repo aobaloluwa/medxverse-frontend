@@ -38,22 +38,49 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 const MAIN_COLOR = '#7fc453';
 const SECONDARY_COLOR = '#0a1a30';
 
-const arrivalChartData = [
-  { day: 'Mon', arrivals: 42, waiting: 8 },
-  { day: 'Tue', arrivals: 65, waiting: 12 },
-  { day: 'Wed', arrivals: 58, waiting: 9 },
-  { day: 'Thu', arrivals: 84, waiting: 15 },
-  { day: 'Fri', arrivals: 92, waiting: 18 },
-  { day: 'Sat', arrivals: 70, waiting: 10 },
-  { day: 'Sun', arrivals: 45, waiting: 6 },
-];
-
 export default function FrontDeskPage() {
   const [activeTab, setActiveTab] = useState<'registration' | 'queue' | 'admissions' | 'referrals' | 'visitors'>('registration');
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const getRealArrivalChartData = () => {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const counts: Record<string, { arrivals: number; waiting: number }> = {
+      Mon: { arrivals: 0, waiting: 0 },
+      Tue: { arrivals: 0, waiting: 0 },
+      Wed: { arrivals: 0, waiting: 0 },
+      Thu: { arrivals: 0, waiting: 0 },
+      Fri: { arrivals: 0, waiting: 0 },
+      Sat: { arrivals: 0, waiting: 0 },
+      Sun: { arrivals: 0, waiting: 0 },
+    };
+
+    patients.forEach((p: any) => {
+      const date = new Date(p.createdAt || Date.now());
+      const dayIndex = (date.getDay() + 6) % 7;
+      const dayName = days[dayIndex];
+      if (counts[dayName]) {
+        counts[dayName].arrivals += 1;
+      }
+    });
+
+    queueTickets.forEach((q: any) => {
+      const date = new Date(q.createdAt || Date.now());
+      const dayIndex = (date.getDay() + 6) % 7;
+      const dayName = days[dayIndex];
+      if (counts[dayName] && q.status === 'WAITING') {
+        counts[dayName].waiting += 1;
+      }
+    });
+
+    return days.map((day) => ({
+      day,
+      arrivals: counts[day].arrivals,
+      waiting: counts[day].waiting,
+    }));
+  };
 
   // Stats
   const [stats, setStats] = useState({
@@ -505,7 +532,7 @@ export default function FrontDeskPage() {
         </div>
         <div className="h-64 w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={arrivalChartData}>
+            <AreaChart data={getRealArrivalChartData()}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
               <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
