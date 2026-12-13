@@ -31,6 +31,9 @@ import {
 } from 'lucide-react';
 import { SystemReportsService } from '@/services/systemReports.service';
 
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
+
 export default function ReportsSystemPage() {
   const [activeTab, setActiveTab] = useState<
     'analytics' | 'branches' | 'rbac' | 'integrations' | 'backups' | 'settings' | 'support'
@@ -125,7 +128,7 @@ export default function ReportsSystemPage() {
     setError(null);
     try {
       await SystemReportsService.createBranch(branchForm);
-      setSuccessMsg('Hospital branch registered!');
+      setSuccessMsg('Hospital branch registered successfully!');
       setShowBranchModal(false);
       fetchInitialData();
     } catch (err: any) {
@@ -141,7 +144,7 @@ export default function ReportsSystemPage() {
     setError(null);
     try {
       await SystemReportsService.createRbacRole(roleForm);
-      setSuccessMsg('RBAC role permissions created!');
+      setSuccessMsg('RBAC role permissions created successfully!');
       setShowRoleModal(false);
       fetchInitialData();
     } catch (err: any) {
@@ -182,30 +185,38 @@ export default function ReportsSystemPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Reports & System Architecture</span>
+      </div>
+
+      {/* Header Banner matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#1b7b68] text-xs font-semibold uppercase tracking-wider mb-1">
-              <Building className="w-4 h-4" /> Hospital Enterprise Architecture
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: MAIN_COLOR }}>
+              <Building className="w-4 h-4" /> Hospital Enterprise Architecture Hub
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Reports, System & Enterprise Architecture Hub</h1>
-            <p className="text-slate-500 text-xs mt-1 max-w-2xl">
-              Hospital analytics, multi-branch management, RBAC roles & permissions, HL7/FHIR & PACS integrations, database backups, settings, and technical support.
+            <h1 className="text-3xl font-black text-[#0a1a30] tracking-tight">Reports, System & Enterprise Architecture</h1>
+            <p className="text-slate-400 text-xs mt-1.5 max-w-2xl font-medium leading-relaxed">
+              Real-time hospital analytics, multi-branch management, RBAC roles & permissions, HL7/FHIR & PACS integrations, database backups, settings, and technical support.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={handleTriggerBackup}
               disabled={actionLoading}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
+              style={{ backgroundColor: MAIN_COLOR }}
             >
               {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />} Trigger Backup
             </button>
             <button
               onClick={fetchInitialData}
-              className="p-2.5 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+              className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm"
               title="Refresh"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -216,7 +227,7 @@ export default function ReportsSystemPage() {
 
       {/* Alerts */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -228,7 +239,7 @@ export default function ReportsSystemPage() {
       )}
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
@@ -239,51 +250,51 @@ export default function ReportsSystemPage() {
         </div>
       )}
 
-      {/* Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-blue-50 text-blue-700 rounded-lg">
-            <GitBranch className="w-5 h-5" />
+      {/* Metrics Cards matching overview template */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm">
+            <GitBranch className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Active Branches</p>
-            <p className="text-lg font-bold text-slate-800">{stats.activeBranchesCount}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Active Branches</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.activeBranchesCount}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-purple-50 text-purple-700 rounded-lg">
-            <ShieldCheck className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-purple-50 text-purple-600 flex items-center justify-center shadow-sm">
+            <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">RBAC Roles</p>
-            <p className="text-lg font-bold text-slate-800">{stats.rbacRolesCount}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">RBAC Roles</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.rbacRolesCount}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg">
-            <Cpu className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-emerald-50 text-[#7fc453] flex items-center justify-center shadow-sm">
+            <Cpu className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Integrations Online</p>
-            <p className="text-lg font-bold text-slate-800">{stats.connectedIntegrationsCount}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Integrations Online</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.connectedIntegrationsCount}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-amber-50 text-amber-700 rounded-lg">
-            <LifeBuoy className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-amber-50 text-amber-500 flex items-center justify-center shadow-sm">
+            <LifeBuoy className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Support Tickets</p>
-            <p className="text-lg font-bold text-slate-800">{stats.openTicketsCount}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Support Tickets</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.openTicketsCount}</p>
           </div>
         </div>
       </div>
 
-      {/* 7 Sub-Module Tabs */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
+      {/* 7 Sub-Module Tabs matching overview card style */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1.5">
         {[
           { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
           { id: 'branches', label: 'Multi-Branch Management', icon: GitBranch },
@@ -299,13 +310,14 @@ export default function ReportsSystemPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition ${
+              className={`flex items-center gap-2 px-4 py-3 rounded-full font-bold text-xs transition ${
                 isActive
-                  ? 'bg-[#1b7b68] text-white shadow-sm'
+                  ? 'text-white shadow-md'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
+              style={{ backgroundColor: isActive ? SECONDARY_COLOR : 'transparent' }}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" style={{ color: isActive ? MAIN_COLOR : 'inherit' }} />
               <span>{tab.label}</span>
             </button>
           );
@@ -314,36 +326,36 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 1: ANALYTICS */}
       {activeTab === 'analytics' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Hospital Analytics & Statutory Performance Reports</h2>
-              <p className="text-xs text-slate-400">Clinical outcomes, average length of stay (ALOS), bed occupancy %, and wait times.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Hospital Analytics & Statutory Performance Reports</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Clinical outcomes, average length of stay (ALOS), bed occupancy %, and wait times.</p>
             </div>
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-2 px-3.5 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs hover:bg-slate-200 transition"
+              className="flex items-center gap-2 px-5 py-2.5 bg-slate-100 text-slate-700 rounded-full font-bold text-xs hover:bg-slate-200 transition shadow-sm"
             >
               <Download className="w-4 h-4" /> Export Analytics PDF
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <span className="font-semibold text-slate-500 block uppercase text-[10px]">Bed Occupancy Rate</span>
-              <span className="text-lg font-extrabold text-[#1b7b68]">84.2%</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-xs">
+            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+              <span className="font-bold text-slate-400 block uppercase text-[10px]">Bed Occupancy Rate</span>
+              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">84.2%</span>
             </div>
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <span className="font-semibold text-slate-500 block uppercase text-[10px]">Average Stay (ALOS)</span>
-              <span className="text-lg font-extrabold text-slate-800">3.8 Days</span>
+            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+              <span className="font-bold text-slate-400 block uppercase text-[10px]">Average Stay (ALOS)</span>
+              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">3.8 Days</span>
             </div>
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <span className="font-semibold text-slate-500 block uppercase text-[10px]">Avg OPD Wait Time</span>
-              <span className="text-lg font-extrabold text-slate-800">18 Mins</span>
+            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+              <span className="font-bold text-slate-400 block uppercase text-[10px]">Avg OPD Wait Time</span>
+              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">18 Mins</span>
             </div>
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <span className="font-semibold text-slate-500 block uppercase text-[10px]">Patient Recovery Index</span>
-              <span className="text-lg font-extrabold text-emerald-700">96.5%</span>
+            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+              <span className="font-bold text-slate-400 block uppercase text-[10px]">Patient Recovery Index</span>
+              <span className="text-2xl font-black text-emerald-600 mt-1 block">96.5%</span>
             </div>
           </div>
         </div>
@@ -351,15 +363,16 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 2: MULTI-BRANCH */}
       {activeTab === 'branches' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Multi-Branch Hospital Location Directory</h2>
-              <p className="text-xs text-slate-400">Manage main campus, annex clinics, and outpatient satellite centers.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Multi-Branch Hospital Location Directory</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Manage main campus, annex clinics, and outpatient satellite centers.</p>
             </div>
             <button
               onClick={() => setShowBranchModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-blue-600 text-white rounded-xl font-bold text-xs hover:bg-blue-700 transition"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
             >
               <Plus className="w-4 h-4" /> Add Branch Location
             </button>
@@ -367,35 +380,35 @@ export default function ReportsSystemPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                 <tr>
-                  <th className="p-3 rounded-l-xl">Branch Code</th>
-                  <th className="p-3">Branch Name</th>
-                  <th className="p-3">City / Address</th>
-                  <th className="p-3">Phone</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3 font-right rounded-r-xl">Status</th>
+                  <th className="pb-4 pl-3">Branch Code</th>
+                  <th className="pb-4">Branch Name</th>
+                  <th className="pb-4">City / Address</th>
+                  <th className="pb-4">Phone</th>
+                  <th className="pb-4">Type</th>
+                  <th className="pb-4 pr-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-50">
                 {branches.length === 0 ? (
-                  <tr className="hover:bg-slate-50/60 transition">
-                    <td className="p-3 font-extrabold text-[#1b7b68]">MAIN-HQ</td>
-                    <td className="p-3 font-semibold text-slate-800">MedXVerse Central Teaching Hospital</td>
-                    <td className="p-3 text-slate-600">Ibadan, Oyo State</td>
-                    <td className="p-3 text-slate-600">+2348001234567</td>
-                    <td className="p-3 font-bold text-blue-700">Main Campus</td>
-                    <td className="p-3 font-bold text-emerald-700">ACTIVE</td>
+                  <tr className="hover:bg-slate-50/80 transition">
+                    <td className="py-4 pl-3 font-extrabold text-[#7fc453]">MAIN-HQ</td>
+                    <td className="py-4 font-bold text-[#0a1a30]">MedXVerse Central Teaching Hospital</td>
+                    <td className="py-4 text-slate-600">Ibadan, Oyo State</td>
+                    <td className="py-4 text-slate-600">+2348001234567</td>
+                    <td className="py-4 font-bold text-blue-600">Main Campus</td>
+                    <td className="py-4 pr-3 text-right font-black text-emerald-600">ACTIVE</td>
                   </tr>
                 ) : (
                   branches.map((b: any) => (
-                    <tr key={b._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-[#1b7b68]">{b.branchCode}</td>
-                      <td className="p-3 font-semibold text-slate-800">{b.name}</td>
-                      <td className="p-3 text-slate-600">{b.city} ({b.address})</td>
-                      <td className="p-3 text-slate-600">{b.phone}</td>
-                      <td className="p-3 font-bold text-blue-700">{b.isMainCampus ? 'Main Campus' : 'Annex'}</td>
-                      <td className="p-3 font-bold text-emerald-700">ACTIVE</td>
+                    <tr key={b._id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-4 pl-3 font-extrabold text-[#7fc453]">{b.branchCode}</td>
+                      <td className="py-4 font-bold text-[#0a1a30]">{b.name}</td>
+                      <td className="py-4 text-slate-600">{b.city} ({b.address})</td>
+                      <td className="py-4 text-slate-600">{b.phone}</td>
+                      <td className="py-4 font-bold text-blue-600">{b.isMainCampus ? 'Main Campus' : 'Annex'}</td>
+                      <td className="py-4 pr-3 text-right font-black text-emerald-600">ACTIVE</td>
                     </tr>
                   ))
                 )}
@@ -407,15 +420,16 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 3: RBAC ROLES */}
       {activeTab === 'rbac' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Role-Based Access Control (RBAC) Matrix</h2>
-              <p className="text-xs text-slate-400">Configure module permissions for Doctors, Nurses, Pharmacists, and Administrators.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Role-Based Access Control (RBAC) Matrix</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Configure module permissions for Doctors, Nurses, Pharmacists, and Administrators.</p>
             </div>
             <button
               onClick={() => setShowRoleModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
             >
               <Plus className="w-4 h-4" /> Create Custom Role
             </button>
@@ -423,28 +437,28 @@ export default function ReportsSystemPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                 <tr>
-                  <th className="p-3 rounded-l-xl">Role Key</th>
-                  <th className="p-3">Role Name</th>
-                  <th className="p-3">Allowed Modules</th>
-                  <th className="p-3 font-right rounded-r-xl">Type</th>
+                  <th className="pb-4 pl-3">Role Key</th>
+                  <th className="pb-4">Role Name</th>
+                  <th className="pb-4">Allowed Modules</th>
+                  <th className="pb-4 pr-3 text-right">Type</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-50">
                 {rbacRoles.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-8 text-center text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-slate-400 font-medium">
                       Standard system roles active (Doctor, Nurse, Pharmacist, Lab Tech, Cashier, Super Admin).
                     </td>
                   </tr>
                 ) : (
                   rbacRoles.map((r: any) => (
-                    <tr key={r._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-purple-700">{r.roleKey}</td>
-                      <td className="p-3 font-semibold text-slate-800">{r.roleName}</td>
-                      <td className="p-3 text-slate-600">{r.allowedModules?.join(', ') || 'All Modules'}</td>
-                      <td className="p-3 font-bold text-slate-600">{r.isSystemDefault ? 'Default' : 'Custom'}</td>
+                    <tr key={r._id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-4 pl-3 font-extrabold text-purple-600">{r.roleKey}</td>
+                      <td className="py-4 font-bold text-[#0a1a30]">{r.roleName}</td>
+                      <td className="py-4 text-slate-600">{r.allowedModules?.join(', ') || 'All Modules'}</td>
+                      <td className="py-4 pr-3 text-right font-black text-slate-600">{r.isSystemDefault ? 'Default' : 'Custom'}</td>
                     </tr>
                   ))
                 )}
@@ -456,40 +470,40 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 4: INTEGRATIONS */}
       {activeTab === 'integrations' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Interoperability & Integration Gateways</h2>
-              <p className="text-xs text-slate-400">HL7 v2 LIS lab analyzers, DICOM/PACS Imaging, and FHIR R4 EMR publishers.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Interoperability & Integration Gateways</h2>
+              <p className="text-xs text-slate-400 mt-0.5">HL7 v2 LIS lab analyzers, DICOM/PACS Imaging, and FHIR R4 EMR publishers.</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-emerald-800 text-sm">FHIR R4 EMR API</span>
+                <span className="font-extrabold text-emerald-900 text-sm">FHIR R4 EMR API</span>
                 <Wifi className="w-4 h-4 text-emerald-700" />
               </div>
-              <p className="text-slate-600">Standardized FHIR resource exchange with external health systems.</p>
-              <span className="px-2 py-0.5 bg-emerald-200 text-emerald-900 rounded font-bold text-[10px]">CONNECTED</span>
+              <p className="text-slate-600 font-medium">Standardized FHIR resource exchange with external health systems.</p>
+              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
             </div>
 
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-emerald-800 text-sm">PACS / DICOM Imaging</span>
+                <span className="font-extrabold text-emerald-900 text-sm">PACS / DICOM Imaging</span>
                 <Wifi className="w-4 h-4 text-emerald-700" />
               </div>
-              <p className="text-slate-600">Radiology PACS viewer integration for CT scans, X-rays, and MRI.</p>
-              <span className="px-2 py-0.5 bg-emerald-200 text-emerald-900 rounded font-bold text-[10px]">CONNECTED</span>
+              <p className="text-slate-600 font-medium">Radiology PACS viewer integration for CT scans, X-rays, and MRI.</p>
+              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
             </div>
 
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-emerald-800 text-sm">HL7 v2 Lab Analyzers</span>
+                <span className="font-extrabold text-emerald-900 text-sm">HL7 v2 Lab Analyzers</span>
                 <Wifi className="w-4 h-4 text-emerald-700" />
               </div>
-              <p className="text-slate-600">Direct bi-directional serial port connection with Mindray & Sysmex machines.</p>
-              <span className="px-2 py-0.5 bg-emerald-200 text-emerald-900 rounded font-bold text-[10px]">CONNECTED</span>
+              <p className="text-slate-600 font-medium">Direct bi-directional serial port connection with Mindray & Sysmex machines.</p>
+              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
             </div>
           </div>
         </div>
@@ -497,16 +511,17 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 5: BACKUPS */}
       {activeTab === 'backups' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Database Backups & Offline Sync Log</h2>
-              <p className="text-xs text-slate-400">Automated daily snapshots and manual point-in-time database backup restore points.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Database Backups & Offline Sync Log</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Automated daily snapshots and manual point-in-time database backup restore points.</p>
             </div>
             <button
               onClick={handleTriggerBackup}
               disabled={actionLoading}
-              className="flex items-center gap-2 px-3.5 py-2 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: MAIN_COLOR }}
             >
               <Database className="w-4 h-4" /> Trigger Backup
             </button>
@@ -514,30 +529,30 @@ export default function ReportsSystemPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                 <tr>
-                  <th className="p-3 rounded-l-xl">Backup File Name</th>
-                  <th className="p-3">Size (MB)</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Completed At</th>
-                  <th className="p-3 font-right rounded-r-xl">Status</th>
+                  <th className="pb-4 pl-3">Backup File Name</th>
+                  <th className="pb-4">Size (MB)</th>
+                  <th className="pb-4">Type</th>
+                  <th className="pb-4">Completed At</th>
+                  <th className="pb-4 pr-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-50">
                 {backups.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400">
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
                       Click the button above to generate a manual database backup snapshot.
                     </td>
                   </tr>
                 ) : (
                   backups.map((bk: any) => (
-                    <tr key={bk._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-mono font-bold text-slate-800">{bk.backupName}</td>
-                      <td className="p-3 font-bold text-[#1b7b68]">{bk.sizeMb} MB</td>
-                      <td className="p-3 text-slate-600">{bk.type}</td>
-                      <td className="p-3 text-slate-500">{new Date(bk.completedAt).toLocaleString()}</td>
-                      <td className="p-3 font-bold text-emerald-700">{bk.status}</td>
+                    <tr key={bk._id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-4 pl-3 font-mono font-bold text-[#0a1a30]">{bk.backupName}</td>
+                      <td className="py-4 font-black" style={{ color: MAIN_COLOR }}>{bk.sizeMb} MB</td>
+                      <td className="py-4 text-slate-600">{bk.type}</td>
+                      <td className="py-4 text-slate-500">{new Date(bk.completedAt).toLocaleString()}</td>
+                      <td className="py-4 pr-3 text-right font-black text-emerald-600">{bk.status}</td>
                     </tr>
                   ))
                 )}
@@ -549,26 +564,27 @@ export default function ReportsSystemPage() {
 
       {/* TAB CONTENT 6: SETTINGS */}
       {activeTab === 'settings' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4 text-center">
-          <Settings className="w-10 h-10 text-[#1b7b68] mx-auto" />
-          <h2 className="text-base font-bold text-slate-800">Hospital Profile & System Configuration</h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Configured in `/hms/settings` for Hospital Name, Logo, Address, Tax ID, Currency, and SMS/Email API gateways.
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-12 space-y-4 text-center">
+          <Settings className="w-12 h-12 mx-auto" style={{ color: MAIN_COLOR }} />
+          <h2 className="text-lg font-black text-[#0a1a30]">Hospital Profile & System Configuration</h2>
+          <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
+            Configured in <code className="bg-slate-100 px-2 py-0.5 rounded text-slate-700">/hms/settings</code> for Hospital Name, Logo, Address, Tax ID, Currency, and SMS/Email API gateways.
           </p>
         </div>
       )}
 
       {/* TAB CONTENT 7: SUPPORT */}
       {activeTab === 'support' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Technical Support & Help Ticketing System</h2>
-              <p className="text-xs text-slate-400">Submit tickets directly to MedXVerse technical support engineers.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Technical Support & Help Ticketing System</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Submit tickets directly to MedXVerse technical support engineers.</p>
             </div>
             <button
               onClick={() => setShowTicketModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-amber-600 text-white rounded-xl font-bold text-xs hover:bg-amber-700 transition"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
             >
               <Plus className="w-4 h-4" /> Open Support Ticket
             </button>
@@ -576,30 +592,30 @@ export default function ReportsSystemPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                 <tr>
-                  <th className="p-3 rounded-l-xl">Ticket Code</th>
-                  <th className="p-3">Subject</th>
-                  <th className="p-3">Category</th>
-                  <th className="p-3">Priority</th>
-                  <th className="p-3 font-right rounded-r-xl">Status</th>
+                  <th className="pb-4 pl-3">Ticket Code</th>
+                  <th className="pb-4">Subject</th>
+                  <th className="pb-4">Category</th>
+                  <th className="pb-4">Priority</th>
+                  <th className="pb-4 pr-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-50">
                 {tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400">
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
                       No technical support tickets open.
                     </td>
                   </tr>
                 ) : (
                   tickets.map((t: any) => (
-                    <tr key={t._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-[#1b7b68]">{t.ticketCode}</td>
-                      <td className="p-3 font-semibold text-slate-800">{t.subject}</td>
-                      <td className="p-3 text-slate-600">{t.category}</td>
-                      <td className="p-3 font-bold text-amber-700">{t.priority}</td>
-                      <td className="p-3 font-bold text-emerald-700">{t.status}</td>
+                    <tr key={t._id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-4 pl-3 font-extrabold text-[#7fc453]">{t.ticketCode}</td>
+                      <td className="py-4 font-bold text-[#0a1a30]">{t.subject}</td>
+                      <td className="py-4 text-slate-600">{t.category}</td>
+                      <td className="py-4 font-bold text-amber-600">{t.priority}</td>
+                      <td className="py-4 pr-3 text-right font-black text-emerald-600">{t.status}</td>
                     </tr>
                   ))
                 )}
@@ -611,10 +627,10 @@ export default function ReportsSystemPage() {
 
       {/* MODAL: BRANCH */}
       {showBranchModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
                 <GitBranch className="w-4 h-4 text-blue-600" /> Register Hospital Branch
               </h3>
               <button onClick={() => setShowBranchModal(false)} className="text-slate-400 hover:text-slate-600">
@@ -624,61 +640,62 @@ export default function ReportsSystemPage() {
             <form onSubmit={handleCreateBranch} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Branch Code</label>
+                  <label className="block font-bold text-slate-600 mb-1">Branch Code</label>
                   <input
                     type="text"
                     required
                     value={branchForm.branchCode}
                     onChange={(e) => setBranchForm({ ...branchForm, branchCode: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold text-[#1b7b68]"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none font-bold text-[#7fc453] bg-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">City</label>
+                  <label className="block font-bold text-slate-600 mb-1">City</label>
                   <input
                     type="text"
                     required
                     value={branchForm.city}
                     onChange={(e) => setBranchForm({ ...branchForm, city: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Branch Name</label>
+                <label className="block font-bold text-slate-600 mb-1">Branch Name</label>
                 <input
                   type="text"
                   required
                   value={branchForm.name}
                   onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Address</label>
+                <label className="block font-bold text-slate-600 mb-1">Address</label>
                 <input
                   type="text"
                   required
                   value={branchForm.address}
                   onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowBranchModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Register Branch'}
                 </button>
@@ -690,11 +707,11 @@ export default function ReportsSystemPage() {
 
       {/* MODAL: SUPPORT TICKET */}
       {showTicketModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <LifeBuoy className="w-4 h-4 text-amber-600" /> Open Technical Support Ticket
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <LifeBuoy className="w-4 h-4 text-amber-500" /> Open Technical Support Ticket
               </h3>
               <button onClick={() => setShowTicketModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -702,41 +719,71 @@ export default function ReportsSystemPage() {
             </div>
             <form onSubmit={handleCreateTicket} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Subject</label>
+                <label className="block font-bold text-slate-600 mb-1">Subject</label>
                 <input
                   type="text"
                   required
                   value={ticketForm.subject}
                   onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Category</label>
+                  <select
+                    value={ticketForm.category}
+                    onChange={(e) => setTicketForm({ ...ticketForm, category: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="INTEGRATION">Integration</option>
+                    <option value="BILLING">Billing</option>
+                    <option value="CLINICAL">Clinical</option>
+                    <option value="SYSTEM">System</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Priority</label>
+                  <select
+                    value={ticketForm.priority}
+                    onChange={(e) => setTicketForm({ ...ticketForm, priority: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Description</label>
+                <label className="block font-bold text-slate-600 mb-1">Description</label>
                 <textarea
-                  required
                   rows={3}
+                  required
                   value={ticketForm.description}
                   onChange={(e) => setTicketForm({ ...ticketForm, description: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowTicketModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-amber-600 text-white rounded-xl font-bold hover:bg-amber-700"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Submit Support Ticket'}
+                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Submit Ticket'}
                 </button>
               </div>
             </form>
