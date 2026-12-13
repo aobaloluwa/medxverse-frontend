@@ -46,40 +46,50 @@ export default function FrontDeskPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const getRealArrivalChartData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const counts: Record<string, { arrivals: number; waiting: number }> = {
-      Mon: { arrivals: 0, waiting: 0 },
-      Tue: { arrivals: 0, waiting: 0 },
-      Wed: { arrivals: 0, waiting: 0 },
-      Thu: { arrivals: 0, waiting: 0 },
-      Fri: { arrivals: 0, waiting: 0 },
-      Sat: { arrivals: 0, waiting: 0 },
-      Sun: { arrivals: 0, waiting: 0 },
-    };
+    const resultDays: { dateKey: string; label: string; arrivals: number; waiting: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateKey = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      resultDays.push({ dateKey, label, arrivals: 0, waiting: 0 });
+    }
+
+    const map = new Map<string, { arrivals: number; waiting: number }>();
+    resultDays.forEach((item) => {
+      map.set(item.dateKey, { arrivals: 0, waiting: 0 });
+    });
 
     patients.forEach((p: any) => {
-      const date = new Date(p.createdAt || Date.now());
-      const dayIndex = (date.getDay() + 6) % 7;
-      const dayName = days[dayIndex];
-      if (counts[dayName]) {
-        counts[dayName].arrivals += 1;
+      const createdAt = p.createdAt || p.registeredAt || p.date;
+      if (createdAt) {
+        const dateKey = new Date(createdAt).toISOString().slice(0, 10);
+        if (map.has(dateKey)) {
+          const current = map.get(dateKey)!;
+          current.arrivals += 1;
+        }
       }
     });
 
     queueTickets.forEach((q: any) => {
-      const date = new Date(q.createdAt || Date.now());
-      const dayIndex = (date.getDay() + 6) % 7;
-      const dayName = days[dayIndex];
-      if (counts[dayName] && q.status === 'WAITING') {
-        counts[dayName].waiting += 1;
+      const createdAt = q.createdAt || q.date;
+      if (createdAt) {
+        const dateKey = new Date(createdAt).toISOString().slice(0, 10);
+        if (map.has(dateKey) && q.status === 'WAITING') {
+          const current = map.get(dateKey)!;
+          current.waiting += 1;
+        }
       }
     });
 
-    return days.map((day) => ({
-      day,
-      arrivals: counts[day].arrivals,
-      waiting: counts[day].waiting,
-    }));
+    return resultDays.map((item) => {
+      const counts = map.get(item.dateKey)!;
+      return {
+        day: item.label,
+        arrivals: counts.arrivals,
+        waiting: counts.waiting,
+      };
+    });
   };
 
   // Stats
