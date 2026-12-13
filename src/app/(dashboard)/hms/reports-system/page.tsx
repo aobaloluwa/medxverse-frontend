@@ -168,6 +168,15 @@ export default function ReportsSystemPage() {
     }
   };
 
+  const handleDownloadBackup = async (backupId: string, backupName: string) => {
+    try {
+      await SystemReportsService.downloadBackup(backupId, backupName);
+      setSuccessMsg('Backup file downloaded successfully!');
+    } catch (err: any) {
+      setError(err.message || 'Failed to download backup');
+    }
+  };
+
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     setActionLoading(true);
@@ -549,7 +558,18 @@ export default function ReportsSystemPage() {
                       <td className="py-4 font-black" style={{ color: MAIN_COLOR }}>{bk.sizeMb} MB</td>
                       <td className="py-4 text-slate-600">{bk.type}</td>
                       <td className="py-4 text-slate-500">{new Date(bk.completedAt).toLocaleString()}</td>
-                      <td className="py-4 pr-3 text-right font-black text-emerald-600">{bk.status}</td>
+                      <td className="py-4 pr-3 text-right">
+                        <div className="flex items-center justify-end gap-3">
+                          <span className="font-black text-emerald-600">{bk.status}</span>
+                          <button
+                            onClick={() => handleDownloadBackup(bk._id, bk.backupName)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs"
+                            title="Download Backup File"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Download
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))
                 )}

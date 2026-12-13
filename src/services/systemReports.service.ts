@@ -100,6 +100,26 @@ export const SystemReportsService = {
     );
   },
 
+  async downloadBackup(backupId: string, backupName: string) {
+    const res = await fetch(`${API_BASE_URL}/system-reports/backups/${backupId}/download`, {
+      method: 'GET',
+      headers: {
+        ...getAuthHeaders(),
+      },
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('Failed to download hospital backup file');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupName || `medxverse_hospital_backup_${backupId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   // Support Tickets
   async getTickets() {
     return requestJson<any>(
