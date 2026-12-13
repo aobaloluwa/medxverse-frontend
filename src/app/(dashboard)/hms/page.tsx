@@ -546,16 +546,13 @@ export default function HospitalOverviewPage() {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                <th className="pb-4 pl-3 w-10">
-                  <input type="checkbox" className="rounded border-slate-300 text-[#7fc453] focus:ring-[#7fc453]" />
-                </th>
-                <th className="pb-4">Patient ↕</th>
+                <th className="pb-4 pl-4">Patient ↕</th>
                 <th className="pb-4">Date Time ↕</th>
                 <th className="pb-4">Service ↕</th>
                 <th className="pb-4">Price ↕</th>
                 <th className="pb-4">Doctor ↕</th>
                 <th className="pb-4">Payment Status ↕</th>
-                <th className="pb-4 pr-3 text-right">
+                <th className="pb-4 pr-4 text-right">
                   <Filter className="w-3.5 h-3.5 inline text-slate-400" />
                 </th>
               </tr>
@@ -563,7 +560,7 @@ export default function HospitalOverviewPage() {
             <tbody className="divide-y divide-slate-50">
               {filteredTableRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400 font-medium">
+                  <td colSpan={7} className="py-8 text-center text-slate-400 font-medium">
                     {loading ? 'Loading real appointments...' : 'No appointments found in database.'}
                   </td>
                 </tr>
@@ -579,10 +576,7 @@ export default function HospitalOverviewPage() {
 
                   return (
                     <tr key={row.id || idx} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-3">
-                        <input type="checkbox" className="rounded border-slate-300 text-[#7fc453] focus:ring-[#7fc453]" />
-                      </td>
-                      <td className="py-4 flex items-center gap-3">
+                      <td className="py-4 pl-4 flex items-center gap-3">
                         {/* Default Profile Picture */}
                         <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center text-xs overflow-hidden shadow-sm border border-slate-200">
                           <Users className="w-4 h-4 text-slate-400" />
