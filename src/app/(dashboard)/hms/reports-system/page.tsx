@@ -392,23 +392,20 @@ export default function ReportsSystemPage() {
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {branches.length === 0 ? (
-                  <tr className="hover:bg-slate-50/80 transition">
-                    <td className="py-4 pl-3 font-extrabold text-[#7fc453]">MAIN-HQ</td>
-                    <td className="py-4 font-bold text-[#0a1a30]">MedXVerse Central Teaching Hospital</td>
-                    <td className="py-4 text-slate-600">Ibadan, Oyo State</td>
-                    <td className="py-4 text-slate-600">+2348001234567</td>
-                    <td className="py-4 font-bold text-blue-600">Main Campus</td>
-                    <td className="py-4 pr-3 text-right font-black text-emerald-600">ACTIVE</td>
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                      {loading ? 'Loading real branch records...' : 'No hospital branch locations registered in database.'}
+                    </td>
                   </tr>
                 ) : (
                   branches.map((b: any) => (
                     <tr key={b._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-3 font-extrabold text-[#7fc453]">{b.branchCode}</td>
+                      <td className="py-4 pl-4 font-extrabold text-[#7fc453]">{b.branchCode}</td>
                       <td className="py-4 font-bold text-[#0a1a30]">{b.name}</td>
                       <td className="py-4 text-slate-600">{b.city} ({b.address})</td>
                       <td className="py-4 text-slate-600">{b.phone}</td>
                       <td className="py-4 font-bold text-blue-600">{b.isMainCampus ? 'Main Campus' : 'Annex'}</td>
-                      <td className="py-4 pr-3 text-right font-black text-emerald-600">ACTIVE</td>
+                      <td className="py-4 pr-4 text-right font-black text-emerald-600">{b.isActive !== false ? 'ACTIVE' : 'INACTIVE'}</td>
                     </tr>
                   ))
                 )}
