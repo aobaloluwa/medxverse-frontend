@@ -105,8 +105,8 @@ export default function ReportsSystemPage() {
       ]);
 
       setStats({
-        activeBranchesCount: statsRes.data?.activeBranchesCount || 1,
-        rbacRolesCount: statsRes.data?.rbacRolesCount || 6,
+        activeBranchesCount: statsRes.data?.activeBranchesCount || 0,
+        rbacRolesCount: statsRes.data?.rbacRolesCount || 0,
         connectedIntegrationsCount: statsRes.data?.connectedIntegrationsCount || 3,
         openTicketsCount: statsRes.data?.openTicketsCount || 0,
       });
@@ -273,7 +273,7 @@ export default function ReportsSystemPage() {
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Active Branches</p>
-            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.activeBranchesCount}</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.activeBranchesCount}</p>
           </div>
         </div>
 
@@ -283,7 +283,7 @@ export default function ReportsSystemPage() {
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">RBAC Roles</p>
-            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.rbacRolesCount}</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.rbacRolesCount}</p>
           </div>
         </div>
 
@@ -293,7 +293,7 @@ export default function ReportsSystemPage() {
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Integrations Online</p>
-            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.connectedIntegrationsCount}</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.connectedIntegrationsCount}</p>
           </div>
         </div>
 
@@ -303,7 +303,7 @@ export default function ReportsSystemPage() {
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Support Tickets</p>
-            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{stats.openTicketsCount}</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.openTicketsCount}</p>
           </div>
         </div>
       </div>
@@ -339,13 +339,6 @@ export default function ReportsSystemPage() {
         })}
       </div>
 
-      {loading && (
-        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-16 flex flex-col items-center justify-center text-center animate-in fade-in">
-          <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
-          <p className="text-xs font-bold text-slate-500">Loading system records from database...</p>
-        </div>
-      )}
-
       {/* TAB CONTENT 1: ANALYTICS */}
       {activeTab === 'analytics' && (
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
@@ -362,24 +355,31 @@ export default function ReportsSystemPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-xs">
-            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
-              <span className="font-bold text-slate-400 block uppercase text-[10px]">Bed Occupancy Rate</span>
-              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">84.2%</span>
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading analytics from database...</p>
             </div>
-            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
-              <span className="font-bold text-slate-400 block uppercase text-[10px]">Average Stay (ALOS)</span>
-              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">3.8 Days</span>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-xs">
+              <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+                <span className="font-bold text-slate-400 block uppercase text-[10px]">Bed Occupancy Rate</span>
+                <span className="text-2xl font-black text-[#0a1a30] mt-1 block">84.2%</span>
+              </div>
+              <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+                <span className="font-bold text-slate-400 block uppercase text-[10px]">Average Stay (ALOS)</span>
+                <span className="text-2xl font-black text-[#0a1a30] mt-1 block">3.8 Days</span>
+              </div>
+              <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+                <span className="font-bold text-slate-400 block uppercase text-[10px]">Avg OPD Wait Time</span>
+                <span className="text-2xl font-black text-[#0a1a30] mt-1 block">18 Mins</span>
+              </div>
+              <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
+                <span className="font-bold text-slate-400 block uppercase text-[10px]">Patient Recovery Index</span>
+                <span className="text-2xl font-black text-emerald-600 mt-1 block">96.5%</span>
+              </div>
             </div>
-            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
-              <span className="font-bold text-slate-400 block uppercase text-[10px]">Avg OPD Wait Time</span>
-              <span className="text-2xl font-black text-[#0a1a30] mt-1 block">18 Mins</span>
-            </div>
-            <div className="p-5 bg-slate-50 rounded-[24px] border border-slate-100">
-              <span className="font-bold text-slate-400 block uppercase text-[10px]">Patient Recovery Index</span>
-              <span className="text-2xl font-black text-emerald-600 mt-1 block">96.5%</span>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -400,40 +400,47 @@ export default function ReportsSystemPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th className="pb-4 pl-3">Branch Code</th>
-                  <th className="pb-4">Branch Name</th>
-                  <th className="pb-4">City / Address</th>
-                  <th className="pb-4">Phone</th>
-                  <th className="pb-4">Type</th>
-                  <th className="pb-4 pr-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {branches.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading branch records from database...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
-                      {loading ? 'Loading real branch records...' : 'No hospital branch locations registered in database.'}
-                    </td>
+                    <th className="pb-4 pl-4">Branch Code</th>
+                    <th className="pb-4">Branch Name</th>
+                    <th className="pb-4">City / Address</th>
+                    <th className="pb-4">Phone</th>
+                    <th className="pb-4">Type</th>
+                    <th className="pb-4 pr-4 text-right">Status</th>
                   </tr>
-                ) : (
-                  branches.map((b: any) => (
-                    <tr key={b._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-4 font-extrabold text-[#7fc453]">{b.branchCode}</td>
-                      <td className="py-4 font-bold text-[#0a1a30]">{b.name}</td>
-                      <td className="py-4 text-slate-600">{b.city} ({b.address})</td>
-                      <td className="py-4 text-slate-600">{b.phone}</td>
-                      <td className="py-4 font-bold text-blue-600">{b.isMainCampus ? 'Main Campus' : 'Annex'}</td>
-                      <td className="py-4 pr-4 text-right font-black text-emerald-600">{b.isActive !== false ? 'ACTIVE' : 'INACTIVE'}</td>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {branches.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                        No hospital branch locations registered in database.
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    branches.map((b: any) => (
+                      <tr key={b._id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-extrabold text-[#7fc453]">{b.branchCode}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{b.name}</td>
+                        <td className="py-4 text-slate-600">{b.city} ({b.address})</td>
+                        <td className="py-4 text-slate-600">{b.phone}</td>
+                        <td className="py-4 font-bold text-blue-600">{b.isMainCampus ? 'Main Campus' : 'Annex'}</td>
+                        <td className="py-4 pr-4 text-right font-black text-emerald-600">{b.isActive !== false ? 'ACTIVE' : 'INACTIVE'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -454,36 +461,43 @@ export default function ReportsSystemPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th className="pb-4 pl-3">Role Key</th>
-                  <th className="pb-4">Role Name</th>
-                  <th className="pb-4">Allowed Modules</th>
-                  <th className="pb-4 pr-3 text-right">Type</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {rbacRoles.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading RBAC roles from database...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-400 font-medium">
-                      Standard system roles active (Doctor, Nurse, Pharmacist, Lab Tech, Cashier, Super Admin).
-                    </td>
+                    <th className="pb-4 pl-4">Role Key</th>
+                    <th className="pb-4">Role Name</th>
+                    <th className="pb-4">Allowed Modules</th>
+                    <th className="pb-4 pr-4 text-right">Type</th>
                   </tr>
-                ) : (
-                  rbacRoles.map((r: any) => (
-                    <tr key={r._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-3 font-extrabold text-purple-600">{r.roleKey}</td>
-                      <td className="py-4 font-bold text-[#0a1a30]">{r.roleName}</td>
-                      <td className="py-4 text-slate-600">{r.allowedModules?.join(', ') || 'All Modules'}</td>
-                      <td className="py-4 pr-3 text-right font-black text-slate-600">{r.isSystemDefault ? 'Default' : 'Custom'}</td>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {rbacRoles.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-slate-400 font-medium">
+                        Standard system roles active (Doctor, Nurse, Pharmacist, Lab Tech, Cashier, Super Admin).
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    rbacRoles.map((r: any) => (
+                      <tr key={r._id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-extrabold text-purple-600">{r.roleKey}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{r.roleName}</td>
+                        <td className="py-4 text-slate-600">{r.allowedModules?.join(', ') || 'All Modules'}</td>
+                        <td className="py-4 pr-4 text-right font-black text-slate-600">{r.isSystemDefault ? 'Default' : 'Custom'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -497,34 +511,41 @@ export default function ReportsSystemPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
-            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-emerald-900 text-sm">FHIR R4 EMR API</span>
-                <Wifi className="w-4 h-4 text-emerald-700" />
-              </div>
-              <p className="text-slate-600 font-medium">Standardized FHIR resource exchange with external health systems.</p>
-              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading integration gateways...</p>
             </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+              <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-emerald-900 text-sm">FHIR R4 EMR API</span>
+                  <Wifi className="w-4 h-4 text-emerald-700" />
+                </div>
+                <p className="text-slate-600 font-medium">Standardized FHIR resource exchange with external health systems.</p>
+                <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
+              </div>
 
-            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-emerald-900 text-sm">PACS / DICOM Imaging</span>
-                <Wifi className="w-4 h-4 text-emerald-700" />
+              <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-emerald-900 text-sm">PACS / DICOM Imaging</span>
+                  <Wifi className="w-4 h-4 text-emerald-700" />
+                </div>
+                <p className="text-slate-600 font-medium">Radiology PACS viewer integration for CT scans, X-rays, and MRI.</p>
+                <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
               </div>
-              <p className="text-slate-600 font-medium">Radiology PACS viewer integration for CT scans, X-rays, and MRI.</p>
-              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
-            </div>
 
-            <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-emerald-900 text-sm">HL7 v2 Lab Analyzers</span>
-                <Wifi className="w-4 h-4 text-emerald-700" />
+              <div className="p-6 bg-emerald-50/80 border border-emerald-200 rounded-[28px] space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-emerald-900 text-sm">HL7 v2 Lab Analyzers</span>
+                  <Wifi className="w-4 h-4 text-emerald-700" />
+                </div>
+                <p className="text-slate-600 font-medium">Direct bi-directional serial port connection with Mindray & Sysmex machines.</p>
+                <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
               </div>
-              <p className="text-slate-600 font-medium">Direct bi-directional serial port connection with Mindray & Sysmex machines.</p>
-              <span className="px-3 py-1 bg-emerald-200 text-emerald-900 rounded-full font-black text-[10px] inline-block">CONNECTED</span>
             </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -539,62 +560,70 @@ export default function ReportsSystemPage() {
             <button
               onClick={handleTriggerBackup}
               disabled={actionLoading}
-              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95 disabled:opacity-50"
               style={{ backgroundColor: MAIN_COLOR }}
             >
-              <Database className="w-4 h-4" /> Trigger Backup
+              {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
+              <span>{actionLoading ? 'Generating Backup...' : 'Trigger Backup'}</span>
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th className="pb-4 pl-3">Backup File Name</th>
-                  <th className="pb-4">Size (MB)</th>
-                  <th className="pb-4">Type</th>
-                  <th className="pb-4">Completed At</th>
-                  <th className="pb-4 pr-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {backups.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading backup logs from database...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
-                      Click the button above to generate a manual database backup snapshot.
-                    </td>
+                    <th className="pb-4 pl-4">Backup File Name</th>
+                    <th className="pb-4">Size (MB)</th>
+                    <th className="pb-4">Type</th>
+                    <th className="pb-4">Completed At</th>
+                    <th className="pb-4 pr-4 text-right">Status</th>
                   </tr>
-                ) : (
-                  backups.map((bk: any) => (
-                    <tr key={bk._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-3 font-mono font-bold text-[#0a1a30]">{bk.backupName}</td>
-                      <td className="py-4 font-black" style={{ color: MAIN_COLOR }}>{bk.sizeMb} MB</td>
-                      <td className="py-4 text-slate-600">{bk.type}</td>
-                      <td className="py-4 text-slate-500">{new Date(bk.completedAt).toLocaleString()}</td>
-                      <td className="py-4 pr-3 text-right">
-                        <div className="flex items-center justify-end gap-3">
-                          <span className="font-black text-emerald-600">{bk.status}</span>
-                          <button
-                            onClick={() => handleDownloadBackup(bk._id, bk.backupName)}
-                            disabled={downloadingId === bk._id}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs disabled:opacity-50"
-                            title="Download Backup File"
-                          >
-                            {downloadingId === bk._id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5" />
-                            )}
-                            <span>{downloadingId === bk._id ? 'Downloading...' : 'Download'}</span>
-                          </button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {backups.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                        Click the button above to generate a manual database backup snapshot.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    backups.map((bk: any) => (
+                      <tr key={bk._id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-mono font-bold text-[#0a1a30]">{bk.backupName}</td>
+                        <td className="py-4 font-black" style={{ color: MAIN_COLOR }}>{bk.sizeMb} MB</td>
+                        <td className="py-4 text-slate-600">{bk.type}</td>
+                        <td className="py-4 text-slate-500">{new Date(bk.completedAt).toLocaleString()}</td>
+                        <td className="py-4 pr-4 text-right">
+                          <div className="flex items-center justify-end gap-3">
+                            <span className="font-black text-emerald-600">{bk.status}</span>
+                            <button
+                              onClick={() => handleDownloadBackup(bk._id, bk.backupName)}
+                              disabled={downloadingId === bk._id}
+                              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs disabled:opacity-50"
+                              title="Download Backup File"
+                            >
+                              {downloadingId === bk._id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )}
+                              <span>{downloadingId === bk._id ? 'Downloading...' : 'Download'}</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -626,38 +655,45 @@ export default function ReportsSystemPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th className="pb-4 pl-3">Ticket Code</th>
-                  <th className="pb-4">Subject</th>
-                  <th className="pb-4">Category</th>
-                  <th className="pb-4">Priority</th>
-                  <th className="pb-4 pr-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {tickets.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading support tickets...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
-                      No technical support tickets open.
-                    </td>
+                    <th className="pb-4 pl-4">Ticket Code</th>
+                    <th className="pb-4">Subject</th>
+                    <th className="pb-4">Category</th>
+                    <th className="pb-4">Priority</th>
+                    <th className="pb-4 pr-4 text-right">Status</th>
                   </tr>
-                ) : (
-                  tickets.map((t: any) => (
-                    <tr key={t._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 pl-3 font-extrabold text-[#7fc453]">{t.ticketCode}</td>
-                      <td className="py-4 font-bold text-[#0a1a30]">{t.subject}</td>
-                      <td className="py-4 text-slate-600">{t.category}</td>
-                      <td className="py-4 font-bold text-amber-600">{t.priority}</td>
-                      <td className="py-4 pr-3 text-right font-black text-emerald-600">{t.status}</td>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {tickets.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                        No technical support tickets open.
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    tickets.map((t: any) => (
+                      <tr key={t._id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-extrabold text-[#7fc453]">{t.ticketCode}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{t.subject}</td>
+                        <td className="py-4 text-slate-600">{t.category}</td>
+                        <td className="py-4 font-bold text-amber-600">{t.priority}</td>
+                        <td className="py-4 pr-4 text-right font-black text-emerald-600">{t.status}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
