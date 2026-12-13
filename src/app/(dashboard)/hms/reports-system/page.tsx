@@ -105,10 +105,10 @@ export default function ReportsSystemPage() {
       ]);
 
       setStats({
-        activeBranchesCount: statsRes.data?.activeBranchesCount || 0,
-        rbacRolesCount: statsRes.data?.rbacRolesCount || 0,
-        connectedIntegrationsCount: statsRes.data?.connectedIntegrationsCount || 3,
-        openTicketsCount: statsRes.data?.openTicketsCount || 0,
+        activeBranchesCount: statsRes.data?.activeBranchesCount ?? 0,
+        rbacRolesCount: statsRes.data?.rbacRolesCount ?? 0,
+        connectedIntegrationsCount: statsRes.data?.connectedIntegrationsCount ?? 0,
+        openTicketsCount: statsRes.data?.openTicketsCount ?? 0,
       });
 
       setBranches(branchRes.data || []);
