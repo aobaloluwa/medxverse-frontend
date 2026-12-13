@@ -533,12 +533,21 @@ export default function FrontDeskPage() {
 
       {/* Recharts Analytics Chart matching overview template */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-lg font-black text-[#0a1a30]">Patient Arrivals & Queue Traffic Trend</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Weekly volume of walk-in registrations and outpatient queue flow.</p>
+            <p className="text-xs text-slate-400 mt-0.5">Rolling last 7 days volume of walk-in registrations and active outpatient queue flow.</p>
           </div>
-          <span className="px-4 py-1.5 bg-emerald-50 text-emerald-700 rounded-full font-black text-xs">Live Telemetry</span>
+          <div className="flex items-center gap-5 text-xs font-bold">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-[#7fc453] inline-block shadow-xs"></span>
+              <span className="text-slate-700">Total Arrivals (Green Area)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-[#3b82f6] inline-block shadow-xs"></span>
+              <span className="text-slate-700">Queue Waiting (Blue Area)</span>
+            </div>
+          </div>
         </div>
         <div className="h-64 w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
