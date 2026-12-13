@@ -41,6 +41,7 @@ export default function ReportsSystemPage() {
 
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -169,11 +170,15 @@ export default function ReportsSystemPage() {
   };
 
   const handleDownloadBackup = async (backupId: string, backupName: string) => {
+    setDownloadingId(backupId);
+    setError(null);
     try {
       await SystemReportsService.downloadBackup(backupId, backupName);
       setSuccessMsg('Backup file downloaded successfully!');
     } catch (err: any) {
       setError(err.message || 'Failed to download backup');
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -218,10 +223,11 @@ export default function ReportsSystemPage() {
             <button
               onClick={handleTriggerBackup}
               disabled={actionLoading}
-              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95 disabled:opacity-50"
               style={{ backgroundColor: MAIN_COLOR }}
             >
-              {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />} Trigger Backup
+              {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
+              <span>{actionLoading ? 'Generating Backup...' : 'Trigger Backup'}</span>
             </button>
             <button
               onClick={fetchInitialData}
@@ -332,6 +338,13 @@ export default function ReportsSystemPage() {
           );
         })}
       </div>
+
+      {loading && (
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-16 flex flex-col items-center justify-center text-center animate-in fade-in">
+          <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+          <p className="text-xs font-bold text-slate-500">Loading system records from database...</p>
+        </div>
+      )}
 
       {/* TAB CONTENT 1: ANALYTICS */}
       {activeTab === 'analytics' && (
@@ -563,10 +576,16 @@ export default function ReportsSystemPage() {
                           <span className="font-black text-emerald-600">{bk.status}</span>
                           <button
                             onClick={() => handleDownloadBackup(bk._id, bk.backupName)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs"
+                            disabled={downloadingId === bk._id}
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs disabled:opacity-50"
                             title="Download Backup File"
                           >
-                            <Download className="w-3.5 h-3.5" /> Download
+                            {downloadingId === bk._id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5" />
+                            )}
+                            <span>{downloadingId === bk._id ? 'Downloading...' : 'Download'}</span>
                           </button>
                         </div>
                       </td>
