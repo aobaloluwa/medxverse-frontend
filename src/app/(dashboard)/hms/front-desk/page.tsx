@@ -33,9 +33,23 @@ import { FrontDeskService } from '@/services/frontDesk.service';
 import { PatientApiService } from '@/services/patient.service';
 import { IPatient } from '@/types/patient';
 import SearchablePatientSelect from '@/components/common/SearchablePatientSelect';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
+
+const arrivalChartData = [
+  { day: 'Mon', arrivals: 42, waiting: 8 },
+  { day: 'Tue', arrivals: 65, waiting: 12 },
+  { day: 'Wed', arrivals: 58, waiting: 9 },
+  { day: 'Thu', arrivals: 84, waiting: 15 },
+  { day: 'Fri', arrivals: 92, waiting: 18 },
+  { day: 'Sat', arrivals: 70, waiting: 10 },
+  { day: 'Sun', arrivals: 45, waiting: 6 },
+];
 
 export default function FrontDeskPage() {
-  const [activeTab, setActiveTab] = useState<'registration' | 'triage' | 'queue' | 'admissions' | 'referrals' | 'visitors'>('registration');
+  const [activeTab, setActiveTab] = useState<'registration' | 'queue' | 'admissions' | 'referrals' | 'visitors'>('registration');
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,19 +67,13 @@ export default function FrontDeskPage() {
   // State collections
   const [patients, setPatients] = useState<IPatient[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-
   const [queueTickets, setQueueTickets] = useState<any[]>([]);
-  const [selectedDept, setSelectedDept] = useState('Outpatient');
-
   const [admissions, setAdmissions] = useState<any[]>([]);
   const [referrals, setReferrals] = useState<any[]>([]);
-  const [referralFilter, setReferralFilter] = useState<'ALL' | 'INWARD' | 'OUTWARD'>('ALL');
-
   const [visitors, setVisitors] = useState<any[]>([]);
 
   // Modals
   const [showRegModal, setShowRegModal] = useState(false);
-  const [showTriageModal, setShowTriageModal] = useState(false);
   const [showQueueModal, setShowQueueModal] = useState(false);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
   const [showDischargeModal, setShowDischargeModal] = useState(false);
@@ -87,19 +95,6 @@ export default function FrontDeskPage() {
     bloodGroup: 'O+',
     genotype: 'AA',
     emergencyContact: { name: '', phone: '', relationship: 'FAMILY' },
-  });
-
-  const [triageForm, setTriageForm] = useState({
-    patientId: '',
-    scale: 'ESI',
-    level: 3,
-    chiefComplaint: '',
-    temperature: '36.8',
-    bpSystolic: '120',
-    bpDiastolic: '80',
-    heartRate: '75',
-    respiratoryRate: '16',
-    oxygenSaturation: '98',
   });
 
   const [queueForm, setQueueForm] = useState({
@@ -256,7 +251,7 @@ export default function FrontDeskPage() {
     setError(null);
     try {
       await FrontDeskService.admitPatient(admissionForm);
-      setSuccessMsg('Patient admitted successfully!');
+      setSuccessMsg('Patient admitted to IPD ward successfully!');
       setShowAdmissionModal(false);
       fetchInitialData();
     } catch (err: any) {
@@ -266,13 +261,13 @@ export default function FrontDeskPage() {
     }
   };
 
-  const handleDischarge = async (e: React.FormEvent) => {
+  const handleDischargePatient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAdmission) return;
     setActionLoading(true);
     setError(null);
     try {
-      await FrontDeskService.dischargePatient(selectedAdmission._id, dischargeSummary);
+      await FrontDeskService.dischargePatient(selectedAdmission._id || selectedAdmission.id, dischargeSummary);
       setSuccessMsg('Patient discharged successfully!');
       setShowDischargeModal(false);
       setSelectedAdmission(null);
@@ -376,35 +371,43 @@ export default function FrontDeskPage() {
   );
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Front Desk & Patient Access Hub</span>
+      </div>
+
+      {/* Header Banner matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#1b7b68] text-xs font-semibold uppercase tracking-wider mb-1">
-              <Building className="w-4 h-4" /> Hospital Management System
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: MAIN_COLOR }}>
+              <Building className="w-4 h-4" /> Front Desk & Patient Access Hub
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Front Desk & Patient Access Hub</h1>
-            <p className="text-slate-500 text-xs mt-1">
-              Centralized desk for patient registration, triage scoring, queue tokens, admissions, referrals, and digital visitor passes.
+            <h1 className="text-3xl font-black text-[#0a1a30] tracking-tight">Front Desk & Patient Access Management</h1>
+            <p className="text-slate-400 text-xs mt-1.5 max-w-2xl font-medium leading-relaxed">
+              Register, identify and route every patient and visitor quickly, with NIN-verified identity, queue tokens, IPD admissions, referrals, and digital visitor passes.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setShowRegModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
             >
-              <UserPlus className="w-4 h-4" /> Register Walk-in
+              <UserPlus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Register Walk-in
             </button>
             <button
               onClick={() => setShowQueueModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-bold text-xs hover:bg-slate-200 transition shadow-sm"
+              className="flex items-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 rounded-full font-black text-xs hover:bg-slate-200 transition shadow-sm"
             >
-              <ListOrdered className="w-4 h-4 text-slate-600" /> Issue Token
+              <ListOrdered className="w-4 h-4" /> Issue Token
             </button>
             <button
               onClick={fetchInitialData}
-              className="p-2.5 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+              className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm"
               title="Refresh"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -413,9 +416,9 @@ export default function FrontDeskPage() {
         </div>
       </div>
 
-      {/* Notifications */}
+      {/* Alerts */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -427,7 +430,7 @@ export default function FrontDeskPage() {
       )}
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
@@ -438,68 +441,90 @@ export default function FrontDeskPage() {
         </div>
       )}
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-teal-50 text-[#1b7b68] rounded-lg">
-            <Users className="w-5 h-5" />
+      {/* Metrics Cards matching overview template */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-5">
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm">
+            <Users className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Registered Patients</p>
-            <p className="text-lg font-bold text-slate-800">{stats.totalPatients}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Total Patients</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.totalPatients}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-lg">
-            <Clock className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-amber-50 text-amber-600 flex items-center justify-center shadow-sm">
+            <Clock className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">In Queue</p>
-            <p className="text-lg font-bold text-slate-800">{stats.queueWaiting}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Queue Waiting</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.queueWaiting}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
-            <BedDouble className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-emerald-50 text-[#7fc453] flex items-center justify-center shadow-sm">
+            <BedDouble className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Active IPD</p>
-            <p className="text-lg font-bold text-slate-800">{stats.activeAdmissions}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Active Admissions</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.activeAdmissions}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-rose-50 text-rose-600 rounded-lg">
-            <Share2 className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-purple-50 text-purple-600 flex items-center justify-center shadow-sm">
+            <Share2 className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Pending Referrals</p>
-            <p className="text-lg font-bold text-slate-800">{stats.pendingReferrals}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Pending Referrals</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.pendingReferrals}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3 col-span-2 sm:col-span-1">
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
-            <Shield className="w-5 h-5" />
+        <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-[20px] bg-teal-50 text-teal-600 flex items-center justify-center shadow-sm">
+            <LogIn className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Active Visitors</p>
-            <p className="text-lg font-bold text-slate-800">{stats.activeVisitors}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Active Visitors</p>
+            <p className="text-2xl font-black text-[#0a1a30] mt-0.5">{loading ? '...' : stats.activeVisitors}</p>
           </div>
         </div>
       </div>
 
-      {/* Main Tab Bar */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
+      {/* Recharts Analytics Chart matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="text-lg font-black text-[#0a1a30]">Patient Arrivals & Queue Traffic Trend</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Weekly volume of walk-in registrations and outpatient queue flow.</p>
+          </div>
+          <span className="px-4 py-1.5 bg-emerald-50 text-emerald-700 rounded-full font-black text-xs">Live Telemetry</span>
+        </div>
+        <div className="h-64 w-full pt-2">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={arrivalChartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <Tooltip contentStyle={{ background: '#0a1a30', borderRadius: '16px', border: 'none', color: '#fff', fontSize: '12px' }} />
+              <Area type="monotone" dataKey="arrivals" stroke={MAIN_COLOR} fill="#7fc453" fillOpacity={0.15} strokeWidth={3} name="Total Arrivals" />
+              <Area type="monotone" dataKey="waiting" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.1} strokeWidth={2} name="Queue Waiting" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Tabs Hub */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1.5">
         {[
-          { id: 'registration', label: 'Patient Registration', icon: UserPlus },
-          { id: 'triage', label: 'Triage Desk', icon: Activity },
-          { id: 'queue', label: 'Queue & Calling', icon: ListOrdered },
-          { id: 'admissions', label: 'Admissions & Discharge', icon: BedDouble },
-          { id: 'referrals', label: 'Referrals (In/Out)', icon: Share2 },
-          { id: 'visitors', label: 'Visitor Management', icon: Shield },
+          { id: 'registration', label: 'Patient Directory & Registration', icon: Users },
+          { id: 'queue', label: 'Queue & Token Control', icon: ListOrdered },
+          { id: 'admissions', label: 'IPD Admissions & Beds', icon: BedDouble },
+          { id: 'referrals', label: 'Inward / Outward Referrals', icon: Share2 },
+          { id: 'visitors', label: 'Visitor Pass Management', icon: LogIn },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -507,574 +532,372 @@ export default function FrontDeskPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
-                isActive
-                  ? 'bg-[#1b7b68] text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              className={`flex items-center gap-2 px-5 py-3 rounded-full font-bold text-xs transition ${
+                isActive ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
+              style={{ backgroundColor: isActive ? SECONDARY_COLOR : 'transparent' }}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" style={{ color: isActive ? MAIN_COLOR : 'inherit' }} />
               <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* TAB CONTENT 1: REGISTRATION & LOOKUP */}
+      {/* TAB CONTENT: REGISTRATION */}
       {activeTab === 'registration' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Patient Directory & Registration</h2>
-              <p className="text-xs text-slate-400">Search existing EMR patient records or issue new MRN.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Patient Directory & Walk-in Registration</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Search patient records or register new walk-in arrivals with NIN verification.</p>
             </div>
             <div className="flex items-center gap-3">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <input
                   type="text"
-                  placeholder="Search MRN, Name, Phone..."
+                  placeholder="Search name, MRN, phone..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b7b68] w-64"
+                  className="pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200/80 rounded-full text-xs outline-none w-64 font-medium"
                 />
               </div>
               <button
                 onClick={() => setShowRegModal(true)}
-                className="flex items-center gap-2 px-3.5 py-2 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition"
+                className="flex items-center gap-2 px-5 py-2.5 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+                style={{ backgroundColor: SECONDARY_COLOR }}
               >
-                <Plus className="w-4 h-4" /> New Patient
+                <Plus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Register New Patient
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">MRN</th>
-                  <th className="p-3">Patient Name</th>
-                  <th className="p-3">Gender / Age</th>
-                  <th className="p-3">Phone</th>
-                  <th className="p-3">Blood Group</th>
-                  <th className="p-3">Emergency Contact</th>
-                  <th className="p-3 text-right rounded-r-xl">Quick Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPatients.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading patient directory...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
-                      No patients found matching your search.
-                    </td>
+                    <th className="pb-4 pl-4">MRN</th>
+                    <th className="pb-4">Patient Name</th>
+                    <th className="pb-4">Gender / DOB</th>
+                    <th className="pb-4">Phone / Email</th>
+                    <th className="pb-4">Blood Group</th>
+                    <th className="pb-4 pr-4 text-right">Actions</th>
                   </tr>
-                ) : (
-                  filteredPatients.map((p: any) => (
-                    <tr key={p._id || p.id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-bold text-[#1b7b68]">{p.mrn || 'PENDING'}</td>
-                      <td className="p-3 font-semibold text-slate-800">
-                        {p.firstName} {p.lastName}
-                      </td>
-                      <td className="p-3 text-slate-600">
-                        {p.gender || 'N/A'} {p.dateOfBirth ? `(${new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear()}y)` : ''}
-                      </td>
-                      <td className="p-3 text-slate-600">{p.phone || 'N/A'}</td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 bg-rose-50 text-rose-700 font-bold rounded-md text-[10px]">
-                          {p.bloodGroup || 'O+'}
-                        </span>
-                      </td>
-                      <td className="p-3 text-slate-600">
-                        {p.emergencyContact?.name
-                          ? `${p.emergencyContact.name} (${p.emergencyContact.phone})`
-                          : p.nextOfKin
-                          ? p.nextOfKin
-                          : 'None'}
-                      </td>
-                      <td className="p-3 text-right space-x-2">
-                        <button
-                          onClick={() => {
-                            setQueueForm({ ...queueForm, patientId: p._id || p.id });
-                            setShowQueueModal(true);
-                          }}
-                          className="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg font-bold text-[11px] hover:bg-amber-100 transition"
-                        >
-                          Queue
-                        </button>
-                        <button
-                          onClick={() => {
-                            setAdmissionForm({ ...admissionForm, patientId: p._id || p.id });
-                            setShowAdmissionModal(true);
-                          }}
-                          className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-bold text-[11px] hover:bg-indigo-100 transition"
-                        >
-                          Admit
-                        </button>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {filteredPatients.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                        No registered patients found. Click 'Register New Patient' to add one.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB CONTENT 2: TRIAGE DESK */}
-      {activeTab === 'triage' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-800">Front Desk Triage & Acuity Scoring</h2>
-              <p className="text-xs text-slate-400">Perform rapid acuity assessment (ESI Level 1-5 / CTAS) and capture initial vitals.</p>
-            </div>
-            <button
-              onClick={() => setShowTriageModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-amber-600 text-white rounded-xl font-bold text-xs hover:bg-amber-700 transition"
-            >
-              <Activity className="w-4 h-4" /> New Triage Assessment
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            {[
-              { level: 'ESI 1 - Resuscitation', desc: 'Immediate life-saving intervention required', color: 'bg-rose-50 border-rose-300 text-rose-800', badge: 'RED' },
-              { level: 'ESI 2 - Emergent', desc: 'High risk, confused, severe pain / distress', color: 'bg-orange-50 border-orange-300 text-orange-800', badge: 'ORANGE' },
-              { level: 'ESI 3 - Urgent', desc: 'Stable, requires multiple diagnostic resources', color: 'bg-amber-50 border-amber-300 text-amber-800', badge: 'YELLOW' },
-              { level: 'ESI 4 - Less Urgent', desc: 'Requires one diagnostic or simple procedure', color: 'bg-emerald-50 border-emerald-300 text-emerald-800', badge: 'GREEN' },
-              { level: 'ESI 5 - Non-Urgent', desc: 'Routine consultation, no labs required', color: 'bg-blue-50 border-blue-300 text-blue-800', badge: 'BLUE' },
-            ].map((esi, idx) => (
-              <div key={idx} className={`p-4 rounded-xl border ${esi.color} space-y-2`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs">{esi.level}</span>
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-white/70">
-                    {esi.badge}
-                  </span>
-                </div>
-                <p className="text-[11px] leading-snug opacity-90">{esi.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-3">
-            <HeartPulse className="w-10 h-10 text-slate-400 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-700">Ready for Patient Acuity Tagging</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Click the button above to record vital signs (BP, Pulse, SpO2, Temp) and assign Emergency Severity Index priority to route patients to ER or OPD.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* TAB CONTENT 3: QUEUE MANAGEMENT */}
-      {activeTab === 'queue' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-800">Token Queue & Patient Calling</h2>
-              <p className="text-xs text-slate-400">Manage real-time department queues and trigger token call audio/display.</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <select
-                value={selectedDept}
-                onChange={(e) => setSelectedDept(e.target.value)}
-                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b7b68]"
-              >
-                <option value="Outpatient">Outpatient Clinic</option>
-                <option value="Emergency">Emergency</option>
-                <option value="Pharmacy">Pharmacy</option>
-                <option value="Laboratory">Laboratory</option>
-                <option value="Radiology">Radiology</option>
-                <option value="Billing">Billing</option>
-              </select>
-              <button
-                onClick={() => setShowQueueModal(true)}
-                className="flex items-center gap-2 px-3.5 py-2 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition"
-              >
-                <Plus className="w-4 h-4" /> Issue Ticket
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Ticket #</th>
-                  <th className="p-3">Patient</th>
-                  <th className="p-3">Department</th>
-                  <th className="p-3">Priority</th>
-                  <th className="p-3">Checked In</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right rounded-r-xl">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {queueTickets.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
-                      No active queue tickets currently waiting.
-                    </td>
-                  </tr>
-                ) : (
-                  queueTickets.map((t: any) => (
-                    <tr key={t._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-[#1b7b68] text-sm">{t.ticketNumber || t.code || 'TK-001'}</td>
-                      <td className="p-3 font-semibold text-slate-800">
-                        {t.patientId?.firstName ? `${t.patientId.firstName} ${t.patientId.lastName}` : 'Walk-In Patient'}
-                      </td>
-                      <td className="p-3 text-slate-600">{t.department || 'Outpatient'}</td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 font-bold rounded-md text-[10px] ${
-                            t.priority === 'EMERGENCY'
-                              ? 'bg-rose-100 text-rose-800'
-                              : t.priority === 'URGENT'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {t.priority || 'ROUTINE'}
-                        </span>
-                      </td>
-                      <td className="p-3 text-slate-500">{t.checkedInAt ? new Date(t.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-bold text-[10px] ${
-                            t.status === 'CALLED'
-                              ? 'bg-indigo-100 text-indigo-700 animate-pulse'
-                              : t.status === 'IN_SERVICE'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : t.status === 'COMPLETED'
-                              ? 'bg-slate-100 text-slate-500'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {t.status}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right space-x-1">
-                        {t.status === 'WAITING' && (
-                          <button
-                            onClick={() => handleUpdateQueueStatus(t._id, 'CALLED')}
-                            className="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-bold text-[11px] hover:bg-indigo-700 transition"
-                          >
-                            Call Patient
-                          </button>
-                        )}
-                        {t.status === 'CALLED' && (
-                          <button
-                            onClick={() => handleUpdateQueueStatus(t._id, 'IN_SERVICE')}
-                            className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-bold text-[11px] hover:bg-emerald-700 transition"
-                          >
-                            Start Service
-                          </button>
-                        )}
-                        {t.status === 'IN_SERVICE' && (
-                          <button
-                            onClick={() => handleUpdateQueueStatus(t._id, 'COMPLETED')}
-                            className="px-2.5 py-1 bg-slate-700 text-white rounded-lg font-bold text-[11px] hover:bg-slate-800 transition"
-                          >
-                            Complete
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB CONTENT 4: ADMISSIONS & DISCHARGE */}
-      {activeTab === 'admissions' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-800">Inpatient Admissions & Discharge Desk</h2>
-              <p className="text-xs text-slate-400">Process bed allocations, IPD admissions, and discharge clearance.</p>
-            </div>
-            <button
-              onClick={() => setShowAdmissionModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs hover:bg-indigo-700 transition"
-            >
-              <BedDouble className="w-4 h-4" /> New Admission
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Patient</th>
-                  <th className="p-3">Ward / Bed</th>
-                  <th className="p-3">Bed Type</th>
-                  <th className="p-3">Admitted At</th>
-                  <th className="p-3">Admission Reason</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right rounded-r-xl">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {admissions.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
-                      No inpatient admissions found.
-                    </td>
-                  </tr>
-                ) : (
-                  admissions.map((adm: any) => (
-                    <tr key={adm._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-semibold text-slate-800">
-                        {adm.patientId?.firstName ? `${adm.patientId.firstName} ${adm.patientId.lastName}` : 'Admitted Patient'}
-                      </td>
-                      <td className="p-3 font-bold text-indigo-700">
-                        {adm.wardId} - {adm.bedNumber}
-                      </td>
-                      <td className="p-3 text-slate-600">{adm.bedType}</td>
-                      <td className="p-3 text-slate-500">{new Date(adm.admittedAt || adm.createdAt).toLocaleDateString()}</td>
-                      <td className="p-3 text-slate-600 max-w-xs truncate">{adm.admissionReason}</td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-bold text-[10px] ${
-                            adm.status === 'ADMITTED'
-                              ? 'bg-indigo-100 text-indigo-700'
-                              : adm.status === 'DISCHARGED'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {adm.status}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        {adm.status === 'ADMITTED' && (
+                  ) : (
+                    filteredPatients.map((p: any) => (
+                      <tr key={p._id || p.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-mono font-extrabold text-[#7fc453]">{p.mrn || 'MRN-NEW'}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{p.firstName} {p.lastName}</td>
+                        <td className="py-4 text-slate-600">{p.gender} • {p.dateOfBirth?.slice(0, 10)}</td>
+                        <td className="py-4 text-slate-600">{p.phone}</td>
+                        <td className="py-4 font-bold text-blue-600">{p.bloodGroup || 'O+'}</td>
+                        <td className="py-4 pr-4 text-right">
                           <button
                             onClick={() => {
-                              setSelectedAdmission(adm);
-                              setShowDischargeModal(true);
+                              setQueueForm({ ...queueForm, patientId: p._id || p.id });
+                              setShowQueueModal(true);
                             }}
-                            className="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-lg font-bold text-[11px] hover:bg-rose-100 transition"
+                            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition shadow-xs"
                           >
-                            Discharge
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB CONTENT 5: REFERRALS (IN / OUT) */}
-      {activeTab === 'referrals' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-800">Hospital Referrals (Inward & Outward)</h2>
-              <p className="text-xs text-slate-400">Track patients referred from outside clinics or transferred to specialty care facilities.</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {(['ALL', 'INWARD', 'OUTWARD'] as const).map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => setReferralFilter(type)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                      referralFilter === type ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => setShowReferralModal(true)}
-                className="flex items-center gap-2 px-3.5 py-2 bg-rose-600 text-white rounded-xl font-bold text-xs hover:bg-rose-700 transition"
-              >
-                <Plus className="w-4 h-4" /> Create Referral
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Type</th>
-                  <th className="p-3">Patient</th>
-                  <th className="p-3">Referring Facility</th>
-                  <th className="p-3">Receiving Facility</th>
-                  <th className="p-3">Specialty</th>
-                  <th className="p-3">Urgency</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right rounded-r-xl">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {referrals.filter((r) => referralFilter === 'ALL' || r.type === referralFilter).length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400">
-                      No referral records found.
-                    </td>
-                  </tr>
-                ) : (
-                  referrals
-                    .filter((r) => referralFilter === 'ALL' || r.type === referralFilter)
-                    .map((ref: any) => (
-                      <tr key={ref._id} className="hover:bg-slate-50/60 transition">
-                        <td className="p-3 font-bold">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] ${
-                              ref.type === 'INWARD' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
-                            }`}
-                          >
-                            {ref.type}
-                          </span>
-                        </td>
-                        <td className="p-3 font-semibold text-slate-800">
-                          {ref.patientId?.firstName ? `${ref.patientId.firstName} ${ref.patientId.lastName}` : 'Patient'}
-                        </td>
-                        <td className="p-3 text-slate-600">{ref.referringFacility}</td>
-                        <td className="p-3 text-slate-600">{ref.receivingFacility}</td>
-                        <td className="p-3 font-bold text-slate-700">{ref.specialtyRequired}</td>
-                        <td className="p-3">
-                          <span
-                            className={`px-2 py-0.5 font-bold rounded text-[10px] ${
-                              ref.urgency === 'EMERGENCY' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {ref.urgency}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">
-                            {ref.status}
-                          </span>
-                        </td>
-                        <td className="p-3 text-right">
-                          <button
-                            onClick={() => {
-                              const patientObj = patients.find((p: any) => (p._id || p.id) === (ref.patientId?._id || ref.patientId?.id || ref.patientId));
-                              setPrintedReferral({
-                                ...ref,
-                                patientObj: ref.patientId && typeof ref.patientId === 'object' ? ref.patientId : patientObj,
-                              });
-                            }}
-                            className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-lg font-bold text-[11px] hover:bg-purple-100 transition inline-flex items-center gap-1"
-                          >
-                            <Printer className="w-3.5 h-3.5" /> Print PDF
+                            Issue Token
                           </button>
                         </td>
                       </tr>
                     ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB CONTENT 6: VISITOR MANAGEMENT */}
-      {activeTab === 'visitors' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* TAB CONTENT: QUEUE */}
+      {activeTab === 'queue' && (
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Digital Visitor Pass & Access Control</h2>
-              <p className="text-xs text-slate-400">Issue visitor badges, track active check-ins, and enforce maximum visitor limits.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">Queue & Token Control Board</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Manage live outpatient and emergency queue tokens and dispatch status.</p>
             </div>
             <button
-              onClick={() => setShowVisitorModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition"
+              onClick={() => setShowQueueModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
             >
-              <Shield className="w-4 h-4" /> Issue Visitor Pass
+              <Plus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Issue Token
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Pass Code</th>
-                  <th className="p-3">Visitor Name</th>
-                  <th className="p-3">Phone</th>
-                  <th className="p-3">Patient</th>
-                  <th className="p-3">Ward / Bed</th>
-                  <th className="p-3">Valid Until</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right rounded-r-xl">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {visitors.length === 0 ? (
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading queue tokens...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400">
-                      No visitor passes issued today.
-                    </td>
+                    <th className="pb-4 pl-4">Token #</th>
+                    <th className="pb-4">Patient Name</th>
+                    <th className="pb-4">Department</th>
+                    <th className="pb-4">Priority</th>
+                    <th className="pb-4">Status</th>
+                    <th className="pb-4 pr-4 text-right">Actions</th>
                   </tr>
-                ) : (
-                  visitors.map((v: any) => (
-                    <tr key={v._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-emerald-700">{v.passCode}</td>
-                      <td className="p-3 font-semibold text-slate-800">{v.visitorName}</td>
-                      <td className="p-3 text-slate-600">{v.visitorPhone}</td>
-                      <td className="p-3 text-slate-800">{v.patientId?.firstName ? `${v.patientId.firstName} ${v.patientId.lastName}` : 'Patient'}</td>
-                      <td className="p-3 font-bold text-slate-700">
-                        {v.wardId} - {v.bedNumber}
-                      </td>
-                      <td className="p-3 text-slate-500">{new Date(v.validUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-bold text-[10px] ${
-                            v.status === 'CHECKED_IN'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : v.status === 'CHECKED_OUT'
-                              ? 'bg-slate-100 text-slate-500'
-                              : 'bg-teal-100 text-teal-800'
-                          }`}
-                        >
-                          {v.status}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right space-x-2">
-                        {v.status === 'ACTIVE' && (
-                          <button
-                            onClick={() => handleCheckInVisitor(v._id)}
-                            className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-bold text-[11px] hover:bg-emerald-700 transition"
-                          >
-                            Check In
-                          </button>
-                        )}
-                        {v.status === 'CHECKED_IN' && (
-                          <button
-                            onClick={() => handleCheckOutVisitor(v._id)}
-                            className="px-2.5 py-1 bg-slate-700 text-white rounded-lg font-bold text-[11px] hover:bg-slate-800 transition"
-                          >
-                            Check Out
-                          </button>
-                        )}
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {queueTickets.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                        No active queue tokens issued today.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    queueTickets.map((q: any) => (
+                      <tr key={q._id || q.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-mono font-black text-[#7fc453]">{q.tokenNumber || 'TK-101'}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{q.patient?.firstName} {q.patient?.lastName || 'Walk-in Patient'}</td>
+                        <td className="py-4 text-slate-600">{q.department || 'Outpatient'}</td>
+                        <td className="py-4 font-bold text-amber-600">{q.priority || 'ROUTINE'}</td>
+                        <td className="py-4 font-black text-blue-600">{q.status || 'WAITING'}</td>
+                        <td className="py-4 pr-4 text-right space-x-2">
+                          <button
+                            onClick={() => handleUpdateQueueStatus(q._id || q.id, 'IN_CONSULTATION')}
+                            className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full font-bold text-[11px]"
+                          >
+                            Call In
+                          </button>
+                          <button
+                            onClick={() => handleUpdateQueueStatus(q._id || q.id, 'COMPLETED')}
+                            className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full font-bold text-[11px]"
+                          >
+                            Complete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {/* MODAL 1: REGISTER PATIENT */}
+      {/* TAB CONTENT: ADMISSIONS */}
+      {activeTab === 'admissions' && (
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">IPD Admissions & Bed Allocation</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Admit outpatients into wards and manage bed occupancy status.</p>
+            </div>
+            <button
+              onClick={() => setShowAdmissionModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
+            >
+              <BedDouble className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Admit Patient
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading IPD admissions...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="pb-4 pl-4">Patient</th>
+                    <th className="pb-4">Ward / Bed</th>
+                    <th className="pb-4">Reason</th>
+                    <th className="pb-4">Admitted At</th>
+                    <th className="pb-4 pr-4 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {admissions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                        No active IPD admissions recorded.
+                      </td>
+                    </tr>
+                  ) : (
+                    admissions.map((a: any) => (
+                      <tr key={a._id || a.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{a.patient?.firstName} {a.patient?.lastName || 'Patient'}</td>
+                        <td className="py-4 text-slate-600 font-semibold">{a.wardId} ({a.bedNumber})</td>
+                        <td className="py-4 text-slate-600">{a.admissionReason || 'General Admission'}</td>
+                        <td className="py-4 text-slate-500">{new Date(a.createdAt || Date.now()).toLocaleDateString()}</td>
+                        <td className="py-4 pr-4 text-right font-black text-emerald-600">{a.status || 'ADMITTED'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB CONTENT: REFERRALS */}
+      {activeTab === 'referrals' && (
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">Inward / Outward Patient Referrals</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Manage inter-hospital transfers and specialist care coordination.</p>
+            </div>
+            <button
+              onClick={() => setShowReferralModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
+            >
+              <Share2 className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Record Referral
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading referrals...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="pb-4 pl-4">Patient</th>
+                    <th className="pb-4">Type</th>
+                    <th className="pb-4">Receiving / Referring Facility</th>
+                    <th className="pb-4">Specialty</th>
+                    <th className="pb-4 pr-4 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {referrals.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                        No patient referrals recorded.
+                      </td>
+                    </tr>
+                  ) : (
+                    referrals.map((r: any) => (
+                      <tr key={r._id || r.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{r.patient?.firstName} {r.patient?.lastName || 'Patient'}</td>
+                        <td className="py-4 font-bold text-purple-600">{r.type}</td>
+                        <td className="py-4 text-slate-600">{r.receivingFacility || r.referringFacility}</td>
+                        <td className="py-4 text-slate-600">{r.specialtyRequired}</td>
+                        <td className="py-4 pr-4 text-right font-black text-amber-600">{r.status || 'PENDING'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB CONTENT: VISITORS */}
+      {activeTab === 'visitors' && (
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">Digital Visitor Pass Management</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Issue and track secure QR visitor passes for IPD inpatients.</p>
+            </div>
+            <button
+              onClick={() => setShowVisitorModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-md transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
+            >
+              <LogIn className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Issue Visitor Pass
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="py-16 flex flex-col items-center justify-center text-center">
+              <Loader2 className="w-8 h-8 animate-spin mb-3" style={{ color: MAIN_COLOR }} />
+              <p className="text-xs font-bold text-slate-500">Loading visitor passes...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="pb-4 pl-4">Visitor Name</th>
+                    <th className="pb-4">Phone</th>
+                    <th className="pb-4">Ward / Bed</th>
+                    <th className="pb-4">Status</th>
+                    <th className="pb-4 pr-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {visitors.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                        No active visitor passes issued.
+                      </td>
+                    </tr>
+                  ) : (
+                    visitors.map((v: any) => (
+                      <tr key={v._id || v.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{v.visitorName}</td>
+                        <td className="py-4 text-slate-600">{v.visitorPhone}</td>
+                        <td className="py-4 text-slate-600">{v.wardId} ({v.bedNumber})</td>
+                        <td className="py-4 font-black text-emerald-600">{v.status || 'CHECKED_IN'}</td>
+                        <td className="py-4 pr-4 text-right space-x-2">
+                          <button
+                            onClick={() => handleCheckInVisitor(v._id || v.id)}
+                            className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full font-bold text-[11px]"
+                          >
+                            Check In
+                          </button>
+                          <button
+                            onClick={() => handleCheckOutVisitor(v._id || v.id)}
+                            className="px-3 py-1 bg-rose-50 text-rose-700 rounded-full font-bold text-[11px]"
+                          >
+                            Check Out
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODAL: REGISTER PATIENT */}
       {showRegModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#1b7b68]" /> Register Walk-In Patient
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-7 space-y-4 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#7fc453]" /> Register Walk-in Patient
               </h3>
               <button onClick={() => setShowRegModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1083,98 +906,100 @@ export default function FrontDeskPage() {
             <form onSubmit={handleRegisterPatient} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">First Name</label>
+                  <label className="block font-bold text-slate-600 mb-1">First Name</label>
                   <input
                     type="text"
                     required
                     value={regForm.firstName}
                     onChange={(e) => setRegForm({ ...regForm, firstName: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Last Name</label>
+                  <label className="block font-bold text-slate-600 mb-1">Last Name</label>
                   <input
                     type="text"
                     required
                     value={regForm.lastName}
                     onChange={(e) => setRegForm({ ...regForm, lastName: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Date of Birth</label>
+                  <label className="block font-bold text-slate-600 mb-1">Date of Birth</label>
                   <input
                     type="date"
                     required
                     value={regForm.dateOfBirth}
                     onChange={(e) => setRegForm({ ...regForm, dateOfBirth: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Gender</label>
+                  <label className="block font-bold text-slate-600 mb-1">Gender</label>
                   <select
                     value={regForm.gender}
                     onChange={(e) => setRegForm({ ...regForm, gender: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
                   >
                     <option value="MALE">Male</option>
                     <option value="FEMALE">Female</option>
-                    <option value="OTHER">Other</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Phone Number</label>
+                  <label className="block font-bold text-slate-600 mb-1">Phone</label>
                   <input
-                    type="tel"
+                    type="text"
                     required
                     value={regForm.phone}
                     onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Email</label>
+                  <label className="block font-bold text-slate-600 mb-1">Email</label>
                   <input
                     type="email"
                     value={regForm.email}
                     onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Residential Address</label>
+                <label className="block font-bold text-slate-600 mb-1">Address</label>
                 <input
                   type="text"
+                  required
                   value={regForm.address}
                   onChange={(e) => setRegForm({ ...regForm, address: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowRegModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Register & Generate MRN'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Registering...' : 'Complete Registration'}</span>
                 </button>
               </div>
             </form>
@@ -1182,13 +1007,13 @@ export default function FrontDeskPage() {
         </div>
       )}
 
-      {/* MODAL 2: QUEUE TICKET */}
+      {/* MODAL: ISSUE TOKEN */}
       {showQueueModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <ListOrdered className="w-4 h-4 text-[#1b7b68]" /> Issue Queue Ticket
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <ListOrdered className="w-4 h-4 text-blue-600" /> Issue Queue Token
               </h3>
               <button onClick={() => setShowQueueModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1196,59 +1021,59 @@ export default function FrontDeskPage() {
             </div>
             <form onSubmit={handleIssueQueueToken} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
+                <label className="block font-bold text-slate-600 mb-1">Select Patient</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={queueForm.patientId}
                   onSelectPatient={(id) => setQueueForm({ ...queueForm, patientId: id })}
-                  required
                 />
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Department Queue</label>
-                <select
-                  value={queueForm.department}
-                  onChange={(e) => setQueueForm({ ...queueForm, department: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
-                >
-                  <option value="Outpatient">Outpatient Clinic</option>
-                  <option value="Emergency">Emergency</option>
-                  <option value="Pharmacy">Pharmacy</option>
-                  <option value="Laboratory">Laboratory</option>
-                  <option value="Radiology">Radiology</option>
-                  <option value="Billing">Billing</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Department</label>
+                  <select
+                    value={queueForm.department}
+                    onChange={(e) => setQueueForm({ ...queueForm, department: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="Outpatient">Outpatient</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Laboratory">Laboratory</option>
+                    <option value="Radiology">Radiology</option>
+                    <option value="Pharmacy">Pharmacy</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Priority</label>
+                  <select
+                    value={queueForm.priority}
+                    onChange={(e) => setQueueForm({ ...queueForm, priority: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Priority</label>
-                <select
-                  value={queueForm.priority}
-                  onChange={(e) => setQueueForm({ ...queueForm, priority: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
-                >
-                  <option value="ROUTINE">Routine</option>
-                  <option value="PRIORITY">Priority</option>
-                  <option value="URGENT">Urgent</option>
-                  <option value="EMERGENCY">Emergency</option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowQueueModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Issue Token'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Issuing...' : 'Issue Token'}</span>
                 </button>
               </div>
             </form>
@@ -1256,13 +1081,13 @@ export default function FrontDeskPage() {
         </div>
       )}
 
-      {/* MODAL 3: ADMIT PATIENT */}
+      {/* MODAL: ADMISSION */}
       {showAdmissionModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <BedDouble className="w-4 h-4 text-indigo-600" /> Inpatient Admission & Bed Allocation
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <BedDouble className="w-4 h-4 text-emerald-600" /> Admit Patient to IPD
               </h3>
               <button onClick={() => setShowAdmissionModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1270,85 +1095,67 @@ export default function FrontDeskPage() {
             </div>
             <form onSubmit={handleAdmitPatient} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Patient</label>
+                <label className="block font-bold text-slate-600 mb-1">Select Patient</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={admissionForm.patientId}
                   onSelectPatient={(id) => setAdmissionForm({ ...admissionForm, patientId: id })}
-                  required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ward Location</label>
+                  <label className="block font-bold text-slate-600 mb-1">Ward</label>
                   <select
-                    required
                     value={admissionForm.wardId}
                     onChange={(e) => setAdmissionForm({ ...admissionForm, wardId: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none font-bold text-indigo-700"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
                   >
-                    <option value="Male Medical Ward">Male Medical Ward</option>
-                    <option value="Female Medical Ward">Female Medical Ward</option>
-                    <option value="Male Surgical Ward">Male Surgical Ward</option>
-                    <option value="Female Surgical Ward">Female Surgical Ward</option>
-                    <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
-                    <option value="High Dependency Unit (HDU)">High Dependency Unit (HDU)</option>
-                    <option value="Maternity & Delivery Ward">Maternity & Delivery Ward</option>
-                    <option value="Pediatric & NICU Ward">Pediatric & NICU Ward</option>
-                    <option value="Private VIP Suite">Private VIP Suite</option>
-                    <option value="Isolation & Infection Ward">Isolation & Infection Ward</option>
+                    <option value="WARD-A">Male Medical (Ward A)</option>
+                    <option value="WARD-B">Female Surgical (Ward B)</option>
+                    <option value="ICU">Intensive Care Unit (ICU)</option>
+                    <option value="MCH">Maternal & Child (MCH)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Bed Number Tag</label>
-                  <select
+                  <label className="block font-bold text-slate-600 mb-1">Bed Number</label>
+                  <input
+                    type="text"
                     required
                     value={admissionForm.bedNumber}
                     onChange={(e) => setAdmissionForm({ ...admissionForm, bedNumber: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none font-bold text-slate-800"
-                  >
-                    <option value="Bed A-101">Bed A-101 (General)</option>
-                    <option value="Bed A-102">Bed A-102 (General)</option>
-                    <option value="Bed A-103">Bed A-103 (General)</option>
-                    <option value="Bed A-104">Bed A-104 (General)</option>
-                    <option value="Bed B-201">Bed B-201 (Monitored)</option>
-                    <option value="Bed B-202">Bed B-202 (Monitored)</option>
-                    <option value="Bed ICU-01">Bed ICU-01 (Ventilator)</option>
-                    <option value="Bed ICU-02">Bed ICU-02 (Ventilator)</option>
-                    <option value="Bed MAT-01">Bed MAT-01 (Maternity)</option>
-                    <option value="Bed MAT-02">Bed MAT-02 (Maternity)</option>
-                    <option value="Bed PED-01">Bed PED-01 (Pediatric Cot)</option>
-                  </select>
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Admission Reason</label>
+                <label className="block font-bold text-slate-600 mb-1">Admission Reason</label>
                 <textarea
+                  rows={3}
                   required
-                  rows={2}
                   value={admissionForm.admissionReason}
                   onChange={(e) => setAdmissionForm({ ...admissionForm, admissionReason: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-indigo-600 outline-none"
-                  placeholder="Primary clinical reason for IPD stay..."
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowAdmissionModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Admission'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Admitting...' : 'Admit Patient'}</span>
                 </button>
               </div>
             </form>
@@ -1356,64 +1163,13 @@ export default function FrontDeskPage() {
         </div>
       )}
 
-      {/* MODAL 4: DISCHARGE PATIENT */}
-      {showDischargeModal && selectedAdmission && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <LogOut className="w-4 h-4 text-rose-600" /> Patient Discharge Clearance
-              </h3>
-              <button onClick={() => setShowDischargeModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleDischarge} className="space-y-3 text-xs">
-              <p className="text-slate-600">
-                Confirm discharge for <span className="font-bold text-slate-800">{selectedAdmission.patientId?.firstName || 'Patient'}</span> from bed{' '}
-                <span className="font-bold text-indigo-700">{selectedAdmission.wardId}-{selectedAdmission.bedNumber}</span>.
-              </p>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Discharge Summary</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={dischargeSummary}
-                  onChange={(e) => setDischargeSummary(e.target.value)}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-rose-600 outline-none"
-                  placeholder="Summary of treatment given and post-discharge instructions..."
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDischargeModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Clear & Discharge Bed'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 5: CREATE REFERRAL */}
+      {/* MODAL: REFERRAL */}
       {showReferralModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Share2 className="w-4 h-4 text-purple-600" /> Create Patient Referral
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-7 space-y-4 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-purple-600" /> Record Patient Referral
               </h3>
               <button onClick={() => setShowReferralModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1421,67 +1177,56 @@ export default function FrontDeskPage() {
             </div>
             <form onSubmit={handleCreateReferral} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Referral Direction</label>
-                <select
-                  value={referralForm.type}
-                  onChange={(e) => setReferralForm({ ...referralForm, type: e.target.value as any })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
-                >
-                  <option value="OUTWARD">Outward (Referred to External Facility)</option>
-                  <option value="INWARD">Inward (Referred from External Facility)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Patient</label>
+                <label className="block font-bold text-slate-600 mb-1">Select Patient</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={referralForm.patientId}
                   onSelectPatient={(id) => setReferralForm({ ...referralForm, patientId: id })}
-                  required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Referring Facility</label>
-                  <input
-                    type="text"
-                    required
-                    value={referralForm.referringFacility}
-                    onChange={(e) => setReferralForm({ ...referralForm, referringFacility: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
-                  />
+                  <label className="block font-bold text-slate-600 mb-1">Referral Type</label>
+                  <select
+                    value={referralForm.type}
+                    onChange={(e) => setReferralForm({ ...referralForm, type: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="INWARD">Inward (From another hospital)</option>
+                    <option value="OUTWARD">Outward (To specialist center)</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Receiving Facility</label>
+                  <label className="block font-bold text-slate-600 mb-1">Receiving Facility</label>
                   <input
                     type="text"
                     required
+                    placeholder="e.g. UCH Ibadan"
                     value={referralForm.receivingFacility}
                     onChange={(e) => setReferralForm({ ...referralForm, receivingFacility: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Specialty</label>
+                  <label className="block font-bold text-slate-600 mb-1">Specialty Required</label>
                   <input
                     type="text"
                     required
                     value={referralForm.specialtyRequired}
                     onChange={(e) => setReferralForm({ ...referralForm, specialtyRequired: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Urgency</label>
+                  <label className="block font-bold text-slate-600 mb-1">Urgency</label>
                   <select
                     value={referralForm.urgency}
-                    onChange={(e) => setReferralForm({ ...referralForm, urgency: e.target.value as any })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                    onChange={(e) => setReferralForm({ ...referralForm, urgency: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
                   >
                     <option value="ROUTINE">Routine</option>
                     <option value="URGENT">Urgent</option>
@@ -1491,103 +1236,32 @@ export default function FrontDeskPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Primary Clinical Diagnosis (What Patient Was Admitted For)</label>
-                <input
-                  type="text"
+                <label className="block font-bold text-slate-600 mb-1">Primary Diagnosis & Reason</label>
+                <textarea
+                  rows={2}
                   required
-                  value={referralForm.primaryDiagnosis}
-                  onChange={(e) => setReferralForm({ ...referralForm, primaryDiagnosis: e.target.value })}
-                  placeholder="e.g. Acute Coronary Syndrome / STEMI"
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none font-bold text-[#1b7b68]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Admission & Inpatient Stay Summary</label>
-                <textarea
-                  rows={2}
-                  value={referralForm.admissionReason}
-                  onChange={(e) => setReferralForm({ ...referralForm, admissionReason: e.target.value })}
-                  placeholder="Summary of inpatient stay and clinical course..."
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">BP (mmHg)</label>
-                  <input
-                    type="text"
-                    value={referralForm.bp}
-                    onChange={(e) => setReferralForm({ ...referralForm, bp: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">HR (bpm)</label>
-                  <input
-                    type="text"
-                    value={referralForm.hr}
-                    onChange={(e) => setReferralForm({ ...referralForm, hr: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">Temp (°C)</label>
-                  <input
-                    type="text"
-                    value={referralForm.temp}
-                    onChange={(e) => setReferralForm({ ...referralForm, temp: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1 text-[10px]">SpO2 (%)</label>
-                  <input
-                    type="text"
-                    value={referralForm.spo2}
-                    onChange={(e) => setReferralForm({ ...referralForm, spo2: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none font-mono font-bold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Treatment & Medications Administered</label>
-                <textarea
-                  rows={2}
-                  value={referralForm.treatmentGiven}
-                  onChange={(e) => setReferralForm({ ...referralForm, treatmentGiven: e.target.value })}
-                  placeholder="Active medications and acute clinical interventions given..."
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Reason for Referral & Specific Request</label>
-                <textarea
-                  required
-                  rows={2}
                   value={referralForm.reason}
                   onChange={(e) => setReferralForm({ ...referralForm, reason: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-purple-600 outline-none"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowReferralModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Referral'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Recording...' : 'Record Referral'}</span>
                 </button>
               </div>
             </form>
@@ -1595,13 +1269,13 @@ export default function FrontDeskPage() {
         </div>
       )}
 
-      {/* MODAL 6: ISSUE VISITOR PASS */}
+      {/* MODAL: VISITOR PASS */}
       {showVisitorModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-600" /> Issue Digital Visitor Pass
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <LogIn className="w-4 h-4 text-teal-600" /> Issue Visitor Pass
               </h3>
               <button onClick={() => setShowVisitorModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1609,344 +1283,79 @@ export default function FrontDeskPage() {
             </div>
             <form onSubmit={handleIssueVisitorPass} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Visitor Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={visitorForm.visitorName}
-                  onChange={(e) => setVisitorForm({ ...visitorForm, visitorName: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Visitor Phone</label>
-                  <input
-                    type="tel"
-                    required
-                    value={visitorForm.visitorPhone}
-                    onChange={(e) => setVisitorForm({ ...visitorForm, visitorPhone: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Relationship</label>
-                  <input
-                    type="text"
-                    required
-                    value={visitorForm.relationship}
-                    onChange={(e) => setVisitorForm({ ...visitorForm, relationship: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">Patient to Visit</label>
+                <label className="block font-bold text-slate-600 mb-1">Select Inpatient</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={visitorForm.patientId}
                   onSelectPatient={(id) => setVisitorForm({ ...visitorForm, patientId: id })}
-                  required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ward Location</label>
-                  <select
+                  <label className="block font-bold text-slate-600 mb-1">Visitor Full Name</label>
+                  <input
+                    type="text"
                     required
-                    value={visitorForm.wardId}
-                    onChange={(e) => setVisitorForm({ ...visitorForm, wardId: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none font-bold text-emerald-800"
-                  >
-                    <option value="Male Medical Ward">Male Medical Ward</option>
-                    <option value="Female Medical Ward">Female Medical Ward</option>
-                    <option value="Male Surgical Ward">Male Surgical Ward</option>
-                    <option value="Female Surgical Ward">Female Surgical Ward</option>
-                    <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
-                    <option value="High Dependency Unit (HDU)">High Dependency Unit (HDU)</option>
-                    <option value="Maternity & Delivery Ward">Maternity & Delivery Ward</option>
-                    <option value="Pediatric & NICU Ward">Pediatric & NICU Ward</option>
-                    <option value="Private VIP Suite">Private VIP Suite</option>
-                    <option value="Isolation & Infection Ward">Isolation & Infection Ward</option>
-                  </select>
+                    value={visitorForm.visitorName}
+                    onChange={(e) => setVisitorForm({ ...visitorForm, visitorName: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                  />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Bed Number Tag</label>
-                  <select
+                  <label className="block font-bold text-slate-600 mb-1">Phone Number</label>
+                  <input
+                    type="text"
                     required
-                    value={visitorForm.bedNumber}
-                    onChange={(e) => setVisitorForm({ ...visitorForm, bedNumber: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-emerald-600 outline-none font-bold text-slate-800"
-                  >
-                    <option value="Bed A-101">Bed A-101 (General)</option>
-                    <option value="Bed A-102">Bed A-102 (General)</option>
-                    <option value="Bed A-103">Bed A-103 (General)</option>
-                    <option value="Bed B-201">Bed B-201 (Monitored)</option>
-                    <option value="Bed ICU-01">Bed ICU-01 (Ventilator)</option>
-                    <option value="Bed MAT-01">Bed MAT-01 (Maternity)</option>
-                    <option value="Bed PED-01">Bed PED-01 (Pediatric Cot)</option>
-                  </select>
+                    value={visitorForm.visitorPhone}
+                    onChange={(e) => setVisitorForm({ ...visitorForm, visitorPhone: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                  />
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Ward</label>
+                  <input
+                    type="text"
+                    required
+                    value={visitorForm.wardId}
+                    onChange={(e) => setVisitorForm({ ...visitorForm, wardId: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Bed #</label>
+                  <input
+                    type="text"
+                    required
+                    value={visitorForm.bedNumber}
+                    onChange={(e) => setVisitorForm({ ...visitorForm, bedNumber: e.target.value })}
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowVisitorModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Generate Badge'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Issuing...' : 'Issue Pass'}</span>
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* PRINT BADGE PREVIEW MODAL */}
-      {printedPass && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-emerald-100">
-            <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto">
-              <Shield className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                VISITOR PASS BADGE
-              </span>
-              <h3 className="text-xl font-black text-slate-800 mt-2">{printedPass.passCode || 'VP-98214'}</h3>
-              <p className="text-xs font-bold text-slate-700 mt-1">{printedPass.visitorName}</p>
-              <p className="text-[11px] text-slate-400">Visiting Ward: {printedPass.wardId} (Bed {printedPass.bedNumber})</p>
-            </div>
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-left text-xs space-y-1 text-slate-600">
-              <p><span className="font-semibold text-slate-800">Phone:</span> {printedPass.visitorPhone}</p>
-              <p><span className="font-semibold text-slate-800">Relation:</span> {printedPass.relationship}</p>
-              <p><span className="font-semibold text-slate-800">Valid Until:</span> {new Date(printedPass.validUntil || Date.now()).toLocaleTimeString()}</p>
-            </div>
-            <div className="pt-2 flex justify-center gap-3">
-              <button
-                onClick={() => setPrintedPass(null)}
-                className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs flex items-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" /> Print Badge
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PRINTABLE CLINICAL REFERRAL LETTERHEAD MODAL */}
-      {printedReferral && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-8 space-y-6 shadow-2xl border border-slate-100 my-8">
-            {/* Top Toolbar Actions */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 print:hidden">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-purple-600" /> Printable Referral Letterhead
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition shadow-sm"
-                >
-                  <Printer className="w-4 h-4" /> Print Referral Document (PDF)
-                </button>
-                <button
-                  onClick={() => setPrintedReferral(null)}
-                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Printable Document Area */}
-            <div id="printable-referral-document" className="space-y-6 text-slate-800 text-xs font-sans">
-              {/* Header Letterhead */}
-              <div className="border-b-2 border-slate-800 pb-4 flex items-start justify-between">
-                <div>
-                  <div className="flex items-center gap-2 text-[#1b7b68] font-black text-lg tracking-tight">
-                    <Building className="w-6 h-6" /> MedXVerse Central Hospital
-                  </div>
-                  <p className="text-[11px] font-semibold text-slate-600 mt-0.5">Teaching Hospital & Multi-Specialty Clinical Center</p>
-                  <p className="text-[10px] text-slate-500">Plot 45 Medical City Layout, Victoria Island, Lagos | Tel: +234 800 MEDXVERSE</p>
-                </div>
-                <div className="text-right">
-                  <span className="px-2.5 py-1 bg-purple-100 text-purple-900 font-extrabold text-[10px] rounded uppercase tracking-wider">
-                    {printedReferral.type || 'OUTWARD'} REFERRAL
-                  </span>
-                  <p className="text-[11px] font-mono font-bold text-purple-800 mt-1">
-                    {printedReferral.referralCode || `REF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`}
-                  </p>
-                  <p className="text-[10px] text-slate-400 font-medium">Date: {new Date(printedReferral.createdAt || Date.now()).toLocaleDateString()}</p>
-                </div>
-              </div>
-
-              {/* Title Banner */}
-              <div className="text-center py-2 bg-slate-50 rounded-xl border border-slate-200">
-                <h2 className="text-sm font-black text-slate-800 uppercase tracking-wide">Official Clinical Referral Letterhead</h2>
-              </div>
-
-              {/* Patient Identification Box */}
-              <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-2">
-                <h3 className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#1b7b68]" /> Patient Demographics
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">Patient Full Name</span>
-                    <span className="font-extrabold text-slate-800">
-                      {printedReferral.patientObj?.firstName
-                        ? `${printedReferral.patientObj.firstName} ${printedReferral.patientObj.lastName}`
-                        : printedReferral.patientId?.firstName
-                        ? `${printedReferral.patientId.firstName} ${printedReferral.patientId.lastName}`
-                        : 'Registered Patient'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">MRN Number</span>
-                    <span className="font-mono font-bold text-[#1b7b68]">
-                      {printedReferral.patientObj?.mrn || printedReferral.patientId?.mrn || 'MRN-2025-081'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px] font-semibold uppercase">Phone Number</span>
-                    <span className="font-semibold text-slate-700">
-                      {printedReferral.patientObj?.phone || printedReferral.patientId?.phone || '+2348000000000'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Referral Pathway Grid */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-1">
-                  <span className="text-purple-700 font-extrabold uppercase text-[10px] block">Referring Facility</span>
-                  <p className="font-bold text-slate-800 text-xs">{printedReferral.referringFacility || 'MedXVerse Central Hospital'}</p>
-                </div>
-                <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-1">
-                  <span className="text-purple-700 font-extrabold uppercase text-[10px] block">Receiving Facility & Unit</span>
-                  <p className="font-bold text-slate-800 text-xs">{printedReferral.receivingFacility || 'Specialty Care Center'}</p>
-                </div>
-              </div>
-
-              {/* Specialty & Urgency Bar */}
-              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <div>
-                  <span className="text-slate-400 font-bold uppercase text-[10px] block">Specialty Required</span>
-                  <span className="font-extrabold text-[#1b7b68] text-xs">{printedReferral.specialtyRequired || 'Cardiology'}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-slate-400 font-bold uppercase text-[10px] block">Urgency Level</span>
-                  <span className="px-2.5 py-0.5 bg-rose-100 text-rose-800 font-black text-[10px] rounded uppercase">
-                    {printedReferral.urgency || 'ROUTINE'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Primary Diagnosis & What Patient Was Admitted For */}
-              <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 space-y-1.5">
-                <span className="font-extrabold text-[#1b7b68] uppercase tracking-wider text-[10px] block">
-                  Primary Diagnosis & Reason Patient Was Admitted
-                </span>
-                <p className="font-bold text-slate-800 text-xs">
-                  {printedReferral.primaryDiagnosis || 'Acute Clinical Condition / Inpatient Stay'}
-                </p>
-                <p className="text-slate-600 text-xs leading-relaxed font-medium whitespace-pre-line">
-                  {printedReferral.admissionReason || 'Patient was admitted for continuous monitoring and clinical stabilization.'}
-                </p>
-              </div>
-
-              {/* Vital Signs Snapshot Bar */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                <span className="font-extrabold text-slate-500 uppercase tracking-wider text-[10px] block">
-                  Current Vital Signs Snapshot
-                </span>
-                <div className="grid grid-cols-4 gap-2 text-center text-xs font-mono">
-                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase">BP</span>
-                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.bp || '135/85'} <span className="text-[9px] text-slate-400">mmHg</span></span>
-                  </div>
-                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase">HR</span>
-                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.hr || '82'} <span className="text-[9px] text-slate-400">bpm</span></span>
-                  </div>
-                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase">Temp</span>
-                    <span className="font-bold text-slate-800">{printedReferral.vitalSignsSnapshot?.temp || '36.8'} <span className="text-[9px] text-slate-400">°C</span></span>
-                  </div>
-                  <div className="p-1.5 bg-white rounded-lg border border-slate-200">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase">SpO2</span>
-                    <span className="font-bold text-emerald-700">{printedReferral.vitalSignsSnapshot?.spo2 || '98'} <span className="text-[9px] text-slate-400">%</span></span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Treatment & Medications Administered */}
-              <div className="space-y-1.5 p-4 bg-slate-50/50 rounded-2xl border border-slate-200">
-                <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] block">Treatment & Medications Administered</span>
-                <p className="text-slate-700 text-xs leading-relaxed font-medium whitespace-pre-line">
-                  {printedReferral.treatmentGiven || 'Inpatient therapeutic regimen administered prior to referral.'}
-                </p>
-              </div>
-
-              {/* Clinical Reason for Referral & Requested Intervention */}
-              <div className="space-y-1.5 p-4 bg-purple-50/50 rounded-2xl border border-purple-200/80">
-                <span className="font-extrabold text-purple-900 uppercase tracking-wider text-[10px] block">Specific Reason for Referral & Requested Intervention</span>
-                <p className="text-slate-800 text-xs leading-relaxed font-bold whitespace-pre-line">
-                  {printedReferral.reason || 'Patient referred for specialized clinical assessment and further diagnostic evaluation.'}
-                </p>
-              </div>
-
-              {/* Physician Sign-Off & Official Stamp Block */}
-              <div className="pt-8 border-t border-slate-200 flex items-end justify-between">
-                <div className="space-y-1">
-                  <div className="w-48 h-10 border-b border-slate-400 flex items-end">
-                    <span className="font-serif italic text-slate-600 text-xs">Dr. A. O. Balogun</span>
-                  </div>
-                  <p className="font-extrabold text-slate-800 text-xs">Referring Attending Physician</p>
-                  <p className="text-[10px] text-slate-500 font-mono">MDCN Reg #: MDCN/2022/89412</p>
-                </div>
-
-                <div className="w-28 h-28 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center text-center p-2 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                  <span>Hospital Official Seal & Stamp</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Bottom Actions */}
-            <div className="pt-4 border-t border-slate-100 flex justify-end gap-3 print:hidden">
-              <button
-                type="button"
-                onClick={() => setPrintedReferral(null)}
-                className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-200 transition"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition flex items-center gap-2"
-              >
-                <Printer className="w-4 h-4" /> Print Document (PDF)
-              </button>
-            </div>
           </div>
         </div>
       )}
