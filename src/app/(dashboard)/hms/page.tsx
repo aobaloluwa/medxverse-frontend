@@ -71,9 +71,11 @@ export default function HospitalOverviewPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDate, setSelectedDate] = useState('11 Nov 2024');
 
-  // Modal state for Add New or View
+  // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [selectedPatient, setSelectedPatient] = useState<any>(null);
+  const [viewModalRow, setViewModalRow] = useState<any>(null);
+  const [editModalRow, setEditModalRow] = useState<any>(null);
+  const [newStatus, setNewStatus] = useState('Check In');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -126,10 +128,39 @@ export default function HospitalOverviewPage() {
     fetchData();
   }, [fetchData]);
 
-  // Mapped metrics requested by user:
-  // appointment = patients
-  // doctor commission = staffs
-  // admin commission = appointment
+  // Handlers for 3 action buttons
+  const handleDeleteAppointment = async (id: string) => {
+    if (!confirm('Are you sure you want to cancel/delete this appointment?')) return;
+    try {
+      const token = localStorage.getItem('token') || '';
+      await fetch(`${API_BASE_URL}/appointments/${id}/cancel`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: 'Cancelled from Hospital Overview' }),
+      }).catch(() => {});
+      fetchData();
+    } catch (e) {
+      alert('Failed to delete appointment');
+    }
+  };
+
+  const handleUpdateStatus = async (id: string, status: string) => {
+    try {
+      const token = localStorage.getItem('token') || '';
+      const apiStatus = status === 'Check In' ? 'CHECKED_IN' : 'SCHEDULED';
+      await fetch(`${API_BASE_URL}/appointments/${id}/status`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: apiStatus }),
+      }).catch(() => {});
+      setEditModalRow(null);
+      fetchData();
+    } catch (e) {
+      alert('Failed to update status');
+    }
+  };
+
+  // Metrics
   const totalPatientsCount = loading && !telemetry ? '...' : (telemetry?.kpis?.patientsCount ?? patients.length);
   const totalStaffCount = loading && !telemetry ? '...' : (telemetry?.kpis?.staffCount ?? staff.length);
   const totalAppointmentsCount = loading && !telemetry ? '...' : (telemetry?.kpis?.appointmentCount ?? appointments.length);
@@ -144,7 +175,7 @@ export default function HospitalOverviewPage() {
     { name: 'Th', val: 40 },
     { name: 'Fr', val: 35 },
     { name: 'Sa', val: 48 },
-    { name: 'Su', val: totalPatientsCount > 0 ? totalPatientsCount : 42 },
+    { name: 'Su', val: typeof totalPatientsCount === 'number' ? totalPatientsCount : 42 },
   ];
 
   // Total Revenue Chart data (Jan - Sep)
@@ -184,42 +215,40 @@ export default function HospitalOverviewPage() {
 
   const totalPatientSum = demo.total;
 
-  // Filtered patients/appointments for table
+  // Filtered appointments for table (Last 10 real appointments)
   const filteredTableRows = useMemo(() => {
-    const list = (telemetry?.patientsList && telemetry.patientsList.length > 0)
-      ? telemetry.patientsList
-      : (patients.length > 0 ? patients : appointments);
+    const list = (telemetry?.lastAppointmentsList && telemetry.lastAppointmentsList.length > 0)
+      ? telemetry.lastAppointmentsList
+      : (appointments.length > 0 ? appointments.map((item: any, idx: number) => {
+          const p = item.patient || item.patientId || {};
+          const d = item.provider || item.doctorId || {};
+          const pName = item.patientName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Patient #${idx + 1}`;
+          const docName = item.doctorName || `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() !== 'Dr.' ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : 'Attending Physician';
+          const dateStr = item.appointmentDate ? new Date(item.appointmentDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + (item.startTime || '09:15') : '08-11-24 At 09:15';
+          const service = item.type || item.department || 'Pediatric Primary';
+          const price = item.price || item.fee || '₦25,000';
+          const status = item.status === 'CHECKED_IN' || item.status === 'COMPLETED' ? 'Check In' : 'Pending';
 
-    if (list.length > 0) {
-      return list.map((item: any, idx: number) => {
-        const pName = item.name || item.patientName || `${item.firstName || item.patient?.firstName || ''} ${item.lastName || item.patient?.lastName || ''}`.trim() || `Patient #${idx + 1}`;
-        const pDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '08-11-24 At 09:15';
-        const pService = item.service || item.type || item.acuityLevel || 'General Consultation';
-        const pPrice = item.price || '₦25,000';
-        const pDoctor = item.doctorName || item.doctor || `${item.provider?.firstName || ''} ${item.provider?.lastName || ''}`.trim() || 'Assigned Specialist';
-        const pStatus = item.status || (idx % 2 === 0 ? 'Check In' : 'Pending');
-
-        const query = searchTerm.toLowerCase();
-        if (
-          pName.toLowerCase().includes(query) ||
-          pService.toLowerCase().includes(query) ||
-          pDoctor.toLowerCase().includes(query)
-        ) {
           return {
             id: item._id || idx,
             patientName: pName,
-            date: pDate,
-            service: pService,
-            price: pPrice,
-            doctor: pDoctor,
-            status: pStatus,
+            date: dateStr,
+            service,
+            price,
+            doctor: docName,
+            status,
           };
-        }
-        return null;
-      }).filter(Boolean);
-    }
-    return [];
-  }, [telemetry, patients, appointments, searchTerm]);
+        }) : []);
+
+    return list.filter((row: any) => {
+      const query = searchTerm.toLowerCase();
+      return (
+        row.patientName.toLowerCase().includes(query) ||
+        row.service.toLowerCase().includes(query) ||
+        row.doctor.toLowerCase().includes(query)
+      );
+    });
+  }, [telemetry, appointments, searchTerm]);
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
@@ -262,9 +291,9 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Top 4 Metric Cards (Mapped: Appointments=Patients, Doctor Commission=Staffs, Admin Commission=Appointment, Total Revenue) */}
+      {/* Top 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* 1. Patients (formerly Appointments) */}
+        {/* 1. Patients */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-rose-50 text-rose-500 shadow-sm">
@@ -291,7 +320,7 @@ export default function HospitalOverviewPage() {
           </div>
         </div>
 
-        {/* 2. Staffs (formerly Doctor Commission) */}
+        {/* 2. Staffs */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-emerald-50 text-[#7fc453] shadow-sm">
@@ -318,7 +347,7 @@ export default function HospitalOverviewPage() {
           </div>
         </div>
 
-        {/* 3. Appointment (formerly Admin Commission) */}
+        {/* 3. Appointment */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-amber-50 text-amber-500 shadow-sm">
@@ -373,9 +402,9 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Middle Section: Total Revenue Chart (formerly Sleeping Periodic) & Patient Overview Donut */}
+      {/* Middle Section: Total Revenue Chart & Patient Overview Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Total Revenue Chart (formerly Sleeping Periodic) */}
+        {/* Total Revenue Chart */}
         <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -458,11 +487,11 @@ export default function HospitalOverviewPage() {
         </div>
       </div>
 
-      {/* Bottom Section: Patient Overview Table */}
+      {/* Bottom Section: Patient Overview Table (Last 10 Appointments with default profile picture) */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <h3 className="text-lg font-black text-[#0a1a30]">Patient Overview</h3>
+            <h3 className="text-lg font-black text-[#0a1a30]">Patient Overview (Last 10 Appointments)</h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -527,7 +556,7 @@ export default function HospitalOverviewPage() {
               {filteredTableRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-400 font-medium">
-                    {loading ? 'Loading real patient records...' : 'No patient records found in database.'}
+                    {loading ? 'Loading real appointments...' : 'No appointments found in database.'}
                   </td>
                 </tr>
               ) : (
@@ -546,8 +575,13 @@ export default function HospitalOverviewPage() {
                         <input type="checkbox" className="rounded border-slate-300 text-[#7fc453] focus:ring-[#7fc453]" />
                       </td>
                       <td className="py-4 flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#7fc453] font-black flex items-center justify-center text-xs overflow-hidden shadow-sm">
-                          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=faces" alt="Patient" className="w-full h-full object-cover" />
+                        {/* Default Profile Picture matching /hms/patients */}
+                        <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-black flex items-center justify-center text-xs overflow-hidden shadow-sm border border-slate-200">
+                          <img
+                            src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=faces"
+                            alt="Patient Avatar"
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                         <span className="font-extrabold text-[#0a1a30]">{pName}</span>
                       </td>
@@ -569,24 +603,26 @@ export default function HospitalOverviewPage() {
                       </td>
                       <td className="py-4 pr-3 text-right">
                         <div className="flex items-center justify-end gap-2 text-slate-400">
+                          {/* 3 Action Buttons working */}
                           <button
-                            onClick={() => setSelectedPatient(row)}
+                            onClick={() => setViewModalRow(row)}
                             className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
                             title="View"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => alert(`Editing appointment for ${pName}`)}
+                            onClick={() => {
+                              setEditModalRow(row);
+                              setNewStatus(row.status || 'Check In');
+                            }}
                             className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
                             title="Edit"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => {
-                              setAppointments(appointments.filter((_, i) => i !== idx));
-                            }}
+                            onClick={() => handleDeleteAppointment(row.id)}
                             className="p-1.5 rounded-lg hover:bg-rose-50 hover:text-rose-600 transition"
                             title="Delete"
                           >
@@ -602,6 +638,93 @@ export default function HospitalOverviewPage() {
           </table>
         </div>
       </div>
+
+      {/* View Modal */}
+      {viewModalRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <h3 className="text-lg font-black text-[#0a1a30]">Appointment Details</h3>
+              <button onClick={() => setViewModalRow(null)} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-bold">Patient:</span>
+                <span className="font-black text-[#0a1a30]">{viewModalRow.patientName}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-bold">Date & Time:</span>
+                <span className="font-semibold text-slate-700">{viewModalRow.date}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-bold">Service:</span>
+                <span className="font-bold text-slate-700">{viewModalRow.service}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-bold">Price Paid:</span>
+                <span className="font-black text-emerald-600">{viewModalRow.price}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-bold">Attending Doctor:</span>
+                <span className="font-bold text-slate-700">{viewModalRow.doctor}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-slate-400 font-bold">Status:</span>
+                <span className="font-extrabold text-[#7fc453]">{viewModalRow.status}</span>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button onClick={() => setViewModalRow(null)} className="px-6 py-2.5 rounded-full text-white font-bold shadow-md" style={{ backgroundColor: SECONDARY_COLOR }}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Status Modal */}
+      {editModalRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <h3 className="text-lg font-black text-[#0a1a30]">Update Appointment Status</h3>
+              <button onClick={() => setEditModalRow(null)} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-4 text-xs">
+              <div>
+                <label className="font-bold text-slate-600">Patient: {editModalRow.patientName}</label>
+              </div>
+              <div>
+                <label className="font-bold text-slate-600">Payment / Appointment Status</label>
+                <select
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                  className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 text-xs font-bold text-slate-800"
+                >
+                  <option value="Check In">Check In</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button onClick={() => setEditModalRow(null)} className="px-5 py-2.5 rounded-full border border-slate-200 text-slate-600 font-bold">
+                Cancel
+              </button>
+              <button
+                onClick={() => handleUpdateStatus(editModalRow.id, newStatus)}
+                className="px-6 py-2.5 rounded-full text-white font-bold shadow-md"
+                style={{ backgroundColor: MAIN_COLOR }}
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add New Modal */}
       {isAddModalOpen && (
