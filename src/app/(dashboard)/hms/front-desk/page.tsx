@@ -202,11 +202,11 @@ export default function FrontDeskPage() {
         FrontDeskService.getVisitorPasses().catch(() => ({ data: [] })),
       ]);
 
-      const fetchedPatients = ptsData.patients || [];
-      const fetchedQueue = queueData.data || queueData.tickets || [];
-      const fetchedAdmissions = admData.admissions || admData.data || [];
-      const fetchedReferrals = refData.data || refData.referrals || [];
-      const fetchedVisitors = visData.data || visData.passes || [];
+      const fetchedPatients = (ptsData as any).patients || [];
+      const fetchedQueue = (queueData as any).data?.tickets || (queueData as any).tickets || (queueData as any).data || [];
+      const fetchedAdmissions = (admData as any).data?.admissions || (admData as any).admissions || (Array.isArray((admData as any).data) ? (admData as any).data : []) || [];
+      const fetchedReferrals = (refData as any).data?.referrals || (refData as any).referrals || (refData as any).data || [];
+      const fetchedVisitors = (visData as any).data?.passes || (visData as any).passes || (visData as any).data || [];
 
       setPatients(fetchedPatients);
       setQueueTickets(fetchedQueue);
