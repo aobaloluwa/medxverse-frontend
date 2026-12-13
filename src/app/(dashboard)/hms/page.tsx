@@ -188,9 +188,9 @@ export default function HospitalOverviewPage() {
   const filteredTableRows = useMemo(() => {
     if (appointments.length > 0) {
       return appointments.filter((item: any) => {
-        const pName = item.patientName || item.patient?.firstName || 'Sun Patient';
-        const docName = item.doctorName || item.provider?.firstName || 'Felix Harries';
-        const serviceName = item.service || item.type || 'Pediatric Primary';
+        const pName = item.patientName || `${item.patient?.firstName || ''} ${item.patient?.lastName || ''}`.trim() || 'Patient';
+        const docName = item.doctorName || `${item.provider?.firstName || ''} ${item.provider?.lastName || ''}`.trim() || 'Physician';
+        const serviceName = item.service || item.type || item.department || 'Consultation';
         const query = searchTerm.toLowerCase();
         return (
           pName.toLowerCase().includes(query) ||
@@ -199,11 +199,22 @@ export default function HospitalOverviewPage() {
         );
       });
     }
-    return [
-      { id: '1', patientName: 'Sun Patient', date: '08-11-24 At 09:15', service: 'Pediatric Primary', price: '$150.00', doctor: 'Felix Harries', status: 'Check In' },
-      { id: '2', patientName: 'Sun Patient', date: '08-11-24 At 09:15', service: 'Pediatric Primary', price: '$150.00', doctor: 'Felix Harries', status: 'Pending' },
-    ];
-  }, [appointments, searchTerm]);
+    if (patients.length > 0) {
+      return patients.map((pat: any, idx: number) => ({
+        id: pat._id || idx,
+        patientName: `${pat.firstName || ''} ${pat.lastName || ''}`.trim() || 'Patient',
+        date: pat.createdAt ? new Date(pat.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + new Date(pat.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+        service: pat.acuityLevel || 'General Care',
+        price: '₦25,000',
+        doctor: 'Assigned Specialist',
+        status: idx % 2 === 0 ? 'Check In' : 'Pending',
+      })).filter((row: any) => {
+        const query = searchTerm.toLowerCase();
+        return row.patientName.toLowerCase().includes(query) || row.service.toLowerCase().includes(query);
+      });
+    }
+    return [];
+  }, [appointments, patients, searchTerm]);
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
@@ -508,72 +519,80 @@ export default function HospitalOverviewPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {filteredTableRows.map((row: any, idx: number) => {
-                const pName = row.patientName || row.patient?.firstName || 'Sun Patient';
-                const pDate = row.date || row.appointmentDate || '08-11-24 At 09:15';
-                const pService = row.service || row.type || 'Pediatric Primary';
-                const pPrice = row.price || '$150.00';
-                const pDoctor = row.doctor || row.provider?.firstName || 'Felix Harries';
-                const pStatus = row.status || (idx % 2 === 0 ? 'Check In' : 'Pending');
-                const isCheckIn = pStatus === 'Check In' || pStatus === 'CHECKED_IN';
+              {filteredTableRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-slate-400 font-medium">
+                    {loading ? 'Loading real patient records...' : 'No patient records found in database.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredTableRows.map((row: any, idx: number) => {
+                  const pName = row.patientName || 'Patient';
+                  const pDate = row.date || 'Recent';
+                  const pService = row.service || 'Consultation';
+                  const pPrice = row.price || '₦25,000';
+                  const pDoctor = row.doctor || 'Physician';
+                  const pStatus = row.status || 'Check In';
+                  const isCheckIn = pStatus === 'Check In' || pStatus === 'CHECKED_IN';
 
-                return (
-                  <tr key={row.id || idx} className="hover:bg-slate-50/80 transition">
-                    <td className="py-4 pl-3">
-                      <input type="checkbox" className="rounded border-slate-300 text-[#7fc453] focus:ring-[#7fc453]" />
-                    </td>
-                    <td className="py-4 flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#7fc453] font-black flex items-center justify-center text-xs overflow-hidden shadow-sm">
-                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=faces" alt="Patient" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="font-extrabold text-[#0a1a30]">{pName}</span>
-                    </td>
-                    <td className="py-4 text-slate-500 font-medium">{pDate}</td>
-                    <td className="py-4 text-slate-700 font-bold">{pService}</td>
-                    <td className="py-4 text-slate-900 font-black">{pPrice}</td>
-                    <td className="py-4 text-slate-600 font-medium">{pDoctor}</td>
-                    <td className="py-4">
-                      <span
-                        className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${
-                          isCheckIn
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${isCheckIn ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                        {isCheckIn ? 'Check In' : 'Pending'}
-                      </span>
-                    </td>
-                    <td className="py-4 pr-3 text-right">
-                      <div className="flex items-center justify-end gap-2 text-slate-400">
-                        <button
-                          onClick={() => setSelectedPatient(row)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
-                          title="View"
+                  return (
+                    <tr key={row.id || idx} className="hover:bg-slate-50/80 transition">
+                      <td className="py-4 pl-3">
+                        <input type="checkbox" className="rounded border-slate-300 text-[#7fc453] focus:ring-[#7fc453]" />
+                      </td>
+                      <td className="py-4 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#7fc453] font-black flex items-center justify-center text-xs overflow-hidden shadow-sm">
+                          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=faces" alt="Patient" className="w-full h-full object-cover" />
+                        </div>
+                        <span className="font-extrabold text-[#0a1a30]">{pName}</span>
+                      </td>
+                      <td className="py-4 text-slate-500 font-medium">{pDate}</td>
+                      <td className="py-4 text-slate-700 font-bold">{pService}</td>
+                      <td className="py-4 text-slate-900 font-black">{pPrice}</td>
+                      <td className="py-4 text-slate-600 font-medium">{pDoctor}</td>
+                      <td className="py-4">
+                        <span
+                          className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${
+                            isCheckIn
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
                         >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => alert(`Editing appointment for ${pName}`)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
-                          title="Edit"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setAppointments(appointments.filter((_, i) => i !== idx));
-                          }}
-                          className="p-1.5 rounded-lg hover:bg-rose-50 hover:text-rose-600 transition"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                          <span className={`w-1.5 h-1.5 rounded-full ${isCheckIn ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                          {isCheckIn ? 'Check In' : 'Pending'}
+                        </span>
+                      </td>
+                      <td className="py-4 pr-3 text-right">
+                        <div className="flex items-center justify-end gap-2 text-slate-400">
+                          <button
+                            onClick={() => setSelectedPatient(row)}
+                            className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
+                            title="View"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => alert(`Editing appointment for ${pName}`)}
+                            className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
+                            title="Edit"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setAppointments(appointments.filter((_, i) => i !== idx));
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-rose-50 hover:text-rose-600 transition"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
