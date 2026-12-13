@@ -418,10 +418,18 @@ export default function HospitalOverviewPage() {
 
           <div className="h-72 w-full relative">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={revenueChartData} margin={{ top: 20, right: 10, left: -10, bottom: 0 }}>
+              <BarChart data={revenueChartData} margin={{ top: 20, right: 10, left: 10, bottom: 0 }}>
                 <XAxis dataKey="name" stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis
+                  stroke="#cbd5e1"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  width={55}
+                  tickFormatter={(val) => val >= 1000 ? `₦${(val / 1000).toFixed(0)}k` : `₦${val}`}
+                />
                 <Tooltip
+                  formatter={(val: any) => [`₦${Number(val).toLocaleString()}`, 'Revenue']}
                   contentStyle={{ backgroundColor: SECONDARY_COLOR, borderRadius: '20px', color: '#fff', border: 'none' }}
                 />
                 <Bar dataKey="value" fill={MAIN_COLOR} radius={[16, 16, 16, 16]} />
