@@ -702,6 +702,77 @@ export default function ReportsSystemPage() {
         </div>
       )}
 
+      {/* MODAL: RBAC ROLE */}
+      {showRoleModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-purple-600" /> Create Custom RBAC Role
+              </h3>
+              <button onClick={() => setShowRoleModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateRbacRole} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Role Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Billing Supervisor"
+                  value={roleForm.roleName}
+                  onChange={(e) => setRoleForm({ ...roleForm, roleName: e.target.value })}
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Role Key (Uppercase ID)</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. BILLING_SUPERVISOR"
+                  value={roleForm.roleKey}
+                  onChange={(e) => setRoleForm({ ...roleForm, roleKey: e.target.value.toUpperCase() })}
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-purple-700"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1.5">Allowed Modules (Comma separated)</label>
+                <input
+                  type="text"
+                  value={roleForm.allowedModules.join(', ')}
+                  onChange={(e) => setRoleForm({ ...roleForm, allowedModules: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                  placeholder="patients, billing, pharmacy, lab"
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">Available modules: patients, emr, pharmacy, lab, radiology, billing, surgery, nursing, icu, emergency</p>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowRoleModal(false)}
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
+                >
+                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Role'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* MODAL: SUPPORT TICKET */}
       {showTicketModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
