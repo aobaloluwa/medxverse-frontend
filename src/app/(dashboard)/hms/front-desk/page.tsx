@@ -289,7 +289,7 @@ export default function FrontDeskPage() {
     try {
       const payload = {
         ...admissionForm,
-        patientId: admissionForm.patientId || (patients[0]?._id || patients[0]?.id || '650000000000000000000002'),
+        patientId: admissionForm.patientId || ((patients[0] as any)?._id || '650000000000000000000002'),
       };
       await FrontDeskService.admitPatient(payload);
       setSuccessMsg('Patient admitted to IPD ward successfully!');
