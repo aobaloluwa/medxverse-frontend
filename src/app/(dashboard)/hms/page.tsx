@@ -59,6 +59,13 @@ const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api/v1')
 const MAIN_COLOR = '#7fc453';
 const SECONDARY_COLOR = '#0a1a30';
 
+const getLocalDateString = (date = new Date()): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function HospitalOverviewPage() {
   const [telemetry, setTelemetry] = useState<any>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
@@ -75,7 +82,17 @@ export default function HospitalOverviewPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [viewModalRow, setViewModalRow] = useState<any>(null);
   const [editModalRow, setEditModalRow] = useState<any>(null);
-  const [newStatus, setNewStatus] = useState('Check In');
+
+  // Full edit options form state
+  const [editForm, setEditForm] = useState({
+    patientName: '',
+    date: getLocalDateString(),
+    startTime: '09:15',
+    type: 'CONSULTATION',
+    priority: 'ROUTINE',
+    status: 'Check In',
+    reason: '',
+  });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -128,7 +145,7 @@ export default function HospitalOverviewPage() {
     fetchData();
   }, [fetchData]);
 
-  // Handlers for 3 action buttons
+  // Handlers for action buttons
   const handleDeleteAppointment = async (id: string) => {
     if (!confirm('Are you sure you want to cancel/delete this appointment?')) return;
     try {
@@ -144,19 +161,50 @@ export default function HospitalOverviewPage() {
     }
   };
 
-  const handleUpdateStatus = async (id: string, status: string) => {
+  const handleOpenEdit = (row: any) => {
+    setEditModalRow(row);
+    setEditForm({
+      patientName: row.patientName || '',
+      date: row.rawDate ? row.rawDate.split('T')[0] : getLocalDateString(),
+      startTime: row.startTime || '09:15',
+      type: row.rawType || 'CONSULTATION',
+      priority: row.rawPriority || 'ROUTINE',
+      status: row.status || 'Check In',
+      reason: row.reason || '',
+    });
+  };
+
+  const handleSaveEditAppointment = async () => {
+    if (!editModalRow) return;
     try {
       const token = localStorage.getItem('token') || '';
-      const apiStatus = status === 'Check In' ? 'CHECKED_IN' : 'SCHEDULED';
-      await fetch(`${API_BASE_URL}/appointments/${id}/status`, {
+      const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+      // 1. Update status
+      const apiStatus = editForm.status === 'Check In' ? 'CHECKED_IN' : (editForm.status === 'Completed' ? 'COMPLETED' : 'SCHEDULED');
+      await fetch(`${API_BASE_URL}/appointments/${editModalRow.id}/status`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ status: apiStatus }),
       }).catch(() => {});
+
+      // 2. Reschedule with full options
+      if (editForm.date && editForm.startTime) {
+        await fetch(`${API_BASE_URL}/appointments/${editModalRow.id}/reschedule`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({
+            appointmentDate: editForm.date,
+            startTime: editForm.startTime,
+            notes: editForm.reason,
+          }),
+        }).catch(() => {});
+      }
+
       setEditModalRow(null);
       fetchData();
     } catch (e) {
-      alert('Failed to update status');
+      alert('Failed to update appointment options');
     }
   };
 
@@ -225,7 +273,7 @@ export default function HospitalOverviewPage() {
           const pName = item.patientName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Patient #${idx + 1}`;
           const docName = item.doctorName || `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() !== 'Dr.' ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : 'Attending Physician';
           const dateStr = item.appointmentDate ? new Date(item.appointmentDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + (item.startTime || '09:15') : '08-11-24 At 09:15';
-          const service = item.type || item.department || 'Pediatric Primary';
+          const service = item.type || item.department || 'CONSULTATION';
           const price = item.price || item.fee || '-';
           const status = item.status === 'CHECKED_IN' || item.status === 'COMPLETED' ? 'Check In' : 'Pending';
 
@@ -233,6 +281,11 @@ export default function HospitalOverviewPage() {
             id: item._id || idx,
             patientName: pName,
             date: dateStr,
+            startTime: item.startTime || '09:15',
+            rawDate: item.appointmentDate,
+            rawType: item.type,
+            rawPriority: item.priority,
+            reason: item.reason || item.notes,
             service,
             price,
             doctor: docName,
@@ -569,7 +622,7 @@ export default function HospitalOverviewPage() {
                   const pName = row.patientName || 'Patient';
                   const pDate = row.date || 'Recent';
                   const pService = row.service || 'Consultation';
-                  const pPrice = row.price || '₦25,000';
+                  const pPrice = row.price || '-';
                   const pDoctor = row.doctor || 'Physician';
                   const pStatus = row.status || 'Check In';
                   const isCheckIn = pStatus === 'Check In' || pStatus === 'CHECKED_IN';
@@ -599,7 +652,7 @@ export default function HospitalOverviewPage() {
                           {isCheckIn ? 'Check In' : 'Pending'}
                         </span>
                       </td>
-                      <td className="py-4 pr-3 text-right">
+                      <td className="py-4 pr-4 text-right">
                         <div className="flex items-center justify-end gap-2 text-slate-400">
                           {/* 3 Action Buttons working */}
                           <button
@@ -610,10 +663,7 @@ export default function HospitalOverviewPage() {
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => {
-                              setEditModalRow(row);
-                              setNewStatus(row.status || 'Check In');
-                            }}
+                            onClick={() => handleOpenEdit(row)}
                             className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition"
                             title="Edit"
                           >
@@ -682,39 +732,113 @@ export default function HospitalOverviewPage() {
         </div>
       )}
 
-      {/* Edit Status Modal */}
+      {/* Edit Appointment Modal with Full Options */}
       {editModalRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-[32px] max-w-md w-full p-7 shadow-2xl border border-slate-100">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="text-lg font-black text-[#0a1a30]">Update Appointment Status</h3>
+              <div>
+                <h3 className="text-lg font-black text-[#0a1a30]">Edit Appointment</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">Update appointment schedule, type, priority, and status</p>
+              </div>
               <button onClick={() => setEditModalRow(null)} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="mt-4 space-y-4 text-xs">
+
+            <div className="mt-5 space-y-4 text-xs">
               <div>
-                <label className="font-bold text-slate-600">Patient: {editModalRow.patientName}</label>
+                <label className="font-bold text-slate-600">Patient Name</label>
+                <input
+                  type="text"
+                  disabled
+                  value={editForm.patientName}
+                  className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-100 text-slate-600 font-bold cursor-not-allowed"
+                />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="font-bold text-slate-600">Appointment Date</label>
+                  <input
+                    type="date"
+                    value={editForm.date}
+                    onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+                    className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-600">Start Time (HH:mm)</label>
+                  <input
+                    type="time"
+                    value={editForm.startTime}
+                    onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
+                    className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="font-bold text-slate-600">Appointment Type</label>
+                  <select
+                    value={editForm.type}
+                    onChange={(e) => setEditForm({ ...editForm, type: e.target.value })}
+                    className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-bold text-slate-700"
+                  >
+                    <option value="CONSULTATION">Consultation</option>
+                    <option value="FOLLOW_UP">Follow Up</option>
+                    <option value="EMERGENCY">Emergency</option>
+                    <option value="PROCEDURE">Procedure</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-600">Priority</label>
+                  <select
+                    value={editForm.priority}
+                    onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
+                    className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-bold text-slate-700"
+                  >
+                    <option value="ROUTINE">Routine</option>
+                    <option value="PRIORITY">Priority</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label className="font-bold text-slate-600">Payment / Appointment Status</label>
+                <label className="font-bold text-slate-600">Status</label>
                 <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                  className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 text-xs font-bold text-slate-800"
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-bold text-slate-700"
                 >
                   <option value="Check In">Check In</option>
                   <option value="Pending">Pending</option>
+                  <option value="Completed">Completed</option>
                 </select>
               </div>
+
+              <div>
+                <label className="font-bold text-slate-600">Reason / Notes</label>
+                <textarea
+                  rows={3}
+                  value={editForm.reason}
+                  onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })}
+                  placeholder="Enter clinical notes or appointment reason..."
+                  className="w-full mt-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/50 font-medium"
+                />
+              </div>
             </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setEditModalRow(null)} className="px-5 py-2.5 rounded-full border border-slate-200 text-slate-600 font-bold">
+
+            <div className="mt-7 flex justify-end gap-3">
+              <button onClick={() => setEditModalRow(null)} className="px-5 py-3 rounded-full border border-slate-200 text-slate-600 font-bold">
                 Cancel
               </button>
               <button
-                onClick={() => handleUpdateStatus(editModalRow.id, newStatus)}
-                className="px-6 py-2.5 rounded-full text-white font-bold shadow-md"
+                onClick={handleSaveEditAppointment}
+                className="px-7 py-3 rounded-full text-white font-black shadow-md transition active:scale-95"
                 style={{ backgroundColor: MAIN_COLOR }}
               >
                 Save Changes
