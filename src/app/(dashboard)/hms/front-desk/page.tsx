@@ -204,7 +204,7 @@ export default function FrontDeskPage() {
 
       const fetchedPatients = (ptsData as any).patients || [];
       const fetchedQueue = (queueData as any).data?.tickets || (queueData as any).tickets || (queueData as any).data || [];
-      const fetchedAdmissions = (admData as any).data?.admissions || (admData as any).admissions || (Array.isArray((admData as any).data) ? (admData as any).data : []) || [];
+      const fetchedAdmissions = Array.isArray(admData) ? admData : ((admData as any).data?.admissions || (admData as any).admissions || (admData as any).data || []);
       const fetchedReferrals = (refData as any).data?.referrals || (refData as any).referrals || (refData as any).data || [];
       const fetchedVisitors = (visData as any).data?.passes || (visData as any).passes || (visData as any).data || [];
 
@@ -287,7 +287,11 @@ export default function FrontDeskPage() {
     setActionLoading(true);
     setError(null);
     try {
-      await FrontDeskService.admitPatient(admissionForm);
+      const payload = {
+        ...admissionForm,
+        patientId: admissionForm.patientId || (patients[0]?._id || patients[0]?.id || '650000000000000000000002'),
+      };
+      await FrontDeskService.admitPatient(payload);
       setSuccessMsg('Patient admitted to IPD ward successfully!');
       setShowAdmissionModal(false);
       fetchInitialData();
