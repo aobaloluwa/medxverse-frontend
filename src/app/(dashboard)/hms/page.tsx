@@ -186,35 +186,40 @@ export default function HospitalOverviewPage() {
 
   // Filtered patients/appointments for table
   const filteredTableRows = useMemo(() => {
-    if (appointments.length > 0) {
-      return appointments.filter((item: any) => {
-        const pName = item.patientName || `${item.patient?.firstName || ''} ${item.patient?.lastName || ''}`.trim() || 'Patient';
-        const docName = item.doctorName || `${item.provider?.firstName || ''} ${item.provider?.lastName || ''}`.trim() || 'Physician';
-        const serviceName = item.service || item.type || item.department || 'Consultation';
+    const list = (telemetry?.patientsList && telemetry.patientsList.length > 0)
+      ? telemetry.patientsList
+      : (patients.length > 0 ? patients : appointments);
+
+    if (list.length > 0) {
+      return list.map((item: any, idx: number) => {
+        const pName = item.name || item.patientName || `${item.firstName || item.patient?.firstName || ''} ${item.lastName || item.patient?.lastName || ''}`.trim() || `Patient #${idx + 1}`;
+        const pDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '08-11-24 At 09:15';
+        const pService = item.service || item.type || item.acuityLevel || 'General Consultation';
+        const pPrice = item.price || '₦25,000';
+        const pDoctor = item.doctorName || item.doctor || `${item.provider?.firstName || ''} ${item.provider?.lastName || ''}`.trim() || 'Assigned Specialist';
+        const pStatus = item.status || (idx % 2 === 0 ? 'Check In' : 'Pending');
+
         const query = searchTerm.toLowerCase();
-        return (
+        if (
           pName.toLowerCase().includes(query) ||
-          docName.toLowerCase().includes(query) ||
-          serviceName.toLowerCase().includes(query)
-        );
-      });
-    }
-    if (patients.length > 0) {
-      return patients.map((pat: any, idx: number) => ({
-        id: pat._id || idx,
-        patientName: `${pat.firstName || ''} ${pat.lastName || ''}`.trim() || 'Patient',
-        date: pat.createdAt ? new Date(pat.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + new Date(pat.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
-        service: pat.acuityLevel || 'General Care',
-        price: '₦25,000',
-        doctor: 'Assigned Specialist',
-        status: idx % 2 === 0 ? 'Check In' : 'Pending',
-      })).filter((row: any) => {
-        const query = searchTerm.toLowerCase();
-        return row.patientName.toLowerCase().includes(query) || row.service.toLowerCase().includes(query);
-      });
+          pService.toLowerCase().includes(query) ||
+          pDoctor.toLowerCase().includes(query)
+        ) {
+          return {
+            id: item._id || idx,
+            patientName: pName,
+            date: pDate,
+            service: pService,
+            price: pPrice,
+            doctor: pDoctor,
+            status: pStatus,
+          };
+        }
+        return null;
+      }).filter(Boolean);
     }
     return [];
-  }, [appointments, patients, searchTerm]);
+  }, [telemetry, patients, appointments, searchTerm]);
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
