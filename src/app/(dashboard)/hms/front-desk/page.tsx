@@ -256,6 +256,18 @@ export default function FrontDeskPage() {
     }
   };
 
+  const renderPatientName = (record: any) => {
+    const pat = record.patient || record.patientId;
+    if (typeof pat === 'object' && pat) {
+      return `${pat.firstName || ''} ${pat.lastName || ''}`.trim() || 'Patient';
+    }
+    const found = patients.find((p: any) => (p._id || p.id) === pat);
+    if (found) {
+      return `${found.firstName} ${found.lastName}`;
+    }
+    return record.patientName || 'Patient';
+  };
+
   const handleIssueQueueToken = async (e: React.FormEvent) => {
     e.preventDefault();
     setActionLoading(true);
@@ -723,7 +735,7 @@ export default function FrontDeskPage() {
                     queueTickets.map((q: any) => (
                       <tr key={q._id || q.id} className="hover:bg-slate-50/80 transition">
                         <td className="py-4 pl-4 font-mono font-black text-[#7fc453]">{q.tokenNumber || 'TK-101'}</td>
-                        <td className="py-4 font-bold text-[#0a1a30]">{q.patient?.firstName} {q.patient?.lastName || 'Walk-in Patient'}</td>
+                        <td className="py-4 font-bold text-[#0a1a30]">{renderPatientName(q)}</td>
                         <td className="py-4 text-slate-600">{q.department || 'Outpatient'}</td>
                         <td className="py-4 font-bold text-amber-600">{q.priority || 'ROUTINE'}</td>
                         <td className="py-4 font-black text-blue-600">{q.status || 'WAITING'}</td>
@@ -795,7 +807,7 @@ export default function FrontDeskPage() {
                   ) : (
                     admissions.map((a: any) => (
                       <tr key={a._id || a.id} className="hover:bg-slate-50/80 transition">
-                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{a.patient?.firstName} {a.patient?.lastName || 'Patient'}</td>
+                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{renderPatientName(a)}</td>
                         <td className="py-4 text-slate-600 font-semibold">{a.wardId} ({a.bedNumber})</td>
                         <td className="py-4 text-slate-600">{a.admissionReason || 'General Admission'}</td>
                         <td className="py-4 text-slate-500">{new Date(a.createdAt || Date.now()).toLocaleDateString()}</td>
@@ -854,7 +866,7 @@ export default function FrontDeskPage() {
                   ) : (
                     referrals.map((r: any) => (
                       <tr key={r._id || r.id} className="hover:bg-slate-50/80 transition">
-                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{r.patient?.firstName} {r.patient?.lastName || 'Patient'}</td>
+                        <td className="py-4 pl-4 font-bold text-[#0a1a30]">{renderPatientName(r)}</td>
                         <td className="py-4 font-bold text-purple-600">{r.type}</td>
                         <td className="py-4 text-slate-600">{r.receivingFacility || r.referringFacility}</td>
                         <td className="py-4 text-slate-600">{r.specialtyRequired}</td>
