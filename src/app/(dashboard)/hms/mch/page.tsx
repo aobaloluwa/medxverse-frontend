@@ -291,31 +291,32 @@ export default function MaternalChildHealthPage() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Banner */}
-      <div className="bg-white rounded-[24px] border border-slate-100 p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header Banner matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 p-8 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#7fc453] text-xs font-semibold uppercase tracking-wider mb-1">
-              <Baby className="w-4 h-4" /> Maternal & Child Health Suite
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: MAIN_COLOR }}>
+              <Building className="w-4 h-4" /> Maternal & Child Health Suite
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Maternal, Newborn & Child Health Hub</h1>
-            <p className="text-slate-500 text-xs mt-1 max-w-2xl">
+            <h1 className="text-3xl font-black text-[#0a1a30] tracking-tight">Maternal, Newborn & Child Health Hub</h1>
+            <p className="text-slate-400 text-xs mt-1.5 max-w-2xl font-medium leading-relaxed">
               Antenatal care clinic, labor ward partograph monitoring, delivery records, family planning consultations, and pediatric immunizations.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setShowRegisterMchModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#7fc453] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
-            >
-              <Plus className="w-4 h-4" /> Register MCH Client
-            </button>
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={fetchData}
-              className="p-2.5 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+              className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm"
               title="Refresh"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              onClick={() => setShowRegisterMchModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
+            >
+              <Plus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Register MCH Client
             </button>
           </div>
         </div>
