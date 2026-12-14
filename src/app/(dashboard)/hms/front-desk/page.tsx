@@ -495,7 +495,7 @@ export default function FrontDeskPage() {
       )}
 
       {/* Metrics Cards matching overview template */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
         <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-[20px] bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm">
             <Users className="w-6 h-6" />
