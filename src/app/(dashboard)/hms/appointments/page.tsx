@@ -129,7 +129,7 @@ export default function AppointmentsPage() {
   const [queueLoading, setQueueLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<'calendar' | 'queue'>('calendar');
+  const [activeView, setActiveView] = useState<'calendar' | 'queue'>('queue');
 
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
@@ -646,11 +646,11 @@ export default function AppointmentsPage() {
       {/* View Switcher & Filters */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex gap-1.5 bg-slate-50 p-1.5 rounded-full">
-          <button onClick={() => setActiveView('calendar')} className={`px-6 py-2.5 rounded-full text-xs font-bold transition ${activeView === 'calendar' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`} style={{ backgroundColor: activeView === 'calendar' ? SECONDARY_COLOR : 'transparent' }}>
-            <CalendarIcon className="inline w-4 h-4 mr-2" style={{ color: activeView === 'calendar' ? MAIN_COLOR : 'inherit' }} /> Calendar View
-          </button>
           <button onClick={() => setActiveView('queue')} className={`px-6 py-2.5 rounded-full text-xs font-bold transition ${activeView === 'queue' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`} style={{ backgroundColor: activeView === 'queue' ? SECONDARY_COLOR : 'transparent' }}>
             <ListOrdered className="inline w-4 h-4 mr-2" style={{ color: activeView === 'queue' ? MAIN_COLOR : 'inherit' }} /> Live Queue View
+          </button>
+          <button onClick={() => setActiveView('calendar')} className={`px-6 py-2.5 rounded-full text-xs font-bold transition ${activeView === 'calendar' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`} style={{ backgroundColor: activeView === 'calendar' ? SECONDARY_COLOR : 'transparent' }}>
+            <CalendarIcon className="inline w-4 h-4 mr-2" style={{ color: activeView === 'calendar' ? MAIN_COLOR : 'inherit' }} /> Calendar View
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
