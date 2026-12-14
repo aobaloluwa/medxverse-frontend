@@ -27,6 +27,9 @@ import {
 import { MchService } from '@/services/mch.service';
 import { PatientApiService } from '@/services/patient.service';
 
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
+
 export default function MaternalChildHealthPage() {
   const [activeTab, setActiveTab] = useState<'anc' | 'labour' | 'family-planning' | 'immunization'>('anc');
   const [loading, setLoading] = useState(false);
@@ -387,7 +390,7 @@ export default function MaternalChildHealthPage() {
       </div>
 
       {/* Main Tab Navigation */}
-      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1">
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1.5">
         {[
           { id: 'anc', label: 'Antenatal Clinic (ANC)', icon: Heart },
           { id: 'labour', label: 'Labour Ward & Delivery Suite', icon: Activity },
@@ -400,13 +403,14 @@ export default function MaternalChildHealthPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
+              className={`flex items-center gap-2 px-6 py-3 rounded-full font-black text-xs transition ${
                 isActive
-                  ? 'bg-[#7fc453] text-white shadow-sm'
+                  ? 'text-white shadow-md'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
+              style={{ backgroundColor: isActive ? SECONDARY_COLOR : 'transparent' }}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" style={{ color: isActive ? MAIN_COLOR : 'inherit' }} />
               <span>{tab.label}</span>
             </button>
           );
