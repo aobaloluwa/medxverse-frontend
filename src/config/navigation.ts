@@ -85,7 +85,6 @@ export const HOSPITAL_NAV_GROUPS: NavGroup[] = [
     title: 'Emergency & Critical Care',
     items: [
       { label: 'Emergency Department', href: '/hms/emergency', icon: Siren, moduleKey: 'emergency' },
-      { label: 'MedXRescue Nexus', href: '/hms/medxrescue', icon: Ambulance },
       { label: 'Intensive Care Unit', href: '/hms/icu', icon: HeartPulse, moduleKey: 'icu' },
     ],
   },
