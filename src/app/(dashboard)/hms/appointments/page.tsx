@@ -949,6 +949,80 @@ export default function AppointmentsPage() {
           </div>
         </div>
       )}
+
+      {/* MODAL: TICKET DETAILS */}
+      {selectedTicket && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-5 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <ListOrdered className="w-4 h-4 text-[#7fc453]" /> Queue Ticket Details
+              </h3>
+              <button onClick={() => setSelectedTicket(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {(() => {
+              const patient = typeof selectedTicket.patientId === 'object' ? (selectedTicket.patientId as any) : null;
+              return (
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">Token Number</span>
+                      <p className="text-xl font-black text-[#0a1a30] font-mono mt-0.5">{selectedTicket.ticketNumber}</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">Queue Position</span>
+                      <p className="text-xl font-black text-[#7fc453] mt-0.5">#{selectedTicket.position || '1'}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 font-medium">
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">Patient Name:</span>
+                      <span className="font-bold text-[#0a1a30]">{patient ? `${patient.firstName} ${patient.lastName}` : 'Walk-in Patient'}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">MRN:</span>
+                      <span className="font-mono font-bold text-slate-700">{patient?.mrn || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">Department:</span>
+                      <span className="font-bold text-blue-600">{selectedTicket.department || 'Outpatient'}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">Priority:</span>
+                      <span className="font-bold text-amber-600">{selectedTicket.priority}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">Status:</span>
+                      <span className="font-black text-emerald-600">{selectedTicket.status.replace(/_/g, ' ')}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-50">
+                      <span className="text-slate-400 font-bold">Delay Time:</span>
+                      <span className="font-bold text-slate-700">{selectedTicket.delayMinutes || 0} mins</span>
+                    </div>
+                    <div className="flex justify-between py-2">
+                      <span className="text-slate-400 font-bold">Sequence Score:</span>
+                      <span className="font-bold text-purple-600">{Number(selectedTicket.sequenceScore || 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      onClick={() => setSelectedTicket(null)}
+                      className="px-6 py-2.5 text-white rounded-full font-black shadow-md text-xs"
+                      style={{ backgroundColor: SECONDARY_COLOR }}
+                    >
+                      Close Details
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
