@@ -314,9 +314,9 @@ export default function MaternalChildHealthPage() {
             <button
               onClick={() => setShowRegisterMchModal(true)}
               className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
-              style={{ backgroundColor: SECONDARY_COLOR }}
+              style={{ backgroundColor: MAIN_COLOR }}
             >
-              <Plus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> Register MCH Client
+              <Plus className="w-4 h-4 text-white" /> Register MCH Client
             </button>
           </div>
         </div>
@@ -409,9 +409,9 @@ export default function MaternalChildHealthPage() {
                   ? 'text-white shadow-md'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
-              style={{ backgroundColor: isActive ? SECONDARY_COLOR : 'transparent' }}
+              style={{ backgroundColor: isActive ? MAIN_COLOR : 'transparent' }}
             >
-              <Icon className="w-4 h-4" style={{ color: isActive ? MAIN_COLOR : 'inherit' }} />
+              <Icon className="w-4 h-4 text-white" style={{ color: isActive ? '#fff' : 'inherit' }} />
               <span>{tab.label}</span>
             </button>
           );
