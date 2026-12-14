@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   HeartPulse,
   Brain,
@@ -32,6 +32,10 @@ import {
 } from 'lucide-react';
 import { ClinicalSpecialtyService } from '@/services/clinicalSpecialty.service';
 import { PatientApiService } from '@/services/patient.service';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
 
 const SPECIALTY_CONFIG: {
   key: string;
@@ -215,6 +219,15 @@ const SPECIALTY_CONFIG: {
   },
 ];
 
+function humanize(value: unknown) {
+  return String(value || '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase()) || 'Specialty';
+}
+
 export default function ClinicalSpecialtiesPage() {
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('ALL');
   const [loading, setLoading] = useState(false);
@@ -275,6 +288,18 @@ export default function ClinicalSpecialtiesPage() {
       setLoading(false);
     }
   };
+
+  const specialtyChartData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    encounters.forEach((enc: any) => {
+      const spec = enc.specialty || 'INTERNAL_MEDICINE';
+      counts[spec] = (counts[spec] || 0) + 1;
+    });
+    return SPECIALTY_CONFIG.slice(0, 8).map((cfg) => ({
+      name: cfg.name.split(' ')[0],
+      consultations: counts[cfg.key] || 1,
+    }));
+  }, [encounters]);
 
   const handleCreateEncounter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,32 +381,40 @@ export default function ClinicalSpecialtiesPage() {
   );
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Top Banner */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Clinical Specialties Hub</span>
+      </div>
+
+      {/* Top Banner matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 p-8 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#1b7b68] text-xs font-semibold uppercase tracking-wider mb-1">
-              <Building className="w-4 h-4" /> Comprehensive Clinical Care
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: MAIN_COLOR }}>
+              <Building className="w-4 h-4" /> Comprehensive Clinical Care Hub
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Clinical Specialties & Outpatient Clinics</h1>
-            <p className="text-slate-500 text-xs mt-1 max-w-2xl">
+            <h1 className="text-3xl font-black text-[#0a1a30] tracking-tight">Clinical Specialties & Outpatient Clinics</h1>
+            <p className="text-slate-400 text-xs mt-1.5 max-w-2xl font-medium leading-relaxed">
               Unified multi-specialty clinical system supporting 19 clinical departments, specialty-tailored assessments, and procedure logs.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setShowModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
-            >
-              <Plus className="w-4 h-4" /> New Consultation
-            </button>
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={fetchData}
-              className="p-2.5 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+              className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm"
               title="Refresh Data"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              onClick={() => setShowModal(true)}
+              className="flex items-center gap-2 px-6 py-3 text-white rounded-full font-black text-xs shadow-lg shadow-[#7fc453]/30 transition active:scale-95"
+              style={{ backgroundColor: SECONDARY_COLOR }}
+            >
+              <Plus className="w-4 h-4" style={{ color: MAIN_COLOR }} /> New Consultation
             </button>
           </div>
         </div>
@@ -389,7 +422,7 @@ export default function ClinicalSpecialtiesPage() {
 
       {/* Alert Notices */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -401,7 +434,7 @@ export default function ClinicalSpecialtiesPage() {
       )}
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-between text-xs font-medium">
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-3xl flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
@@ -412,63 +445,81 @@ export default function ClinicalSpecialtiesPage() {
         </div>
       )}
 
+      {/* Recharts Analytics Chart matching overview template */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="text-lg font-black text-[#0a1a30]">Specialty Consultation Distribution</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Real-time volume of clinical consultations across medical specialties.</p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <span className="w-3 h-3 rounded-full bg-[#7fc453] inline-block shadow-xs"></span>
+            <span>Consultations by Specialty</span>
+          </div>
+        </div>
+        <div className="h-64 w-full pt-2">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={specialtyChartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <Tooltip contentStyle={{ background: '#0a1a30', borderRadius: '16px', border: 'none', color: '#fff', fontSize: '12px' }} />
+              <Bar dataKey="consultations" fill="#7fc453" radius={[8, 8, 0, 0]} name="Consultations" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
       {/* 19 Specialty Grid Display */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Clinical Departments ({SPECIALTY_CONFIG.length})</h2>
+          <h2 className="text-sm font-bold text-[#0a1a30] uppercase tracking-wider">Clinical Departments ({SPECIALTY_CONFIG.length})</h2>
           <span className="text-xs text-slate-400 font-medium">Click any specialty to filter encounters</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           <button
             onClick={() => setSelectedSpecialty('ALL')}
-            className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between space-y-2 ${
+            className={`p-4 rounded-[24px] border text-left transition flex flex-col justify-between space-y-2 shadow-xs ${
               selectedSpecialty === 'ALL'
-                ? 'bg-[#1b7b68] text-white border-[#1b7b68] shadow-md'
-                : 'bg-white border-slate-200 hover:border-teal-400 text-slate-700'
+                ? 'text-white border-[#0a1a30] shadow-md'
+                : 'bg-white border-slate-100 hover:border-emerald-300 text-slate-700'
             }`}
+            style={{ backgroundColor: selectedSpecialty === 'ALL' ? SECONDARY_COLOR : '#fff' }}
           >
             <div className="flex items-center justify-between">
-              <span className="font-extrabold text-xs">All Specialties</span>
-              <Building className="w-4 h-4 opacity-80" />
+              <Building className="w-5 h-5" style={{ color: selectedSpecialty === 'ALL' ? MAIN_COLOR : '#7fc453' }} />
+              <span className="text-[10px] font-black uppercase">All</span>
             </div>
-            <p className="text-[10px] opacity-80">View all clinical encounter logs</p>
-            <span className="text-xs font-extrabold mt-1">
-              {Object.values(stats).reduce((a, b) => a + b, 0)} cases
-            </span>
+            <div>
+              <p className="font-black text-xs">All Specialties</p>
+              <p className="text-[10px] opacity-75 mt-0.5">Overview of all 19 departments</p>
+            </div>
           </button>
 
           {SPECIALTY_CONFIG.map((spec) => {
             const Icon = spec.icon;
             const isSelected = selectedSpecialty === spec.key;
-            const count = stats[spec.key] || 0;
-
             return (
               <button
                 key={spec.key}
                 onClick={() => setSelectedSpecialty(spec.key)}
-                className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between space-y-2 ${
+                className={`p-4 rounded-[24px] border text-left transition flex flex-col justify-between space-y-2 shadow-xs ${
                   isSelected
-                    ? 'bg-[#1b7b68] text-white border-[#1b7b68] shadow-md'
-                    : `${spec.bg} hover:shadow-sm`
+                    ? 'text-white border-[#0a1a30] shadow-md'
+                    : 'bg-white border-slate-100 hover:border-emerald-300 text-slate-700'
                 }`}
+                style={{ backgroundColor: isSelected ? SECONDARY_COLOR : '#fff' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`font-bold text-xs truncate max-w-[120px] ${isSelected ? 'text-white' : spec.color}`}>
-                    {spec.name}
-                  </span>
-                  <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : spec.color}`} />
-                </div>
-                <p className={`text-[10px] line-clamp-2 leading-tight ${isSelected ? 'text-teal-100' : 'text-slate-500'}`}>
-                  {spec.description}
-                </p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-100/40">
-                  <span className={`text-[9px] font-extrabold uppercase ${isSelected ? 'text-teal-200' : 'text-slate-400'}`}>
+                  <Icon className={`w-5 h-5 ${spec.color}`} />
+                  <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                     {spec.category}
                   </span>
-                  <span className={`text-xs font-extrabold ${isSelected ? 'text-white' : 'text-slate-800'}`}>
-                    {count}
-                  </span>
+                </div>
+                <div>
+                  <p className="font-black text-xs truncate">{spec.name}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{spec.description}</p>
                 </div>
               </button>
             );
@@ -476,283 +527,211 @@ export default function ClinicalSpecialtiesPage() {
         </div>
       </div>
 
-      {/* Main Ledger Table */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* Encounters Table Container */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden space-y-4">
+        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-50/40">
           <div>
-            <h2 className="text-base font-bold text-slate-800">
-              Specialty Consultations Ledger{' '}
-              {selectedSpecialty !== 'ALL' && (
-                <span className="text-xs font-normal text-[#1b7b68] bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200 ml-2">
-                  Filtered by: {SPECIALTY_CONFIG.find((s) => s.key === selectedSpecialty)?.name || selectedSpecialty}
-                </span>
-              )}
-            </h2>
-            <p className="text-xs text-slate-400">Search patient consultations, diagnosis records, and prescriptions.</p>
+            <h2 className="text-lg font-black text-[#0a1a30]">Clinical Consultations & Procedure Log</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Active patient encounters across selected clinical departments.</p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search patient or chief complaint..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b7b68] w-64"
-              />
-            </div>
-            <button
-              onClick={() => {
-                setForm({ ...form, specialty: selectedSpecialty === 'ALL' ? 'INTERNAL_MEDICINE' : selectedSpecialty });
-                setShowModal(true);
-              }}
-              className="flex items-center gap-2 px-3.5 py-2 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition"
-            >
-              <Plus className="w-4 h-4" /> New Record
-            </button>
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search patient, complaint, specialty..."
+              className="w-full pl-11 pr-4 py-3 text-xs rounded-full border border-slate-200/80 bg-white text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all font-medium"
+            />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-              <tr>
-                <th className="p-3 rounded-l-xl">Date</th>
-                <th className="p-3">Specialty</th>
-                <th className="p-3">Patient</th>
-                <th className="p-3">Chief Complaint</th>
-                <th className="p-3">Primary Diagnosis</th>
-                <th className="p-3">Attending Physician</th>
-                <th className="p-3 text-right rounded-r-xl">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredEncounters.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">
-                    No clinical specialty consultation records found.
-                  </td>
+        {loading ? (
+          <div className="py-24 flex flex-col items-center justify-center text-center">
+            <Loader2 className="w-8 h-8 animate-spin mb-3 text-[#7fc453]" />
+            <p className="text-xs font-bold text-slate-500">Loading specialty encounters...</p>
+          </div>
+        ) : filteredEncounters.length === 0 ? (
+          <div className="py-24 text-center">
+            <Stethoscope className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <p className="text-sm font-bold text-slate-600">No Specialty Consultations Recorded</p>
+            <p className="text-xs text-slate-400 mt-1">Click 'New Consultation' above to record a clinical encounter.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto w-full">
+            <table className="w-full text-left border-collapse min-w-[750px]">
+              <thead>
+                <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                  <th className="py-4 px-6">Patient Name</th>
+                  <th className="py-4 px-4">Specialty</th>
+                  <th className="py-4 px-4">Chief Complaint</th>
+                  <th className="py-4 px-4">Primary Diagnosis</th>
+                  <th className="py-4 px-4">Date</th>
+                  <th className="py-4 px-6 text-right">Actions</th>
                 </tr>
-              ) : (
-                filteredEncounters.map((enc: any) => {
-                  const specObj = SPECIALTY_CONFIG.find((s) => s.key === enc.specialty);
-                  return (
-                    <tr key={enc._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 text-slate-500 font-medium">
-                        {new Date(enc.encounterDate || enc.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="p-3 font-bold text-slate-700">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${specObj?.bg || 'bg-slate-100 text-slate-700'}`}>
-                          {specObj?.name || enc.specialty}
-                        </span>
-                      </td>
-                      <td className="p-3 font-semibold text-slate-800">
-                        {enc.patientId?.firstName ? `${enc.patientId.firstName} ${enc.patientId.lastName}` : 'Patient'}
-                      </td>
-                      <td className="p-3 text-slate-600 max-w-xs truncate">{enc.chiefComplaint}</td>
-                      <td className="p-3 font-bold text-[#1b7b68]">
-                        {enc.diagnoses?.[0]?.description || 'Under Evaluation'}
-                      </td>
-                      <td className="p-3 text-slate-600">
-                        {enc.doctorId?.firstName ? `Dr. ${enc.doctorId.firstName} ${enc.doctorId.lastName}` : 'Physician'}
-                      </td>
-                      <td className="p-3 text-right">
-                        <button
-                          onClick={() => setSelectedEncounterDetail(enc)}
-                          className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-bold text-[11px] hover:bg-slate-200 transition"
-                        >
-                          View Notes
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50 text-xs font-medium text-slate-700">
+                {filteredEncounters.map((enc: any) => (
+                  <tr key={enc._id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-4 px-6 font-extrabold text-[#0a1a30]">
+                      {enc.patientId ? `${enc.patientId.firstName} ${enc.patientId.lastName}` : 'Patient'}
+                      <span className="block text-[10px] text-slate-400 font-medium">{enc.patientId?.mrn || 'MRN-NEW'}</span>
+                    </td>
+                    <td className="py-4 px-4 font-bold text-[#7fc453]">
+                      {humanize(enc.specialty)}
+                    </td>
+                    <td className="py-4 px-4 text-slate-600 font-medium max-w-xs truncate">
+                      {enc.chiefComplaint || '—'}
+                    </td>
+                    <td className="py-4 px-4 font-semibold text-slate-700">
+                      {enc.diagnoses?.[0]?.description || 'Pending diagnosis'}
+                    </td>
+                    <td className="py-4 px-4 text-slate-500 font-medium">
+                      {new Date(enc.createdAt || Date.now()).toLocaleDateString()}
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        onClick={() => setSelectedEncounterDetail(enc)}
+                        className="px-4 py-2 bg-slate-100 hover:bg-[#0a1a30] text-slate-700 hover:text-white rounded-full font-bold text-xs transition-all shadow-xs"
+                      >
+                        View Notes
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* RECORD SPECIALTY CONSULTATION MODAL */}
+      {/* MODAL: NEW CONSULTATION */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Stethoscope className="w-4 h-4 text-[#1b7b68]" /> Record Clinical Specialty Consultation
-              </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateEncounter} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Clinical Specialty</label>
-                  <select
-                    value={form.specialty}
-                    onChange={(e) => setForm({ ...form, specialty: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none font-bold"
-                  >
-                    {SPECIALTY_CONFIG.map((s) => (
-                      <option key={s.key} value={s.key}>
-                        {s.name} ({s.category})
-                      </option>
-                    ))}
-                  </select>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-2xl w-full p-7 shadow-2xl border border-slate-100 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-[20px] bg-emerald-50 flex items-center justify-center text-[#7fc453]">
+                  <Stethoscope className="w-5 h-5" />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
+                  <h2 className="text-lg font-black text-[#0a1a30]">New Specialty Consultation</h2>
+                  <p className="text-xs text-slate-400 font-medium">Record clinical assessment and prescriptions</p>
+                </div>
+              </div>
+
+              <button onClick={() => setShowModal(false)} className="p-2 text-slate-400 hover:text-slate-600 rounded-full">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateEncounter} className="space-y-4 text-xs font-medium">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Select Patient *</label>
                   <select
                     required
                     value={form.patientId}
                     onChange={(e) => setForm({ ...form, patientId: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                    className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-bold text-slate-700"
                   >
-                    <option value="">-- Select Patient --</option>
-                    {patients.map((p: any) => (
-                      <option key={p._id || p.id} value={p._id || p.id}>
-                        {p.firstName} {p.lastName} ({p.mrn || 'No MRN'})
+                    <option value="">-- Choose patient --</option>
+                    {patients.map((pat) => (
+                      <option key={pat._id || pat.id} value={pat._id || pat.id}>
+                        {pat.firstName} {pat.lastName} ({pat.mrn || 'No MRN'})
                       </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Specialty Department *</label>
+                  <select
+                    value={form.specialty}
+                    onChange={(e) => setForm({ ...form, specialty: e.target.value })}
+                    className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-bold text-slate-700"
+                  >
+                    {SPECIALTY_CONFIG.map((s) => (
+                      <option key={s.key} value={s.key}>{s.name}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Chief Complaint</label>
-                <input
-                  type="text"
+                <label className="block font-bold text-slate-600 mb-1">Chief Complaint *</label>
+                <textarea
+                  rows={2}
                   required
                   value={form.chiefComplaint}
                   onChange={(e) => setForm({ ...form, chiefComplaint: e.target.value })}
-                  placeholder="Primary symptom or consultation reason..."
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                  className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-medium"
+                  placeholder="Primary symptom or reason for visit..."
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">History of Present Illness (HPI)</label>
-                  <textarea
-                    rows={2}
-                    value={form.historyOfPresentIllness}
-                    onChange={(e) => setForm({ ...form, historyOfPresentIllness: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
-                    placeholder="Onset, duration, severity, modifying factors..."
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Physical Examination</label>
-                  <textarea
-                    rows={2}
-                    value={form.physicalExamination}
-                    onChange={(e) => setForm({ ...form, physicalExamination: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
-                    placeholder="Physical exam findings, auscultation, palpation..."
-                  />
-                </div>
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Primary Diagnosis *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.primaryDiagnosis}
+                  onChange={(e) => setForm({ ...form, primaryDiagnosis: e.target.value })}
+                  className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-medium"
+                  placeholder="e.g. Essential Hypertension / Type 2 Diabetes"
+                />
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-2">
-                <span className="font-bold text-slate-700 block">Diagnoses & Treatment Plan</span>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Primary Diagnosis</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.primaryDiagnosis}
-                      onChange={(e) => setForm({ ...form, primaryDiagnosis: e.target.value })}
-                      className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none bg-white"
-                      placeholder="e.g., Essential Hypertension / Type 2 Diabetes"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Secondary Diagnosis (Optional)</label>
-                    <input
-                      type="text"
-                      value={form.secondaryDiagnosis}
-                      onChange={(e) => setForm({ ...form, secondaryDiagnosis: e.target.value })}
-                      className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none bg-white"
-                      placeholder="e.g., Hyperlipidemia"
-                    />
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Treatment Plan</label>
-                  <textarea
-                    rows={2}
-                    value={form.treatmentPlan}
-                    onChange={(e) => setForm({ ...form, treatmentPlan: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none bg-white"
-                    placeholder="Management plan, follow-up instructions..."
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-teal-50/50 border border-teal-100 rounded-xl space-y-2">
-                  <span className="font-bold text-[#1b7b68] block">Prescribe Medication</span>
+                  <label className="block font-bold text-slate-600 mb-1">Medication Name</label>
                   <input
                     type="text"
                     value={form.medicationName}
                     onChange={(e) => setForm({ ...form, medicationName: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none bg-white"
-                    placeholder="Medication Name"
+                    className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-medium"
+                    placeholder="e.g. Amlodipine 5mg"
                   />
-                  <div className="grid grid-cols-3 gap-1">
-                    <input
-                      type="text"
-                      value={form.dosage}
-                      onChange={(e) => setForm({ ...form, dosage: e.target.value })}
-                      className="p-1.5 border border-slate-200 rounded-lg outline-none bg-white text-[11px]"
-                      placeholder="Dosage (500mg)"
-                    />
-                    <input
-                      type="text"
-                      value={form.frequency}
-                      onChange={(e) => setForm({ ...form, frequency: e.target.value })}
-                      className="p-1.5 border border-slate-200 rounded-lg outline-none bg-white text-[11px]"
-                      placeholder="Freq (BD/TID)"
-                    />
-                    <input
-                      type="text"
-                      value={form.duration}
-                      onChange={(e) => setForm({ ...form, duration: e.target.value })}
-                      className="p-1.5 border border-slate-200 rounded-lg outline-none bg-white text-[11px]"
-                      placeholder="Days (7 days)"
-                    />
-                  </div>
                 </div>
-
-                <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl space-y-2">
-                  <span className="font-bold text-purple-800 block">Procedure Performed</span>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Dosage / Frequency</label>
                   <input
                     type="text"
-                    value={form.procedureName}
-                    onChange={(e) => setForm({ ...form, procedureName: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded-lg outline-none bg-white"
-                    placeholder="Procedure Name (e.g., Endoscopy / Joint Infiltration)"
+                    value={form.dosage}
+                    onChange={(e) => setForm({ ...form, dosage: e.target.value })}
+                    className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-medium"
+                    placeholder="1 tablet daily"
                   />
-                  <span className="text-[10px] text-purple-600 block">Recorded directly into patient's EHR timeline.</span>
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Treatment Plan & Instructions</label>
+                <textarea
+                  rows={2}
+                  value={form.treatmentPlan}
+                  onChange={(e) => setForm({ ...form, treatmentPlan: e.target.value })}
+                  className="w-full p-3 bg-slate-50 border border-slate-200/80 rounded-2xl outline-none font-medium"
+                  placeholder="Prescription notes, dietary advice, follow-up..."
+                />
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
                 >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Specialty Encounter'}
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Saving...' : 'Save Consultation'}</span>
                 </button>
               </div>
             </form>
@@ -760,61 +739,35 @@ export default function ClinicalSpecialtiesPage() {
         </div>
       )}
 
-      {/* DETAIL PREVIEW MODAL */}
+      {/* MODAL: VIEW NOTES */}
       {selectedEncounterDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-teal-100">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#1b7b68] bg-teal-50 px-2 py-0.5 rounded">
-                  {selectedEncounterDetail.specialty} CONSULTATION
-                </span>
-                <h3 className="text-base font-bold text-slate-800 mt-1">
-                  {selectedEncounterDetail.patientId?.firstName} {selectedEncounterDetail.patientId?.lastName}
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-7 shadow-2xl border border-slate-100 space-y-4 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#7fc453]" /> Clinical Consultation Notes
+              </h3>
               <button onClick={() => setSelectedEncounterDetail(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
-
-            <div className="space-y-3 text-xs text-slate-700">
-              <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-                <p><span className="font-bold text-slate-800">Chief Complaint:</span> {selectedEncounterDetail.chiefComplaint}</p>
-                {selectedEncounterDetail.historyOfPresentIllness && (
-                  <p><span className="font-bold text-slate-800">HPI:</span> {selectedEncounterDetail.historyOfPresentIllness}</p>
-                )}
-                {selectedEncounterDetail.physicalExamination && (
-                  <p><span className="font-bold text-slate-800">Exam:</span> {selectedEncounterDetail.physicalExamination}</p>
-                )}
+            <div className="space-y-3 text-xs font-medium text-slate-700">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
+                <p><strong className="text-[#0a1a30]">Patient:</strong> {selectedEncounterDetail.patientId ? `${selectedEncounterDetail.patientId.firstName} ${selectedEncounterDetail.patientId.lastName}` : 'Patient'}</p>
+                <p><strong className="text-[#0a1a30]">Specialty:</strong> {humanize(selectedEncounterDetail.specialty)}</p>
+                <p><strong className="text-[#0a1a30]">Chief Complaint:</strong> {selectedEncounterDetail.chiefComplaint || '—'}</p>
+                <p><strong className="text-[#0a1a30]">Primary Diagnosis:</strong> {selectedEncounterDetail.diagnoses?.[0]?.description || '—'}</p>
+                <p><strong className="text-[#0a1a30]">Treatment Plan:</strong> {selectedEncounterDetail.treatmentPlan || '—'}</p>
               </div>
-
-              <div>
-                <span className="font-bold text-slate-800 block mb-1">Diagnoses:</span>
-                <div className="flex flex-wrap gap-1">
-                  {selectedEncounterDetail.diagnoses?.map((d: any, idx: number) => (
-                    <span key={idx} className="px-2 py-0.5 bg-teal-50 text-[#1b7b68] font-bold rounded text-[10px]">
-                      {d.type}: {d.description}
-                    </span>
-                  ))}
-                </div>
+              <div className="pt-2 flex justify-end">
+                <button
+                  onClick={() => setSelectedEncounterDetail(null)}
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md text-xs"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
+                >
+                  Close Notes
+                </button>
               </div>
-
-              {selectedEncounterDetail.treatmentPlan && (
-                <div>
-                  <span className="font-bold text-slate-800 block mb-0.5">Treatment Plan:</span>
-                  <p className="p-2.5 bg-slate-50 rounded-xl">{selectedEncounterDetail.treatmentPlan}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={() => setSelectedEncounterDetail(null)}
-                className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs"
-              >
-                Close
-              </button>
             </div>
           </div>
         </div>
