@@ -476,10 +476,10 @@ function ObjectTree({ value, level = 0, fieldKey = '', patient }: { value: any; 
         const primitive = item === null || item === undefined || typeof item !== 'object';
 
         return (
-          <div key={key} className={level === 0 ? 'px-3 py-3' : `rounded-xl border p-3 ${isReference ? 'border-[#1b7b68]/10 bg-[#f7fbfa]' : 'border-slate-100 bg-white'}`}>
+          <div key={key} className={level === 0 ? 'px-3 py-3' : `rounded-xl border p-3 ${isReference ? 'border-[#7fc453]/10 bg-[#f7fbfa]' : 'border-slate-100 bg-white'}`}>
             <div className="mb-1 flex items-center justify-between gap-2">
               <div className="text-[9px] font-black uppercase tracking-wide text-slate-400">{humanize(key)}</div>
-              {isReference && readable && <span className="rounded-md bg-[#e8f5f3] px-1.5 py-0.5 text-[8px] font-black text-[#1b7b68]">Resolved</span>}
+              {isReference && readable && <span className="rounded-md bg-[#ecfdf5] px-1.5 py-0.5 text-[8px] font-black text-[#7fc453]">Resolved</span>}
             </div>
             {primitive ? (
               <div className="text-xs font-semibold text-slate-700">
@@ -507,7 +507,7 @@ function StatusBadge({ value }: { value?: unknown }) {
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 py-12 text-center">
+    <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 py-12 text-center">
       <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
       <p className="text-xs font-semibold text-slate-400">{text}</p>
     </div>
@@ -557,13 +557,13 @@ function DetailModal({
       aria-label={`${title} details`}
     >
       <div
-        className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-[#f6f9f8] shadow-[0_28px_90px_rgba(15,23,42,0.34)]"
+        className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-[#f6f9f8] shadow-[0_28px_90px_rgba(15,23,42,0.34)]"
         onMouseDown={(event) => event.stopPropagation()}
       >
         {/* Modal header */}
         <header className="shrink-0 border-b border-slate-200 bg-white px-5 py-5 sm:px-8 sm:py-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[24px] bg-slate-100 text-slate-600">
               {surgeryLike ? <Stethoscope className="h-6 w-6" /> : financialLike ? <CreditCard className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
             </div>
             <div className="min-w-0 flex-1">
@@ -598,7 +598,7 @@ function DetailModal({
 
             <main className="min-w-0 space-y-5">
               {summary && (
-                <section className="overflow-hidden rounded-2xl border border-[#b7ded5] bg-white shadow-sm">
+                <section className="overflow-hidden rounded-[24px] border border-[#b7ded5] bg-white shadow-sm">
                   <div className="flex items-center gap-3 border-b border-[#dceeea] bg-[#edf8f5] px-5 py-4">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><ClipboardList className="h-4 w-4" /></div>
                     <div><p className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">Clinical summary</p><h3 className="text-sm font-black text-slate-800">What happened</h3></div>
@@ -609,9 +609,9 @@ function DetailModal({
 
               {/* Highlighted fields */}
               {importantFields.length > 0 && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="mb-4 flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#1b7b68]" />
+                    <Activity className="h-4 w-4 text-[#7fc453]" />
                     <div><h3 className="text-sm font-black text-slate-800">Key information</h3><p className="text-[10px] font-semibold text-slate-400">Important values surfaced for quick review.</p></div>
                   </div>
                   <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
@@ -626,7 +626,7 @@ function DetailModal({
               )}
 
               {/* Full source */}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
                 <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div><h3 className="text-sm font-black text-slate-800">Complete source record</h3><p className="mt-0.5 text-[10px] font-semibold text-slate-400">The original module fields retained for audit and review.</p></div>
                   <span className="w-fit rounded-lg bg-white px-2.5 py-1.5 text-[9px] font-black text-slate-500 ring-1 ring-slate-200">{Object.keys(details).filter((key) => !key.startsWith('_registry')).length} fields</span>
@@ -639,10 +639,10 @@ function DetailModal({
 
             <aside className="min-w-0 space-y-5">
               {patient && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <section className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8f5f3] text-[#1b7b68]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ecfdf5] text-[#7fc453]">
                       <UserRound className="h-5 w-5" />
                     </div>
                     <div>
@@ -660,10 +660,10 @@ function DetailModal({
               )}
 
               {staff.length > 0 && (
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
                   <div className="border-b border-slate-100 bg-[#edf8f5] px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-[#1b7b68]" />
+                    <Users className="h-4 w-4 text-[#7fc453]" />
                     <div><h3 className="text-xs font-black text-slate-800">Care team</h3><p className="text-[9px] font-semibold text-slate-400">People linked to this record.</p></div>
                   </div>
                 </div>
@@ -693,7 +693,7 @@ function DetailModal({
 
 function InfoTile({ label, value, compact = false }: { label: string; value: unknown; compact?: boolean }) {
   return (
-    <div className={compact ? 'rounded-xl border border-slate-200 bg-white px-3 py-2.5' : 'rounded-2xl border border-slate-100 bg-slate-50 p-3'}>
+    <div className={compact ? 'rounded-xl border border-slate-200 bg-white px-3 py-2.5' : 'rounded-[24px] border border-slate-100 bg-slate-50 p-3'}>
       <p className="text-[9px] font-black uppercase tracking-wide text-slate-400">{label}</p>
       <p className="mt-1 truncate text-xs font-extrabold text-slate-700">{safeString(value)}</p>
     </div>
@@ -707,7 +707,7 @@ function RegistryCard({ item, sectionLabel, onOpen }: { item: RegistryItem; sect
 
   return (
     <button type="button" onClick={onOpen} className="group flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-[#f4fbf9] sm:items-center sm:gap-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e8f5f3] text-[#1b7b68]">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ecfdf5] text-[#7fc453]">
         <FileText className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -718,7 +718,7 @@ function RegistryCard({ item, sectionLabel, onOpen }: { item: RegistryItem; sect
         {summary && <p className="mt-1 line-clamp-1 text-[11px] leading-5 text-slate-500">{summary}</p>}
         {staff.length > 0 && (
           <p className="mt-1 flex items-center gap-1.5 truncate text-[10px] font-semibold text-slate-400">
-            <Users className="h-3 w-3 shrink-0 text-[#1b7b68]" />
+            <Users className="h-3 w-3 shrink-0 text-[#7fc453]" />
             {staff.slice(0, 2).map((person) => `${person.label}: ${person.name}`).join(' • ')}
             {staff.length > 2 ? ` +${staff.length - 2}` : ''}
           </p>
@@ -729,16 +729,16 @@ function RegistryCard({ item, sectionLabel, onOpen }: { item: RegistryItem; sect
         <p className="mt-1 text-xs font-bold text-slate-600">{formatDate(item.date || dateValue(details))}</p>
         <p className="mt-1 max-w-32 truncate text-[9px] font-semibold text-slate-400">{humanize(item.sourceModel || item.resourceType || sectionLabel)}</p>
       </div>
-      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#1b7b68]" />
+      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#7fc453]" />
     </button>
   );
 }
 
 function TimelineRow({ item, onOpen }: { item: RegistryItem; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-slate-50">
+    <button type="button" onClick={onOpen} className="flex w-full gap-3 rounded-[24px] p-3 text-left transition-colors hover:bg-slate-50">
       <div className="flex flex-col items-center">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e8f5f3] text-[#1b7b68]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ecfdf5] text-[#7fc453]">
           <Activity className="h-4 w-4" />
         </div>
         <div className="mt-1 h-full w-px bg-slate-100" />
@@ -748,7 +748,7 @@ function TimelineRow({ item, onOpen }: { item: RegistryItem; onOpen: () => void 
           <p className="text-xs font-black text-slate-800">{getRecordTitle(item)}</p>
           <span className="text-[9px] font-semibold text-slate-400">{formatDateTime(item.date)}</span>
         </div>
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[#1b7b68]">{humanize(item.moduleKey || item.resourceType)}</p>
+        <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[#7fc453]">{humanize(item.moduleKey || item.resourceType)}</p>
         {item.summary && <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-slate-500">{item.summary}</p>}
       </div>
     </button>
@@ -858,12 +858,12 @@ function generatePatientReportHtml({
       text-decoration: none;
     }
     .btn-primary {
-      background: #1b7b68;
+      background: #7fc453;
       color: #ffffff;
       box-shadow: 0 2px 8px rgba(27, 123, 104, 0.4);
     }
     .btn-primary:hover {
-      background: #146253;
+      background: #65ab3b;
     }
     .btn-secondary {
       background: #334155;
@@ -916,14 +916,14 @@ function generatePatientReportHtml({
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      border-bottom: 2.5px solid #1b7b68;
+      border-bottom: 2.5px solid #7fc453;
       padding-bottom: 18px;
       margin-bottom: 24px;
     }
     .hospital-title {
       font-size: 24px;
       font-weight: 900;
-      color: #1b7b68;
+      color: #7fc453;
       letter-spacing: -0.5px;
       margin: 0;
     }
@@ -940,8 +940,8 @@ function generatePatientReportHtml({
       margin-top: 6px;
       padding: 3px 9px;
       border-radius: 6px;
-      background: #e8f5f3;
-      color: #1b7b68;
+      background: #ecfdf5;
+      color: #7fc453;
       font-size: 9px;
       font-weight: 800;
       text-transform: uppercase;
@@ -973,8 +973,8 @@ function generatePatientReportHtml({
     .section-count {
       font-size: 9px;
       font-weight: 800;
-      color: #1b7b68;
-      background: #e8f5f3;
+      color: #7fc453;
+      background: #ecfdf5;
       padding: 2px 7px;
       border-radius: 5px;
     }
@@ -1163,7 +1163,7 @@ function generatePatientReportHtml({
 
     <div class="card">
       <div class="card-label">MRN / Record Number</div>
-      <div class="card-val" style="color:#1b7b68;">
+      <div class="card-val" style="color:#7fc453;">
         ${escapeHtml(mrn)}
       </div>
     </div>
@@ -1494,7 +1494,7 @@ function generatePatientReportHtml({
               style="
                 font-size:11px;
                 text-transform:uppercase;
-                color:#1b7b68;
+                color:#7fc453;
               "
             >
               Active Medications
@@ -1564,7 +1564,7 @@ function generatePatientReportHtml({
               style="
                 font-size:11px;
                 text-transform:uppercase;
-                color:#1b7b68;
+                color:#7fc453;
               "
             >
               Diagnoses & Clinical Notes
@@ -1640,7 +1640,7 @@ function generatePatientReportHtml({
       style="
         font-size:15px;
         font-weight:900;
-        color:#1b7b68;
+        color:#7fc453;
         text-transform:uppercase;
         letter-spacing:.5px;
         margin-bottom:2px;
@@ -2020,7 +2020,7 @@ export default function PatientDetailPage() {
     return (
       <div className="flex min-h-[70vh] items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-9 w-9 animate-spin text-[#1b7b68]" />
+          <Loader2 className="h-9 w-9 animate-spin text-[#7fc453]" />
           <p className="text-sm font-bold text-slate-500">Loading complete patient registry…</p>
           <p className="text-[10px] text-slate-400">Collecting records across HMS modules.</p>
         </div>
@@ -2031,14 +2031,14 @@ export default function PatientDetailPage() {
   if (error || !registry?.patient) {
     return (
       <div className="space-y-5 font-sans text-slate-800">
-        <button type="button" onClick={() => router.push('/hms/patients')} className="flex items-center gap-2 text-xs font-black text-[#1b7b68]">
+        <button type="button" onClick={() => router.push('/hms/patients')} className="flex items-center gap-2 text-xs font-black text-[#7fc453]">
           <ArrowLeft className="h-4 w-4" /> Back to Patients
         </button>
-        <div className="rounded-3xl border border-rose-100 bg-white p-12 text-center shadow-sm">
+        <div className="rounded-[32px] border border-rose-100 bg-white p-12 text-center shadow-sm">
           <XCircle className="mx-auto mb-3 h-12 w-12 text-rose-300" />
           <h2 className="text-lg font-black text-slate-800">Unable to load patient registry</h2>
           <p className="mt-1 text-sm text-slate-400">{error || 'The patient record was not found.'}</p>
-          <button type="button" onClick={() => void loadRegistry()} className="mt-5 rounded-xl bg-[#1b7b68] px-4 py-2.5 text-xs font-black text-white">
+          <button type="button" onClick={() => void loadRegistry()} className="mt-5 rounded-xl bg-[#7fc453] px-4 py-2.5 text-xs font-black text-white">
             Try Again
           </button>
         </div>
@@ -2050,13 +2050,13 @@ export default function PatientDetailPage() {
     <div className="space-y-5 pb-10 font-sans text-slate-800">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => router.push('/hms/patients')} className="rounded-2xl border border-slate-100 bg-white p-2.5 text-slate-500 shadow-sm hover:text-[#1b7b68]">
+          <button type="button" onClick={() => router.push('/hms/patients')} className="rounded-[24px] border border-slate-100 bg-white p-2.5 text-slate-500 shadow-sm hover:text-[#7fc453]">
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black tracking-tight text-slate-800">Patient Registry</h1>
-              <span className="rounded-lg bg-[#e8f5f3] px-2 py-1 text-[9px] font-black uppercase tracking-wide text-[#1b7b68]">Complete HMS record</span>
+              <span className="rounded-lg bg-[#ecfdf5] px-2 py-1 text-[9px] font-black uppercase tracking-wide text-[#7fc453]">Complete HMS record</span>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">One longitudinal record across clinical, operational and financial modules.</p>
           </div>
@@ -2064,15 +2064,15 @@ export default function PatientDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-300" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search this patient registry…" className="h-10 w-64 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#1b7b68]/40" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search this patient registry…" className="h-10 w-64 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#7fc453]/40" />
           </div>
-          <button type="button" onClick={() => void loadRegistry(true)} disabled={refreshing} className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-600 hover:border-[#1b7b68]/30 hover:text-[#1b7b68]">
+          <button type="button" onClick={() => void loadRegistry(true)} disabled={refreshing} className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-600 hover:border-[#7fc453]/30 hover:text-[#7fc453]">
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
           </button>
           <button
             type="button"
             onClick={downloadFullDocument}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#1b7b68] px-4 text-xs font-black text-white shadow-md shadow-[#1b7b68]/20 transition-all hover:bg-[#146253] active:scale-95"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7fc453] px-4 text-xs font-black text-white shadow-md shadow-[#7fc453]/20 transition-all hover:bg-[#65ab3b] active:scale-95"
             title="Download full document containing all patient details"
           >
             <Download className="h-4 w-4" />
@@ -2081,16 +2081,16 @@ export default function PatientDetailPage() {
         </div>
       </div>
 
-      <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-[#e8f5f3] text-[#1b7b68]">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[32px] bg-[#ecfdf5] text-[#7fc453]">
             {patient.photoUrl ? <img src={patient.photoUrl} alt="Patient" className="h-full w-full object-cover" /> : <UserRound className="h-8 w-8" />}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-black text-slate-800">{[patient.firstName, patient.otherNames, patient.lastName].filter(Boolean).join(' ') || 'Unnamed Patient'}</h2>
               {patient.mrn && <span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">MRN {patient.mrn}</span>}
-              {patient.universalPatientId && <span className="rounded-lg bg-[#e8f5f3] px-2 py-1 text-[10px] font-black text-[#1b7b68]">MPI {patient.universalPatientId}</span>}
+              {patient.universalPatientId && <span className="rounded-lg bg-[#ecfdf5] px-2 py-1 text-[10px] font-black text-[#7fc453]">MPI {patient.universalPatientId}</span>}
               {patient.isFlagged && <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[10px] font-black text-rose-600"><AlertTriangle className="h-3 w-3" /> Flagged</span>}
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-slate-500">
@@ -2122,7 +2122,7 @@ export default function PatientDetailPage() {
         <QuickFact label="Registered" value={formatDate(patient.createdAt)} />
       </div>
 
-      <div className="registry-tabs-scrollbar overflow-x-auto rounded-3xl border border-slate-100 bg-white p-2 shadow-sm">
+      <div className="registry-tabs-scrollbar overflow-x-auto rounded-[32px] border border-slate-100 bg-white p-2 shadow-sm">
         <div className="flex min-w-max gap-1">
           <NavButton active={activeSection === 'overview'} onClick={() => setActiveSection('overview')} icon={Activity} label="Overview" count={totalRecords} />
           <NavButton active={activeSection === 'timeline'} onClick={() => setActiveSection('timeline')} icon={History} label="Timeline" count={timeline.length} />
@@ -2151,7 +2151,7 @@ export default function PatientDetailPage() {
       )}
 
       {activeSection === 'timeline' && (
-        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+        <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
           <SectionHeader title="Complete longitudinal timeline" subtitle="Every registry record ordered from newest to oldest." count={filteredTimeline.length} />
           {filteredTimeline.length ? (
             <div className="mt-4 divide-y divide-slate-100">
@@ -2164,7 +2164,7 @@ export default function PatientDetailPage() {
       )}
 
       {activeSection !== 'overview' && activeSection !== 'timeline' && (
-        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+        <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
           {(() => {
             const section = visibleSections.find((item) => item.key === activeSection) || sectionMap.get(activeSection);
             if (!section) return <EmptyState text="This module has no registry data." />;
@@ -2173,7 +2173,7 @@ export default function PatientDetailPage() {
               <>
                 <SectionHeader title={section.label} subtitle={`Complete ${section.label.toLowerCase()} records linked to this patient.`} count={items.length} />
                 {items.length ? (
-                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+                  <div className="mt-5 overflow-hidden rounded-[24px] border border-slate-200 bg-white divide-y divide-slate-100">
                     {items.map((item, index) => (
                       <RegistryCard key={`${item.id || item.sourceModel}-${index}`} item={item} sectionLabel={section.label} onOpen={() => setSelectedItem({ item, label: section.label })} />
                     ))}
@@ -2196,8 +2196,8 @@ function PhoneIcon() {
 
 function Metric({ label, value, icon: Icon }: { label: string; value: unknown; icon: React.ElementType }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
-      <Icon className="h-4 w-4 text-[#1b7b68]" />
+    <div className="rounded-[24px] border border-slate-100 bg-slate-50 p-3">
+      <Icon className="h-4 w-4 text-[#7fc453]" />
       <p className="mt-2 text-[9px] font-black uppercase tracking-wide text-slate-400">{label}</p>
       <p className="text-lg font-black text-slate-800">{safeString(value, '0')}</p>
     </div>
@@ -2206,7 +2206,7 @@ function Metric({ label, value, icon: Icon }: { label: string; value: unknown; i
 
 function QuickFact({ label, value }: { label: string; value: unknown }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+    <div className="rounded-[24px] border border-slate-100 bg-white p-3 shadow-sm">
       <p className="text-[8px] font-black uppercase tracking-wide text-slate-400">{label}</p>
       <p className="mt-1 truncate text-[11px] font-extrabold text-slate-700">{safeString(value)}</p>
     </div>
@@ -2215,7 +2215,7 @@ function QuickFact({ label, value }: { label: string; value: unknown }) {
 
 function NavButton({ active, onClick, icon: Icon, label, count }: { active: boolean; onClick: () => void; icon: React.ElementType; label: string; count: number }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-black transition-all ${active ? 'bg-[#1b7b68] text-white shadow-md shadow-[#1b7b68]/20' : 'text-slate-500 hover:bg-slate-50'}`}>
+    <button type="button" onClick={onClick} className={`inline-flex items-center gap-2 rounded-[24px] px-3 py-2.5 text-xs font-black transition-all ${active ? 'bg-[#7fc453] text-white shadow-md shadow-[#7fc453]/20' : 'text-slate-500 hover:bg-slate-50'}`}>
       <Icon className="h-3.5 w-3.5" />
       <span>{label}</span>
       <span className={`rounded-md px-1.5 py-0.5 text-[9px] ${active ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}`}>{count}</span>
@@ -2281,7 +2281,7 @@ function Overview({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <section className="xl:col-span-2 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+        <section className="xl:col-span-2 rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
           <SectionHeader title="Latest activity" subtitle="The newest records from every HMS module." count={timeline.length} />
           <div className="mt-4 space-y-1">
             {timeline.slice(0, 12).map((item, index) => (
@@ -2292,9 +2292,9 @@ function Overview({
         </section>
 
         <div className="space-y-5">
-          <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+          <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
-              <HeartPulse className="h-4 w-4 text-[#1b7b68]" />
+              <HeartPulse className="h-4 w-4 text-[#7fc453]" />
               <div><h3 className="text-sm font-black">Latest vitals</h3><p className="text-[9px] text-slate-400">Most recent patient observations.</p></div>
             </div>
             {latestVitals ? (
@@ -2309,7 +2309,7 @@ function Overview({
             ) : <EmptyState text="No vitals recorded." />}
           </section>
 
-          <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+          <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-500" /><div><h3 className="text-sm font-black">Allergies</h3><p className="text-[9px] text-slate-400">Important safety information.</p></div></div>
             {asArray(registry.patient?.allergies).length ? (
               <div className="flex flex-wrap gap-2">{asArray(registry.patient?.allergies).map((allergy: any, index) => <span key={index} className="rounded-xl border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-600">{safeString(allergy.allergen || allergy.name || allergy)}{allergy.severity ? ` • ${allergy.severity}` : ''}</span>)}</div>
@@ -2331,12 +2331,12 @@ function Overview({
         <SummaryList title="Billing / claims / payments" icon={CreditCard} items={billing.flatMap((section) => section.items).slice(0, 8)} empty="No financial records returned." onOpen={onOpen} />
       </div>
 
-      <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
         <SectionHeader title="Every HMS module represented in this patient record" subtitle="The backend discovers patient-linked models dynamically; selecting a module opens its complete source records." count={sections.length} />
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {sections.map((section) => {
             const Icon = getSectionIcon(section.key);
-            return <div key={section.key} className="rounded-2xl border border-slate-100 bg-slate-50 p-3"><Icon className="h-4 w-4 text-[#1b7b68]" /><p className="mt-2 truncate text-[10px] font-black text-slate-700">{section.label}</p><p className="mt-0.5 text-[9px] font-semibold text-slate-400">{section.count} records</p></div>;
+            return <div key={section.key} className="rounded-[24px] border border-slate-100 bg-slate-50 p-3"><Icon className="h-4 w-4 text-[#7fc453]" /><p className="mt-2 truncate text-[10px] font-black text-slate-700">{section.label}</p><p className="mt-0.5 text-[9px] font-semibold text-slate-400">{section.count} records</p></div>;
           })}
         </div>
       </section>
@@ -2345,18 +2345,18 @@ function Overview({
 }
 
 function OverviewMetric({ label, value, icon: Icon }: { label: string; value: unknown; icon: React.ElementType }) {
-  return <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f5f3] text-[#1b7b68]"><Icon className="h-4 w-4" /></div><p className="mt-2 text-[9px] font-black uppercase tracking-wide text-slate-400">{label}</p><p className="text-xl font-black text-slate-800">{safeString(value, '0')}</p></div>;
+  return <div className="rounded-[32px] border border-slate-100 bg-white p-4 shadow-sm"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ecfdf5] text-[#7fc453]"><Icon className="h-4 w-4" /></div><p className="mt-2 text-[9px] font-black uppercase tracking-wide text-slate-400">{label}</p><p className="text-xl font-black text-slate-800">{safeString(value, '0')}</p></div>;
 }
 
 function Vital({ label, value, unit }: { label: string; value: unknown; unit: string }) {
-  return <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3"><p className="text-[8px] font-black uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 text-sm font-black text-slate-800">{safeString(value)} <span className="text-[9px] font-semibold text-slate-400">{unit}</span></p></div>;
+  return <div className="rounded-[24px] border border-slate-100 bg-slate-50 p-3"><p className="text-[8px] font-black uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 text-sm font-black text-slate-800">{safeString(value)} <span className="text-[9px] font-semibold text-slate-400">{unit}</span></p></div>;
 }
 
 function SummaryList({ title, icon: Icon, items, empty, onOpen }: { title: string; icon: React.ElementType; items: RegistryItem[]; empty: string; onOpen: (item: RegistryItem) => void }) {
   return (
-    <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center gap-2"><Icon className="h-4 w-4 text-[#1b7b68]" /><h3 className="text-sm font-black text-slate-800">{title}</h3></div>
-      {items.length ? <div className="space-y-2">{items.map((item, index) => <button key={`${item.id || item.sourceModel}-${index}`} type="button" onClick={() => onOpen(item)} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3 text-left hover:bg-slate-50"><div className="min-w-0"><p className="truncate text-xs font-black text-slate-700">{getRecordTitle(item)}</p><p className="mt-1 truncate text-[9px] text-slate-400">{humanize(item.sourceModel || item.resourceType)} • {formatDate(item.date)}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></button>)}</div> : <EmptyState text={empty} />}
+    <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
+      <div className="mb-4 flex items-center gap-2"><Icon className="h-4 w-4 text-[#7fc453]" /><h3 className="text-sm font-black text-slate-800">{title}</h3></div>
+      {items.length ? <div className="space-y-2">{items.map((item, index) => <button key={`${item.id || item.sourceModel}-${index}`} type="button" onClick={() => onOpen(item)} className="flex w-full items-center justify-between gap-3 rounded-[24px] border border-slate-100 p-3 text-left hover:bg-slate-50"><div className="min-w-0"><p className="truncate text-xs font-black text-slate-700">{getRecordTitle(item)}</p><p className="mt-1 truncate text-[9px] text-slate-400">{humanize(item.sourceModel || item.resourceType)} • {formatDate(item.date)}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></button>)}</div> : <EmptyState text={empty} />}
     </section>
   );
 }
