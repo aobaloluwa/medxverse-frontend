@@ -345,7 +345,7 @@ export default function MaternalChildHealthPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
+        <div className="bg-white p-4 rounded-[32px] border border-slate-100 shadow-sm p-6 flex items-center gap-4">
           <div className="p-3 bg-pink-50 text-pink-700 rounded-lg">
             <Heart className="w-5 h-5" />
           </div>
@@ -355,7 +355,7 @@ export default function MaternalChildHealthPage() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
+        <div className="bg-white p-4 rounded-[32px] border border-slate-100 shadow-sm p-6 flex items-center gap-4">
           <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg">
             <Baby className="w-5 h-5" />
           </div>
@@ -365,7 +365,7 @@ export default function MaternalChildHealthPage() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
+        <div className="bg-white p-4 rounded-[32px] border border-slate-100 shadow-sm p-6 flex items-center gap-4">
           <div className="p-3 bg-purple-50 text-purple-700 rounded-lg">
             <Shield className="w-5 h-5" />
           </div>
@@ -375,7 +375,7 @@ export default function MaternalChildHealthPage() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
+        <div className="bg-white p-4 rounded-[32px] border border-slate-100 shadow-sm p-6 flex items-center gap-4">
           <div className="p-3 bg-blue-50 text-blue-700 rounded-lg">
             <Syringe className="w-5 h-5" />
           </div>
@@ -387,7 +387,7 @@ export default function MaternalChildHealthPage() {
       </div>
 
       {/* Main Tab Navigation */}
-      <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1">
         {[
           { id: 'anc', label: 'Antenatal Clinic (ANC)', icon: Heart },
           { id: 'labour', label: 'Labour Ward & Delivery Suite', icon: Activity },
@@ -415,7 +415,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 1: ANTENATAL CLINIC */}
       {activeTab === 'anc' && (
-        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Antenatal Care Registry & Routine Visits</h2>
@@ -501,7 +501,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 2: LABOUR WARD & DELIVERY SUITE */}
       {activeTab === 'labour' && (
-        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Labour Ward Partograph & Delivery Suite</h2>
@@ -585,7 +585,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 3: FAMILY PLANNING */}
       {activeTab === 'family-planning' && (
-        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Family Planning & Reproductive Health</h2>
@@ -651,7 +651,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 4: IMMUNIZATION & CHILD WELFARE */}
       {activeTab === 'immunization' && (
-        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Immunization & Child Welfare Registry</h2>
