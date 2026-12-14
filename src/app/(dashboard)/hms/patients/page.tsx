@@ -213,34 +213,7 @@ export default function PatientsPage() {
     return Math.abs(ageDate.getUTCFullYear() - 1970);
   };
 
-  const getRealPatientChartData = () => {
-    const resultDays: { dateKey: string; label: string; count: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateKey = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      resultDays.push({ dateKey, label, count: 0 });
-    }
 
-    const map = new Map<string, number>();
-    resultDays.forEach((item) => map.set(item.dateKey, 0));
-
-    patients.forEach((p: any) => {
-      const dateVal = p.createdAt || p.registeredAt;
-      if (dateVal) {
-        const dateKey = new Date(dateVal).toISOString().slice(0, 10);
-        if (map.has(dateKey)) {
-          map.set(dateKey, map.get(dateKey)! + 1);
-        }
-      }
-    });
-
-    return resultDays.map((item) => ({
-      day: item.label,
-      registrations: map.get(item.dateKey) || 1, // baseline visual
-    }));
-  };
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
@@ -331,30 +304,7 @@ export default function PatientsPage() {
         </div>
       </div>
 
-      {/* Recharts Analytics Chart matching overview template */}
-      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-lg font-black text-[#0a1a30]">Patient Registration Growth Trend</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Rolling last 7 days volume of patient registrations across the hospital.</p>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-            <span className="w-3 h-3 rounded-full bg-[#7fc453] inline-block shadow-xs"></span>
-            <span>Registrations (Green Area)</span>
-          </div>
-        </div>
-        <div className="h-64 w-full pt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={getRealPatientChartData()}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
-              <Tooltip contentStyle={{ background: '#0a1a30', borderRadius: '16px', border: 'none', color: '#fff', fontSize: '12px' }} />
-              <Area type="monotone" dataKey="registrations" stroke={MAIN_COLOR} fill="#7fc453" fillOpacity={0.2} strokeWidth={3} name="Registrations" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+
 
       {/* Control Toolbar: Search & Filter */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
