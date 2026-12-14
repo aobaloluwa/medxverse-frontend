@@ -289,10 +289,10 @@ export default function MaternalChildHealthPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+      <div className="bg-white rounded-[24px] border border-slate-100 p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#1b7b68] text-xs font-semibold uppercase tracking-wider mb-1">
+            <div className="flex items-center gap-2 text-[#7fc453] text-xs font-semibold uppercase tracking-wider mb-1">
               <Baby className="w-4 h-4" /> Maternal & Child Health Suite
             </div>
             <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Maternal, Newborn & Child Health Hub</h1>
@@ -303,7 +303,7 @@ export default function MaternalChildHealthPage() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setShowRegisterMchModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 bg-[#7fc453] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
             >
               <Plus className="w-4 h-4" /> Register MCH Client
             </button>
@@ -387,7 +387,7 @@ export default function MaternalChildHealthPage() {
       </div>
 
       {/* Main Tab Navigation */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
+      <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
         {[
           { id: 'anc', label: 'Antenatal Clinic (ANC)', icon: Heart },
           { id: 'labour', label: 'Labour Ward & Delivery Suite', icon: Activity },
@@ -402,7 +402,7 @@ export default function MaternalChildHealthPage() {
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
                 isActive
-                  ? 'bg-[#1b7b68] text-white shadow-sm'
+                  ? 'bg-[#7fc453] text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
@@ -415,7 +415,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 1: ANTENATAL CLINIC */}
       {activeTab === 'anc' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Antenatal Care Registry & Routine Visits</h2>
@@ -429,7 +429,7 @@ export default function MaternalChildHealthPage() {
                   placeholder="Search patient..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b7b68] w-64"
+                  className="pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#7fc453] w-64"
                 />
               </div>
             </div>
@@ -463,7 +463,7 @@ export default function MaternalChildHealthPage() {
                         <td className="p-3 font-semibold text-slate-800">
                           {r.patientId?.firstName ? `${r.patientId.firstName} ${r.patientId.lastName}` : 'Patient'}
                         </td>
-                        <td className="p-3 font-bold text-[#1b7b68]">
+                        <td className="p-3 font-bold text-[#7fc453]">
                           G{r.gravida || 1} P{r.para || 0}
                         </td>
                         <td className="p-3 text-slate-600">
@@ -484,7 +484,7 @@ export default function MaternalChildHealthPage() {
                               setSelectedRecordId(r._id);
                               setShowAncVisitModal(true);
                             }}
-                            className="px-2.5 py-1 bg-[#1b7b68] text-white rounded-lg font-bold text-[11px] hover:bg-[#145e50] transition"
+                            className="px-2.5 py-1 bg-[#7fc453] text-white rounded-lg font-bold text-[11px] hover:bg-[#145e50] transition"
                           >
                             + Log Visit
                           </button>
@@ -501,7 +501,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 2: LABOUR WARD & DELIVERY SUITE */}
       {activeTab === 'labour' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Labour Ward Partograph & Delivery Suite</h2>
@@ -585,7 +585,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 3: FAMILY PLANNING */}
       {activeTab === 'family-planning' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Family Planning & Reproductive Health</h2>
@@ -651,7 +651,7 @@ export default function MaternalChildHealthPage() {
 
       {/* TAB CONTENT 4: IMMUNIZATION & CHILD WELFARE */}
       {activeTab === 'immunization' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-800">Immunization & Child Welfare Registry</h2>
@@ -726,10 +726,10 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: REGISTER NEW MCH RECORD */}
       {showRegisterMchModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Baby className="w-4 h-4 text-[#1b7b68]" /> Register MCH Care Client
+                <Baby className="w-4 h-4 text-[#7fc453]" /> Register MCH Care Client
               </h3>
               <button onClick={() => setShowRegisterMchModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -742,7 +742,7 @@ export default function MaternalChildHealthPage() {
                   required
                   value={registerForm.patientId}
                   onChange={(e) => setRegisterForm({ ...registerForm, patientId: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#7fc453] outline-none"
                 >
                   <option value="">-- Choose Patient --</option>
                   {patients.map((p: any) => (
@@ -758,7 +758,7 @@ export default function MaternalChildHealthPage() {
                 <select
                   value={registerForm.careType}
                   onChange={(e) => setRegisterForm({ ...registerForm, careType: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#1b7b68] outline-none"
+                  className="w-full p-2 border border-slate-200 rounded-xl focus:border-[#7fc453] outline-none"
                 >
                   <option value="ANTENATAL">Antenatal Care (ANC)</option>
                   <option value="POSTNATAL">Postnatal Care (PNC)</option>
@@ -826,7 +826,7 @@ export default function MaternalChildHealthPage() {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
+                  className="px-4 py-2 bg-[#7fc453] text-white rounded-xl font-bold hover:bg-[#145e50]"
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Registration'}
                 </button>
@@ -839,7 +839,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: LOG ANC VISIT */}
       {showAncVisitModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Heart className="w-4 h-4 text-pink-600" /> Record Routine ANC Visit
@@ -914,7 +914,7 @@ export default function MaternalChildHealthPage() {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-[#1b7b68] text-white rounded-xl font-bold hover:bg-[#145e50]"
+                  className="px-4 py-2 bg-[#7fc453] text-white rounded-xl font-bold hover:bg-[#145e50]"
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save ANC Visit'}
                 </button>
@@ -927,7 +927,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: PARTOGRAPH LOG */}
       {showPartographModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Activity className="w-4 h-4 text-purple-600" /> Labour Partograph Entry
@@ -998,7 +998,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: DELIVERY SUMMARY */}
       {showDeliveryModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Baby className="w-4 h-4 text-emerald-600" /> Record Delivery Outcome
@@ -1094,7 +1094,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: FAMILY PLANNING */}
       {showFpModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Shield className="w-4 h-4 text-purple-600" /> Family Planning Method Record
@@ -1155,7 +1155,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: IMMUNIZATION */}
       {showImmunizationModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Syringe className="w-4 h-4 text-blue-600" /> Administer Pediatric Vaccine
@@ -1229,7 +1229,7 @@ export default function MaternalChildHealthPage() {
       {/* MODAL: CHILD GROWTH */}
       {showGrowthModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Scale className="w-4 h-4 text-emerald-600" /> Log Child Growth & Milestones
