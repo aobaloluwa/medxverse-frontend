@@ -46,27 +46,27 @@ export default function FrontDeskPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const getRealArrivalChartData = () => {
-    const resultDays: { dateKey: string; label: string; arrivals: number; waiting: number }[] = [];
+    const resultDays: { dateKey: string; label: string; admissions: number; waiting: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dateKey = d.toISOString().slice(0, 10);
       const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      resultDays.push({ dateKey, label, arrivals: 0, waiting: 0 });
+      resultDays.push({ dateKey, label, admissions: 0, waiting: 0 });
     }
 
-    const map = new Map<string, { arrivals: number; waiting: number }>();
+    const map = new Map<string, { admissions: number; waiting: number }>();
     resultDays.forEach((item) => {
-      map.set(item.dateKey, { arrivals: 0, waiting: 0 });
+      map.set(item.dateKey, { admissions: 0, waiting: 0 });
     });
 
-    patients.forEach((p: any) => {
-      const createdAt = p.createdAt || p.registeredAt || p.date;
+    admissions.forEach((a: any) => {
+      const createdAt = a.createdAt || a.admittedAt || a.date;
       if (createdAt) {
         const dateKey = new Date(createdAt).toISOString().slice(0, 10);
         if (map.has(dateKey)) {
           const current = map.get(dateKey)!;
-          current.arrivals += 1;
+          current.admissions += 1;
         }
       }
     });
@@ -86,7 +86,7 @@ export default function FrontDeskPage() {
       const counts = map.get(item.dateKey)!;
       return {
         day: item.label,
-        arrivals: counts.arrivals,
+        admissions: counts.admissions,
         waiting: counts.waiting,
       };
     });
@@ -551,13 +551,13 @@ export default function FrontDeskPage() {
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-lg font-black text-[#0a1a30]">Patient Arrivals & Queue Traffic Trend</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Rolling last 7 days volume of walk-in registrations and active outpatient queue flow.</p>
+            <h2 className="text-lg font-black text-[#0a1a30]">Admissions & Queue Traffic Trend</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Rolling last 7 days volume of IPD admissions and active outpatient queue flow.</p>
           </div>
           <div className="flex items-center gap-5 text-xs font-bold">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-[#7fc453] inline-block shadow-xs"></span>
-              <span className="text-slate-700">Total Arrivals (Green Area)</span>
+              <span className="text-slate-700">Admissions (Green Area)</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-[#3b82f6] inline-block shadow-xs"></span>
@@ -572,7 +572,7 @@ export default function FrontDeskPage() {
               <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
               <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
               <Tooltip contentStyle={{ background: '#0a1a30', borderRadius: '16px', border: 'none', color: '#fff', fontSize: '12px' }} />
-              <Area type="monotone" dataKey="arrivals" stroke={MAIN_COLOR} fill="#7fc453" fillOpacity={0.15} strokeWidth={3} name="Total Arrivals" />
+              <Area type="monotone" dataKey="admissions" stroke={MAIN_COLOR} fill="#7fc453" fillOpacity={0.15} strokeWidth={3} name="Admissions" />
               <Area type="monotone" dataKey="waiting" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.1} strokeWidth={2} name="Queue Waiting" />
             </AreaChart>
           </ResponsiveContainer>
