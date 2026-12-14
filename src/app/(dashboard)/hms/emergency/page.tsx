@@ -32,12 +32,15 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://medxverse-backend.onrender.com';
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
 
-const inputClass = 'mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm outline-none transition placeholder:text-slate-300 hover:border-slate-300 focus:border-[#1b7b68] focus:ring-4 focus:ring-[#1b7b68]/10';
-const textareaClass = 'mt-2 min-h-28 w-full resize-y rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-[11px] font-medium leading-5 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-300 hover:border-slate-300 focus:border-[#1b7b68] focus:ring-4 focus:ring-[#1b7b68]/10';
-const selectClass = 'mt-2 h-11 w-full appearance-none rounded-2xl border border-slate-200 bg-white px-3.5 pr-10 text-sm font-medium text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-[#1b7b68] focus:ring-4 focus:ring-[#1b7b68]/10';
+const inputClass = 'mt-2 h-11 w-full rounded-[24px] border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm outline-none transition placeholder:text-slate-300 hover:border-slate-300 focus:border-[#7fc453] focus:ring-4 focus:ring-[#7fc453]/10';
+const textareaClass = 'mt-2 min-h-28 w-full resize-y rounded-[24px] border border-slate-200 bg-white px-3.5 py-3 text-[11px] font-medium leading-5 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-300 hover:border-slate-300 focus:border-[#7fc453] focus:ring-4 focus:ring-[#7fc453]/10';
+const selectClass = 'mt-2 h-11 w-full appearance-none rounded-[24px] border border-slate-200 bg-white px-3.5 pr-10 text-sm font-medium text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-[#7fc453] focus:ring-4 focus:ring-[#7fc453]/10';
 
 type EDVisitStatus =
   | 'ARRIVED' | 'TRIAGED' | 'WAITING_FOR_BAY' | 'IN_BAY' | 'IN_TREATMENT'
@@ -388,6 +391,25 @@ export default function EmergencyPage() {
 
   const zones = useMemo(() => Array.from(new Set(bays.map((b) => b.zone).filter(Boolean))), [bays]);
 
+  const acuityChartData = useMemo(() => {
+    const counts = { ESI_1: 0, ESI_2: 0, ESI_3: 0, ESI_4: 0, ESI_5: 0 };
+    board.forEach((item) => {
+      const level = item.visit?.currentAcuityLevel;
+      if (level === 1) counts.ESI_1 += 1;
+      else if (level === 2) counts.ESI_2 += 1;
+      else if (level === 3) counts.ESI_3 += 1;
+      else if (level === 4) counts.ESI_4 += 1;
+      else if (level === 5) counts.ESI_5 += 1;
+    });
+    return [
+      { name: 'Level 1 (Critical)', patients: counts.ESI_1 },
+      { name: 'Level 2 (Emergent)', patients: counts.ESI_2 },
+      { name: 'Level 3 (Urgent)', patients: counts.ESI_3 },
+      { name: 'Level 4 (Less Urgent)', patients: counts.ESI_4 },
+      { name: 'Level 5 (Non-Urgent)', patients: counts.ESI_5 },
+    ];
+  }, [board]);
+
   const refresh = () => loadBoard(true);
 
   const openDetails = async (item: BoardItem) => {
@@ -521,33 +543,35 @@ export default function EmergencyPage() {
 
   return (
     <div className="min-h-full space-y-6 font-sans text-slate-800 animate-in fade-in duration-300">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1b7b68] text-white shadow-sm"><HeartPulse size={20} /></div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">Emergency Department</h1>
-              <p className="mt-0.5 text-xs text-slate-400">Real-time emergency patient flow, triage, bays, orders and disposition</p>
+      <div className="bg-white rounded-[32px] border border-slate-100 p-8 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: MAIN_COLOR }}>
+              <Hospital className="w-4 h-4" /> Emergency Department Command Hub
             </div>
+            <h1 className="text-3xl font-black text-[#0a1a30] tracking-tight">Emergency Department & Trauma Care</h1>
+            <p className="text-slate-400 text-xs mt-1.5 max-w-2xl font-medium leading-relaxed">
+              Real-time emergency patient flow, ESI triage scoring, bed bays, clinical orders, and seamless disposition management.
+            </p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold ${connected ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-amber-100 bg-amber-50 text-amber-700'}`}>
-            <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            {connected ? 'Live board' : 'Polling / degraded'}
+          <div className="flex flex-wrap gap-3">
+            <div className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-black ${connected ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-amber-100 bg-amber-50 text-amber-700'}`}>
+              <span className={`h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+              {connected ? 'Live board' : 'Polling / degraded'}
+            </div>
+            <button onClick={refresh} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-xs font-black text-slate-600 shadow-sm transition hover:border-slate-300">
+              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <button onClick={() => setActiveModal('visit')} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-black text-white shadow-lg shadow-[#7fc453]/30 transition hover:opacity-95" style={{ backgroundColor: '#0a1a30' }}>
+              <Plus size={16} style={{ color: MAIN_COLOR }} /> Register ED Visit
+            </button>
           </div>
-          <button onClick={refresh} className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 shadow-sm transition hover:border-slate-300">
-            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Refresh
-          </button>
-          <button onClick={() => setActiveModal('visit')} className="inline-flex items-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95">
-            <Plus size={16} /> Register ED Visit
-          </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {[
-          ['Active Patients', metrics.active, Users, 'text-[#1b7b68]'],
+          ['Active Patients', metrics.active, Users, 'text-[#7fc453]'],
           ['Critical', metrics.critical, ShieldAlert, 'text-rose-600'],
           ['Waiting', metrics.waiting, Clock3, 'text-amber-600'],
           ['Treatment', metrics.treatment, Stethoscope, 'text-sky-600'],
@@ -555,37 +579,62 @@ export default function EmergencyPage() {
           ['Bay Slots Available', metrics.baysAvailable, CheckCircle2, 'text-emerald-600'],
         ].map(([label, value, Icon, color]) => {
           const IconComponent = Icon as ComponentType<{ size?: number; className?: string }>;
-          return <div key={String(label)} className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm">
+          return <div key={String(label)} className="rounded-[32px] border border-slate-100 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-slate-400">{String(label)}</span><IconComponent size={17} className={String(color)} /></div>
             <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-800">{String(value)}</p>
           </div>;
         })}
       </div>
 
-      <div className="rounded-3xl border border-slate-100 bg-white p-3 shadow-sm">
+      {/* Recharts Analytics Chart */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-7 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="text-lg font-black text-[#0a1a30]">Emergency Acuity Level Distribution</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Real-time breakdown of active emergency patients by ESI acuity level.</p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <span className="w-3 h-3 rounded-full bg-[#7fc453] inline-block shadow-xs"></span>
+            <span>Patients by Acuity</span>
+          </div>
+        </div>
+        <div className="h-64 w-full pt-2">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={acuityChartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <Tooltip contentStyle={{ background: '#0a1a30', borderRadius: '16px', border: 'none', color: '#fff', fontSize: '12px' }} />
+              <Bar dataKey="patients" fill="#7fc453" radius={[8, 8, 0, 0]} name="Patients" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="rounded-[32px] border border-slate-100 bg-white p-3 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient, MRN, ED visit, complaint or bay..." className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-4 text-xs outline-none transition focus:border-[#1b7b68] focus:bg-white" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient, MRN, ED visit, complaint or bay..." className="w-full rounded-[24px] border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-4 text-xs outline-none transition focus:border-[#7fc453] focus:bg-white" />
           </div>
           <div className="flex items-center gap-2">
             <Filter size={15} className="text-slate-400" />
-            <select value={acuityFilter} onChange={(e) => setAcuityFilter(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none">
+            <select value={acuityFilter} onChange={(e) => setAcuityFilter(e.target.value)} className="rounded-[24px] border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none">
               <option value="ALL">All acuity</option><option value="1">ESI 1</option><option value="2">ESI 2</option><option value="3">ESI 3</option><option value="4">ESI 4</option><option value="5">ESI 5</option>
             </select>
-            <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none">
+            <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} className="rounded-[24px] border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none">
               <option value="ALL">All zones</option>{zones.map((zone) => <option key={String(zone)} value={String(zone)}>{String(zone)}</option>)}
             </select>
           </div>
         </div>
       </div>
 
-      {error && <div className="flex items-center gap-3 rounded-3xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700"><AlertTriangle size={17} /><span>{error}</span><button onClick={() => loadBoard()} className="ml-auto font-bold underline">Retry</button></div>}
+      {error && <div className="flex items-center gap-3 rounded-[32px] border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700"><AlertTriangle size={17} /><span>{error}</span><button onClick={() => loadBoard()} className="ml-auto font-bold underline">Retry</button></div>}
 
-      {loading ? <div className="flex min-h-105 items-center justify-center rounded-3xl border border-slate-100 bg-white"><div className="text-center"><Loader2 className="mx-auto animate-spin text-[#1b7b68]" size={28} /><p className="mt-3 text-xs font-semibold text-slate-400">Loading emergency tracking board...</p></div></div> :
+      {loading ? <div className="flex min-h-105 items-center justify-center rounded-[32px] border border-slate-100 bg-white"><div className="text-center"><Loader2 className="mx-auto animate-spin text-[#7fc453]" size={28} /><p className="mt-3 text-xs font-semibold text-slate-400">Loading emergency tracking board...</p></div></div> :
         <div className="overflow-x-auto pb-2">
           <div className="grid min-w-375 grid-cols-7 gap-3">
-            {columns.map((column) => <div key={column.key} className="min-w-0 rounded-3xl border border-slate-100 bg-slate-50/70 p-2.5">
+            {columns.map((column) => <div key={column.key} className="min-w-0 rounded-[32px] border border-slate-100 bg-slate-50/70 p-2.5">
               <div className="mb-2 flex items-center justify-between px-1.5 py-1">
                 <div><p className="text-[11px] font-extrabold text-slate-700">{column.label}</p><p className="text-[10px] text-slate-400">{column.items.length} patient{column.items.length === 1 ? '' : 's'}</p></div>
                 <span className="rounded-full bg-white px-2 py-1 text-[10px] font-extrabold text-slate-500 shadow-sm">{column.items.length}</span>
@@ -593,7 +642,7 @@ export default function EmergencyPage() {
               <div className="space-y-2">
                 {column.items.map((item) => {
                   const counts = orderCounts(item.orders || []);
-                  return <button key={String(item.visit._id)} onClick={() => openDetails(item)} className="w-full rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md">
+                  return <button key={String(item.visit._id)} onClick={() => openDetails(item)} className="w-full rounded-[24px] border border-slate-100 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-800">{patientName(item.patient, item.visit)}</p><p className="mt-0.5 truncate text-[10px] text-slate-400">{item.patient?.mrn || item.visit?.visitNumber}</p></div>
                       <span className={`shrink-0 rounded-lg border px-1.5 py-1 text-[9px] font-extrabold ${acuityClass(item.visit?.currentAcuityLevel)}`}>{acuityLabel(item.visit?.currentAcuityLevel)}</span>
@@ -610,42 +659,42 @@ export default function EmergencyPage() {
                     </div>
                   </button>;
                 })}
-                {!column.items.length && <div className="rounded-2xl border border-dashed border-slate-200 bg-white/50 p-5 text-center"><p className="text-[10px] font-semibold text-slate-400">No patients</p></div>}
+                {!column.items.length && <div className="rounded-[24px] border border-dashed border-slate-200 bg-white/50 p-5 text-center"><p className="text-[10px] font-semibold text-slate-400">No patients</p></div>}
               </div>
             </div>)}
           </div>
         </div>}
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm xl:col-span-2">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-[12px] font-extrabold text-slate-800">Bay Availability</h2><p className="mt-0.5 text-[10px] text-slate-400">Current emergency treatment spaces and capacity</p></div><button onClick={() => setActiveModal('bay-config')} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1b7b68] px-3.5 py-2.5 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-[#176b5b]"><Plus size={14} /> Configure Bay</button></div>
+        <div className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm xl:col-span-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-[12px] font-extrabold text-slate-800">Bay Availability</h2><p className="mt-0.5 text-[10px] text-slate-400">Current emergency treatment spaces and capacity</p></div><button onClick={() => setActiveModal('bay-config')} className="inline-flex items-center justify-center gap-2 rounded-[24px] bg-[#7fc453] px-3.5 py-2.5 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-[#65ab3b]"><Plus size={14} /> Configure Bay</button></div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {bays.map((bay) => {
               const capacity = Math.max(1, Number(bay.capacity) || 1);
               const occupied = Math.min(capacity, Math.max(0, Number(bay.occupiedCount) || 0));
               const available = Math.max(0, capacity - occupied);
               const full = available === 0;
-              return <div key={String(bay._id)} className="rounded-2xl border border-slate-100 bg-slate-50 p-3"><div className="flex items-center justify-between"><span className="text-xs font-extrabold text-slate-700">{bay.bayCode}</span><span className={`h-2 w-2 rounded-full ${full ? 'bg-rose-500' : occupied > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} /></div><p className="mt-1 text-[10px] text-slate-400">{bay.zone || 'General'} · {full ? 'FULL' : 'AVAILABLE'}</p><div className="mt-2 flex items-end justify-between"><p className="text-[9px] font-semibold text-slate-500">{occupied}/{capacity} occupied</p><p className={`text-[9px] font-extrabold ${full ? 'text-rose-600' : 'text-emerald-600'}`}>{available} available</p></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${full ? 'bg-rose-400' : 'bg-[#1b7b68]'}`} style={{ width: `${Math.min(100, (occupied / capacity) * 100)}%` }} /></div></div>;
+              return <div key={String(bay._id)} className="rounded-[24px] border border-slate-100 bg-slate-50 p-3"><div className="flex items-center justify-between"><span className="text-xs font-extrabold text-slate-700">{bay.bayCode}</span><span className={`h-2 w-2 rounded-full ${full ? 'bg-rose-500' : occupied > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} /></div><p className="mt-1 text-[10px] text-slate-400">{bay.zone || 'General'} · {full ? 'FULL' : 'AVAILABLE'}</p><div className="mt-2 flex items-end justify-between"><p className="text-[9px] font-semibold text-slate-500">{occupied}/{capacity} occupied</p><p className={`text-[9px] font-extrabold ${full ? 'text-rose-600' : 'text-emerald-600'}`}>{available} available</p></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${full ? 'bg-rose-400' : 'bg-[#7fc453]'}`} style={{ width: `${Math.min(100, (occupied / capacity) * 100)}%` }} /></div></div>;
             })}
-            {!bays.length && <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 py-8 text-center"><BedDouble size={20} className="mx-auto text-slate-300" /><p className="mt-2 text-xs font-bold text-slate-500">No ED bays configured yet.</p><p className="mt-1 text-[10px] text-slate-400">Add your physical emergency treatment spaces to start assigning patients.</p></div>}
+            {!bays.length && <div className="col-span-full rounded-[24px] border border-dashed border-slate-200 bg-slate-50/60 py-8 text-center"><BedDouble size={20} className="mx-auto text-slate-300" /><p className="mt-2 text-xs font-bold text-slate-500">No ED bays configured yet.</p><p className="mt-1 text-[10px] text-slate-400">Add your physical emergency treatment spaces to start assigning patients.</p></div>}
           </div>
         </div>
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><div><h2 className="text-[12px] font-extrabold text-slate-800">Operational Notes</h2><p className="mt-0.5 text-[10px] text-slate-400">Live board safeguards</p></div><LayoutDashboard size={18} className="text-[#1b7b68]" /></div><div className="mt-4 space-y-3 text-[10px] leading-5 text-slate-500"><p className="rounded-2xl bg-slate-50 p-3">Patients are prioritized using acuity and waiting time rather than arrival order alone.</p><p className="rounded-2xl bg-slate-50 p-3">The board listens for real-time updates and falls back to polling when the WebSocket is unavailable.</p><p className="rounded-2xl bg-slate-50 p-3">Every ED status transition is retained by the backend audit history.</p></div></div>
+        <div className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><div><h2 className="text-[12px] font-extrabold text-slate-800">Operational Notes</h2><p className="mt-0.5 text-[10px] text-slate-400">Live board safeguards</p></div><LayoutDashboard size={18} className="text-[#7fc453]" /></div><div className="mt-4 space-y-3 text-[10px] leading-5 text-slate-500"><p className="rounded-[24px] bg-slate-50 p-3">Patients are prioritized using acuity and waiting time rather than arrival order alone.</p><p className="rounded-[24px] bg-slate-50 p-3">The board listens for real-time updates and falls back to polling when the WebSocket is unavailable.</p><p className="rounded-[24px] bg-slate-50 p-3">Every ED status transition is retained by the backend audit history.</p></div></div>
       </div>
 
       {selected && <div className="fixed inset-0 z-50 flex items-end justify-end bg-slate-900/20 backdrop-blur-[1px]" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
         <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl sm:rounded-l-3xl">
           <div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2"><span className={`rounded-lg border px-2 py-1 text-[9px] font-extrabold ${acuityClass(selected.visit?.currentAcuityLevel)}`}>{acuityLabel(selected.visit?.currentAcuityLevel)}</span><span className={`rounded-lg border px-2 py-1 text-[9px] font-bold ${statusClass(selected.visit?.status)}`}>{String(selected.visit?.status || '').replaceAll('_', ' ')}</span></div><h2 className="mt-3 text-xl font-extrabold text-slate-800">{patientName(selected.patient, selected.visit)}</h2><p className="mt-1 text-xs text-slate-400">{selected.patient?.mrn || selected.visit?.visitNumber} · Arrived {formatDateTime(selected.visit?.arrivalAt)}</p></div><button onClick={() => setSelected(null)} className="rounded-xl bg-slate-50 p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button></div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2"><div className="rounded-2xl bg-slate-50 p-3"><p className="text-[9px] font-bold text-slate-400">Chief Complaint</p><p className="mt-1 text-[11px] font-bold text-slate-700">{selected.visit?.chiefComplaint || '—'}</p></div><div className="rounded-2xl bg-slate-50 p-3"><p className="text-[9px] font-bold text-slate-400">Bay</p><p className="mt-1 text-[11px] font-bold text-slate-700">{selected.bay?.bayCode || 'Not assigned'}</p></div></div>
+          <div className="mt-5 grid grid-cols-2 gap-2"><div className="rounded-[24px] bg-slate-50 p-3"><p className="text-[9px] font-bold text-slate-400">Chief Complaint</p><p className="mt-1 text-[11px] font-bold text-slate-700">{selected.visit?.chiefComplaint || '—'}</p></div><div className="rounded-[24px] bg-slate-50 p-3"><p className="text-[9px] font-bold text-slate-400">Bay</p><p className="mt-1 text-[11px] font-bold text-slate-700">{selected.bay?.bayCode || 'Not assigned'}</p></div></div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"><button onClick={() => setActiveModal('triage')} className="rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-[#1b7b68]"><ClipboardList size={17} className="text-[#1b7b68]" /><p className="mt-2 text-[10px] font-extrabold">Triage</p></button><button onClick={() => setActiveModal('bay')} className="rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-[#1b7b68]"><BedDouble size={17} className="text-[#1b7b68]" /><p className="mt-2 text-[10px] font-extrabold">Assign Bay</p></button><button onClick={() => setActiveModal('order')} className="rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-[#1b7b68]"><PackageCheck size={17} className="text-[#1b7b68]" /><p className="mt-2 text-[10px] font-extrabold">Add Order</p></button><button onClick={() => setActiveModal('disposition')} className="rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-[#1b7b68]"><Hospital size={17} className="text-[#1b7b68]" /><p className="mt-2 text-[10px] font-extrabold">Disposition</p></button></div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"><button onClick={() => setActiveModal('triage')} className="rounded-[24px] border border-slate-200 bg-white p-3 text-left hover:border-[#7fc453]"><ClipboardList size={17} className="text-[#7fc453]" /><p className="mt-2 text-[10px] font-extrabold">Triage</p></button><button onClick={() => setActiveModal('bay')} className="rounded-[24px] border border-slate-200 bg-white p-3 text-left hover:border-[#7fc453]"><BedDouble size={17} className="text-[#7fc453]" /><p className="mt-2 text-[10px] font-extrabold">Assign Bay</p></button><button onClick={() => setActiveModal('order')} className="rounded-[24px] border border-slate-200 bg-white p-3 text-left hover:border-[#7fc453]"><PackageCheck size={17} className="text-[#7fc453]" /><p className="mt-2 text-[10px] font-extrabold">Add Order</p></button><button onClick={() => setActiveModal('disposition')} className="rounded-[24px] border border-slate-200 bg-white p-3 text-left hover:border-[#7fc453]"><Hospital size={17} className="text-[#7fc453]" /><p className="mt-2 text-[10px] font-extrabold">Disposition</p></button></div>
 
-          {detailLoading ? <div className="py-12 text-center"><Loader2 className="mx-auto animate-spin text-[#1b7b68]" size={22} /></div> : <>
-            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Orders & Results</h3><div className="mt-2 space-y-2">{(detail?.orders || selected.orders || []).map((order: Order) => <div key={String(order._id)} className="flex items-center justify-between rounded-2xl border border-slate-100 p-3"><div className="flex min-w-0 items-center gap-2"><div className="rounded-xl bg-slate-50 p-2">{order.type === 'MEDICATION' ? <Pill size={15} /> : order.type === 'IMAGING' ? <Activity size={15} /> : <ClipboardList size={15} />}</div><div className="min-w-0"><p className="truncate text-[11px] font-bold text-slate-700">{order.name}</p><p className="text-[9px] text-slate-400">{order.type} · {formatTime(order.orderedAt)}</p></div></div><span className="rounded-lg border border-slate-100 bg-slate-50 px-2 py-1 text-[9px] font-bold text-slate-500">{String(order.status).replaceAll('_', ' ')}</span></div>)}{!(detail?.orders || selected.orders || []).length && <p className="rounded-2xl bg-slate-50 p-4 text-center text-[10px] text-slate-400">No orders recorded.</p>}</div></section>
-            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Triage History</h3><div className="mt-2 space-y-2">{(detail?.triages || []).map((triage: Triage) => <div key={String(triage._id)} className="rounded-2xl border border-slate-100 p-3"><div className="flex items-center justify-between"><span className={`rounded-lg border px-2 py-1 text-[9px] font-extrabold ${acuityClass(triage.acuityLevel)}`}>{triage.scale} {triage.acuityLevel}</span><span className="text-[9px] text-slate-400">{formatDateTime(triage.assessedAt)}</span></div>{triage.notes && <p className="mt-2 text-[10px] text-slate-500">{triage.notes}</p>}</div>)}{!(detail?.triages || []).length && <p className="rounded-2xl bg-slate-50 p-4 text-center text-[10px] text-slate-400">No triage assessment yet.</p>}</div></section>
-            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Status Transition</h3><div className="mt-2 flex flex-wrap gap-2">{statusColumns.map((status) => <button key={status.key} disabled={submitting || !activeStatuses.has(status.key)} onClick={() => updateStatus(status.key)} className={`rounded-xl border px-2.5 py-2 text-[9px] font-bold ${selected.visit.status === status.key ? 'border-[#1b7b68] bg-[#1b7b68] text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}`}>{status.short}</button>)}</div></section>
-            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Patient Information</h3><div className="mt-2 grid grid-cols-2 gap-2 text-[10px]"><div className="rounded-2xl bg-slate-50 p-3"><span className="text-slate-400">Gender</span><p className="mt-1 font-bold">{selected.patient?.gender || '—'}</p></div><div className="rounded-2xl bg-slate-50 p-3"><span className="text-slate-400">Phone</span><p className="mt-1 font-bold">{selected.patient?.phone || '—'}</p></div><div className="rounded-2xl bg-slate-50 p-3"><span className="text-slate-400">Blood Group</span><p className="mt-1 font-bold">{selected.patient?.bloodGroup || '—'}</p></div><div className="rounded-2xl bg-slate-50 p-3"><span className="text-slate-400">Arrival Mode</span><p className="mt-1 font-bold">{selected.visit?.arrivalMode || '—'}</p></div></div></section>
+          {detailLoading ? <div className="py-12 text-center"><Loader2 className="mx-auto animate-spin text-[#7fc453]" size={22} /></div> : <>
+            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Orders & Results</h3><div className="mt-2 space-y-2">{(detail?.orders || selected.orders || []).map((order: Order) => <div key={String(order._id)} className="flex items-center justify-between rounded-[24px] border border-slate-100 p-3"><div className="flex min-w-0 items-center gap-2"><div className="rounded-xl bg-slate-50 p-2">{order.type === 'MEDICATION' ? <Pill size={15} /> : order.type === 'IMAGING' ? <Activity size={15} /> : <ClipboardList size={15} />}</div><div className="min-w-0"><p className="truncate text-[11px] font-bold text-slate-700">{order.name}</p><p className="text-[9px] text-slate-400">{order.type} · {formatTime(order.orderedAt)}</p></div></div><span className="rounded-lg border border-slate-100 bg-slate-50 px-2 py-1 text-[9px] font-bold text-slate-500">{String(order.status).replaceAll('_', ' ')}</span></div>)}{!(detail?.orders || selected.orders || []).length && <p className="rounded-[24px] bg-slate-50 p-4 text-center text-[10px] text-slate-400">No orders recorded.</p>}</div></section>
+            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Triage History</h3><div className="mt-2 space-y-2">{(detail?.triages || []).map((triage: Triage) => <div key={String(triage._id)} className="rounded-[24px] border border-slate-100 p-3"><div className="flex items-center justify-between"><span className={`rounded-lg border px-2 py-1 text-[9px] font-extrabold ${acuityClass(triage.acuityLevel)}`}>{triage.scale} {triage.acuityLevel}</span><span className="text-[9px] text-slate-400">{formatDateTime(triage.assessedAt)}</span></div>{triage.notes && <p className="mt-2 text-[10px] text-slate-500">{triage.notes}</p>}</div>)}{!(detail?.triages || []).length && <p className="rounded-[24px] bg-slate-50 p-4 text-center text-[10px] text-slate-400">No triage assessment yet.</p>}</div></section>
+            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Status Transition</h3><div className="mt-2 flex flex-wrap gap-2">{statusColumns.map((status) => <button key={status.key} disabled={submitting || !activeStatuses.has(status.key)} onClick={() => updateStatus(status.key)} className={`rounded-xl border px-2.5 py-2 text-[9px] font-bold ${selected.visit.status === status.key ? 'border-[#7fc453] bg-[#7fc453] text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}`}>{status.short}</button>)}</div></section>
+            <section className="mt-5"><h3 className="text-xs font-extrabold text-slate-800">Patient Information</h3><div className="mt-2 grid grid-cols-2 gap-2 text-[10px]"><div className="rounded-[24px] bg-slate-50 p-3"><span className="text-slate-400">Gender</span><p className="mt-1 font-bold">{selected.patient?.gender || '—'}</p></div><div className="rounded-[24px] bg-slate-50 p-3"><span className="text-slate-400">Phone</span><p className="mt-1 font-bold">{selected.patient?.phone || '—'}</p></div><div className="rounded-[24px] bg-slate-50 p-3"><span className="text-slate-400">Blood Group</span><p className="mt-1 font-bold">{selected.patient?.bloodGroup || '—'}</p></div><div className="rounded-[24px] bg-slate-50 p-3"><span className="text-slate-400">Arrival Mode</span><p className="mt-1 font-bold">{selected.visit?.arrivalMode || '—'}</p></div></div></section>
           </>}
         </div>
       </div>}
@@ -664,9 +713,9 @@ export default function EmergencyPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Patient" hint="Optional — leave blank for an unidentified / unregistered arrival">
                     {selectedPatientForVisit ? (
-                      <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-3">
+                      <div className="mt-2 flex items-center justify-between gap-3 rounded-[24px] border border-emerald-200 bg-emerald-50 px-3.5 py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1b7b68] shadow-sm"><UserCheck size={17} /></div>
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#7fc453] shadow-sm"><UserCheck size={17} /></div>
                           <div className="min-w-0">
                             <p className="truncate text-[12px] font-bold text-slate-800">{patientName(selectedPatientForVisit, {})}</p>
                             <p className="text-[10px] font-medium text-slate-500">{selectedPatientForVisit.mrn || 'No MRN'} · {selectedPatientForVisit.phone || 'No phone'}</p>
@@ -686,7 +735,7 @@ export default function EmergencyPage() {
                           />
                         </div>
                         {patientSearch.trim() && (
-                          <div className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                          <div className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-xl">
                             {patientSearching ? (
                               <div className="flex items-center gap-2 px-4 py-4 text-xs font-semibold text-slate-500"><Loader2 size={15} className="animate-spin" /> Searching patients…</div>
                             ) : patientResults.length ? (
@@ -708,7 +757,7 @@ export default function EmergencyPage() {
                                       <p className="truncate text-[12px] font-bold text-slate-800">{patientName(patient, {})}</p>
                                       <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500">MRN: {patient.mrn || '—'} · {patient.phone || 'No phone'}</p>
                                     </div>
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#1b7b68]">Select</span>
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#7fc453]">Select</span>
                                   </button>
                                 ))}
                               </div>
@@ -789,10 +838,10 @@ export default function EmergencyPage() {
                 </div>
               </FormSection>
               <FormSection title="Supported acuity" description="Select the emergency acuity levels this bay is intended to accommodate.">
-                <div className="grid grid-cols-5 gap-2">{['1','2','3','4','5'].map((level) => { const active = bayConfigForm.supportedAcuityLevels.includes(level); return <button key={level} type="button" onClick={() => toggleBayConfigValue('supportedAcuityLevels', level)} className={`rounded-2xl border px-2 py-2.5 text-center transition ${active ? 'border-[#1b7b68] bg-[#1b7b68]/10 text-[#1b7b68]' : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300'}`}><span className="block text-[11px] font-extrabold">ESI {level}</span><span className="mt-0.5 block text-[8px] font-semibold">{level === '1' ? 'Resus' : level === '2' ? 'Emergent' : level === '3' ? 'Urgent' : level === '4' ? 'Less urgent' : 'Non-urgent'}</span></button>; })}</div>
+                <div className="grid grid-cols-5 gap-2">{['1','2','3','4','5'].map((level) => { const active = bayConfigForm.supportedAcuityLevels.includes(level); return <button key={level} type="button" onClick={() => toggleBayConfigValue('supportedAcuityLevels', level)} className={`rounded-[24px] border px-2 py-2.5 text-center transition ${active ? 'border-[#7fc453] bg-[#7fc453]/10 text-[#7fc453]' : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300'}`}><span className="block text-[11px] font-extrabold">ESI {level}</span><span className="mt-0.5 block text-[8px] font-semibold">{level === '1' ? 'Resus' : level === '2' ? 'Emergent' : level === '3' ? 'Urgent' : level === '4' ? 'Less urgent' : 'Non-urgent'}</span></button>; })}</div>
               </FormSection>
               <FormSection title="Resources & capabilities" description="Record equipment and capabilities available in this bay.">
-                <div className="grid gap-2 sm:grid-cols-2">{['RESUSCITATION','CARDIAC_MONITOR','OXYGEN','ISOLATION','NEGATIVE_PRESSURE','BARIATRIC','PEDIATRIC_EQUIPMENT','MENTAL_HEALTH_SAFE_SPACE'].map((resource) => { const active = bayConfigForm.resources.includes(resource); return <button key={resource} type="button" onClick={() => toggleBayConfigValue('resources', resource)} className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${active ? 'border-[#1b7b68] bg-[#1b7b68]/5 text-[#1b7b68]' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}`}><span className={`flex h-7 w-7 items-center justify-center rounded-xl ${active ? 'bg-[#1b7b68] text-white' : 'bg-slate-100 text-slate-400'}`}>{active ? <CheckCircle2 size={13} /> : <BedDouble size={13} />}</span><span className="text-[9px] font-extrabold">{resource.replaceAll('_',' ')}</span></button>; })}</div>
+                <div className="grid gap-2 sm:grid-cols-2">{['RESUSCITATION','CARDIAC_MONITOR','OXYGEN','ISOLATION','NEGATIVE_PRESSURE','BARIATRIC','PEDIATRIC_EQUIPMENT','MENTAL_HEALTH_SAFE_SPACE'].map((resource) => { const active = bayConfigForm.resources.includes(resource); return <button key={resource} type="button" onClick={() => toggleBayConfigValue('resources', resource)} className={`flex items-center gap-3 rounded-[24px] border px-3 py-2.5 text-left transition ${active ? 'border-[#7fc453] bg-[#7fc453]/5 text-[#7fc453]' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}`}><span className={`flex h-7 w-7 items-center justify-center rounded-xl ${active ? 'bg-[#7fc453] text-white' : 'bg-slate-100 text-slate-400'}`}>{active ? <CheckCircle2 size={13} /> : <BedDouble size={13} />}</span><span className="text-[9px] font-extrabold">{resource.replaceAll('_',' ')}</span></button>; })}</div>
               </FormSection>
               <ModalFooter onCancel={() => setActiveModal(null)} loading={submitting} submitLabel="Create ED Bay" disabled={!bayConfigForm.bayCode.trim() || bayConfigForm.supportedAcuityLevels.length === 0} />
             </form>
@@ -804,7 +853,7 @@ export default function EmergencyPage() {
                 <Field label="Available Bay" required>
                   <Select required value={bayForm.bayId} onChange={(value) => setBayForm({ ...bayForm, bayId: value })} options={['', ...bays.filter((b) => (Number(b.availableCapacity) || 0) > 0).map((b) => String(b._id))]} labels={Object.fromEntries(bays.map((b) => [String(b._id), `${b.bayCode}${b.zone ? ` · ${b.zone}` : ''} · ${Number(b.availableCapacity) || 0}/${Number(b.capacity) || 1} available`]))} placeholder="Select an available bay" />
                 </Field>
-                {!bays.some((b) => (Number(b.availableCapacity) || 0) > 0) && <div className="rounded-2xl border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-700">No bay capacity is currently available.</div>}
+                {!bays.some((b) => (Number(b.availableCapacity) || 0) > 0) && <div className="rounded-[24px] border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-700">No bay capacity is currently available.</div>}
                 <Field label="Assignment reason" hint="Optional"><textarea className={textareaClass} value={bayForm.reason} onChange={(e) => setBayForm({ ...bayForm, reason: e.target.value })} placeholder="Optional assignment note..." /></Field>
               </FormSection>
               <ModalFooter onCancel={() => setActiveModal(null)} loading={submitting} submitLabel="Assign Bay" disabled={!bays.some((b) => b.status === 'AVAILABLE')} />
@@ -838,7 +887,7 @@ export default function EmergencyPage() {
         </Modal>
       )}
 
-      {toast && <div className="fixed bottom-5 right-5 z-60 flex max-w-sm items-center gap-2 rounded-2xl bg-slate-800 px-4 py-3 text-xs font-semibold text-white shadow-xl"><CheckCircle2 size={16} className="text-emerald-400" />{toast}</div>}
+      {toast && <div className="fixed bottom-5 right-5 z-60 flex max-w-sm items-center gap-2 rounded-[24px] bg-slate-800 px-4 py-3 text-xs font-semibold text-white shadow-xl"><CheckCircle2 size={16} className="text-emerald-400" />{toast}</div>}
     </div>
   );
 }
@@ -869,7 +918,7 @@ function Select({ value, onChange, options, labels, placeholder, required }: { v
 
 function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
+    <section className="rounded-[32px] border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
       <div className="mb-4">
         <h3 className="text-[12px] font-extrabold text-slate-800">{title}</h3>
         {description && <p className="mt-1 text-[10px] leading-5 text-slate-400">{description}</p>}
@@ -880,14 +929,14 @@ function FormSection({ title, description, children }: { title: string; descript
 }
 
 function SubmitButton({ loading, children }: { loading: boolean; children: ReactNode }) {
-  return <button disabled={loading} type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-3 text-xs font-extrabold text-white disabled:opacity-60">{loading && <Loader2 size={15} className="animate-spin" />}{children}</button>;
+  return <button disabled={loading} type="submit" className="flex w-full items-center justify-center gap-2 rounded-[24px] bg-[#7fc453] px-4 py-3 text-xs font-extrabold text-white disabled:opacity-60">{loading && <Loader2 size={15} className="animate-spin" />}{children}</button>;
 }
 
 function ModalFooter({ onCancel, loading, submitLabel, disabled, danger }: { onCancel: () => void; loading: boolean; submitLabel: string; disabled?: boolean; danger?: boolean }) {
   return (
     <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-      <button type="button" disabled={loading} onClick={onCancel} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-extrabold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">Cancel</button>
-      <button type="submit" disabled={loading || disabled} className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1b7b68] hover:bg-[#176b5b]'}`}>
+      <button type="button" disabled={loading} onClick={onCancel} className="rounded-[24px] border border-slate-200 bg-white px-5 py-3 text-xs font-extrabold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">Cancel</button>
+      <button type="submit" disabled={loading || disabled} className={`inline-flex items-center justify-center gap-2 rounded-[24px] px-5 py-3 text-xs font-extrabold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#7fc453] hover:bg-[#65ab3b]'}`}>
         {loading && <Loader2 size={15} className="animate-spin" />}
         {submitLabel}
       </button>
@@ -901,9 +950,9 @@ function Modal({ title, eyebrow, description, icon, onClose, children }: { title
       <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.24)] sm:max-h-[calc(100dvh-2.5rem)]">
         <div className="shrink-0 border-b border-slate-100 bg-white px-5 py-4 sm:px-6 sm:py-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1b7b68]/10 text-[#1b7b68]">{icon}</div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[24px] bg-[#7fc453]/10 text-[#7fc453]">{icon}</div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#1b7b68]">{eyebrow}</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#7fc453]">{eyebrow}</p>
               <h2 className="mt-0.5 text-base font-extrabold tracking-tight text-slate-800 sm:text-lg">{title}</h2>
               <p className="mt-1 text-[10px] leading-5 text-slate-400">{description}</p>
             </div>
