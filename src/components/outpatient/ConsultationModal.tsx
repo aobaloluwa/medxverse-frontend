@@ -19,6 +19,7 @@ import {
   UserCheck,
   Sparkles,
   User,
+  Lock,
 } from 'lucide-react';
 
 interface Props {
@@ -283,7 +284,7 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
                 {isCompleted ? (
                   <CheckCircle2 className="w-4 h-4 text-[#7fc453]" />
                 ) : !accessible ? (
-                  <span className="text-[10px]">🔒</span>
+                  <Lock className="w-4 h-4 text-slate-300" />
                 ) : (
                   <Icon className={`w-4 h-4 ${isActive ? 'text-[#7fc453]' : 'text-slate-400'}`} />
                 )}
