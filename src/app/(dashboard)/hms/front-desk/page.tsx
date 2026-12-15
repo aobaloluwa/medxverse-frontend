@@ -145,7 +145,7 @@ export default function FrontDeskPage() {
   const [admissionForm, setAdmissionForm] = useState({
     patientId: '',
     admittingDoctorId: '650000000000000000000001',
-    wardId: 'WARD-A',
+    wardId: '',
     bedNumber: '',
     bedType: 'GENERAL',
     admissionReason: '',
