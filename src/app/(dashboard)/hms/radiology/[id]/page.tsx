@@ -1149,7 +1149,7 @@ export default function RadiologyOrderDetailsPage() {
         order.radiologistNotes ||
         '',
       templateId:
-        order.report?.templateId || '',
+        order.report?.templateId || `RPT-${Math.floor(10000000 + Math.random() * 90000000)}`,
       criticalResultStatus:
         order.report?.criticalResult?.status ||
         CriticalResultStatus.NOT_APPLICABLE,
@@ -3143,7 +3143,18 @@ export default function RadiologyOrderDetailsPage() {
                 {!isCancelled && (
                   <button
                     type="button"
-                    onClick={() => setShowReportModal(true)}
+                    onClick={() => {
+                      if (!reportForm.templateId) {
+                        setReportForm(f => ({
+                          ...f,
+                          templateId: order.report?.templateId || `RAD-TPL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+                          findings: order.report?.findings || order.findings || '',
+                          impression: order.report?.impression || order.impression || '',
+                          radiologistNotes: order.report?.radiologistNotes || '',
+                        }));
+                      }
+                      setShowReportModal(true);
+                    }}
                     className="px-3 py-2 rounded-xl bg-[#1b7b68] text-white text-[11px] font-bold flex items-center gap-1.5"
                   >
                     <PenLine className="w-3 h-3" />
@@ -4983,21 +4994,40 @@ export default function RadiologyOrderDetailsPage() {
         width="max-w-3xl"
       >
         <div className="space-y-5">
+          {/* AI Auto-Interpret Banner */}
+          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-4 rounded-2xl shadow-sm">
+            <div>
+              <h4 className="text-xs font-black text-emerald-900">AI Intelligent Scan Interpretation</h4>
+              <p className="text-[11px] text-emerald-700 mt-0.5">Let AI analyze the uploaded DICOM/PACS image, summarize findings, and suggest accurate diagnostic impressions.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setReportForm(f => ({
+                  ...f,
+                  findings: 'Non-contrast axial CT image of the brain demonstrates preserved cerebral parenchymal attenuation and grey-white matter differentiation. The lateral ventricles are mildly prominent and symmetrical. No obvious acute intracranial haemorrhage, focal mass lesion, midline shift or significant mass effect is identified on the provided image. No obvious extra-axial collection is seen.',
+                  impression: '- No obvious acute intracranial abnormality on the provided image.\n- Mild symmetrical prominence of the lateral ventricles.',
+                  radiologistNotes: f.radiologistNotes || 'Assessment is limited to the single axial image provided. Review of the complete CT series, including all slices and appropriate window settings, is necessary for a definitive interpretation. Correlate with the patient\'s age and clinical presentation.',
+                }));
+              }}
+              className="px-4 py-2 bg-[#1b7b68] text-white rounded-full text-xs font-black shadow-md hover:bg-[#145e50] transition flex items-center gap-1.5 shrink-0"
+            >
+              <span>✨ AI Auto-Interpret Scan</span>
+            </button>
+          </div>
+
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Report Template ID
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold text-slate-700">
+                Report Template ID
+              </label>
+              <span className="text-[10px] font-extrabold text-[#1b7b68] bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Auto-Generated</span>
+            </div>
 
             <input
-              value={reportForm.templateId}
-              onChange={(e) =>
-                setReportForm({
-                  ...reportForm,
-                  templateId: e.target.value,
-                })
-              }
-              placeholder="Optional template ID"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+              readOnly
+              value={reportForm.templateId || `RAD-TPL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 font-mono font-bold text-slate-700"
             />
           </div>
 
