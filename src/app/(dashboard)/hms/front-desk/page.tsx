@@ -146,10 +146,59 @@ export default function FrontDeskPage() {
     patientId: '',
     admittingDoctorId: '650000000000000000000001',
     wardId: 'WARD-A',
-    bedNumber: 'A-101',
+    bedNumber: '',
     bedType: 'GENERAL',
     admissionReason: '',
   });
+
+  const [wards, setWards] = useState<any[]>([]);
+  const [beds, setBeds] = useState<any[]>([]);
+  const [loadingBeds, setLoadingBeds] = useState(false);
+
+  const loadWardsAndBeds = async () => {
+    try {
+      const wardsRes = await FrontDeskService.getWards();
+      const fetchedWards = Array.isArray(wardsRes) ? wardsRes : (wardsRes.wards || wardsRes.data || []);
+      setWards(fetchedWards);
+      if (fetchedWards.length > 0 && !admissionForm.wardId) {
+        setAdmissionForm(f => ({ ...f, wardId: fetchedWards[0]._id || fetchedWards[0].id }));
+      }
+    } catch (err) {
+      console.error('Failed to load wards', err);
+    }
+  };
+
+  const loadBedsForWard = async (wardId: string) => {
+    if (!wardId) return;
+    try {
+      setLoadingBeds(true);
+      const bedsRes = await FrontDeskService.getBeds(wardId);
+      const fetchedBeds = Array.isArray(bedsRes) ? bedsRes : (bedsRes.beds || bedsRes.data || []);
+      setBeds(fetchedBeds);
+      const availableBeds = fetchedBeds.filter((b: any) => !b.status || b.status === 'AVAILABLE' || b.status === 'Available');
+      if (availableBeds.length > 0) {
+        setAdmissionForm(f => ({ ...f, bedNumber: availableBeds[0].bedNumber }));
+      } else {
+        setAdmissionForm(f => ({ ...f, bedNumber: '' }));
+      }
+    } catch (err) {
+      console.error('Failed to load beds', err);
+    } finally {
+      setLoadingBeds(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showAdmissionModal) {
+      void loadWardsAndBeds();
+    }
+  }, [showAdmissionModal]);
+
+  useEffect(() => {
+    if (admissionForm.wardId) {
+      void loadBedsForWard(admissionForm.wardId);
+    }
+  }, [admissionForm.wardId]);
 
   const [dischargeSummary, setDischargeSummary] = useState('');
 
@@ -1173,21 +1222,51 @@ export default function FrontDeskPage() {
                     onChange={(e) => setAdmissionForm({ ...admissionForm, wardId: e.target.value })}
                     className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
                   >
-                    <option value="WARD-A">Male Medical (Ward A)</option>
-                    <option value="WARD-B">Female Surgical (Ward B)</option>
-                    <option value="ICU">Intensive Care Unit (ICU)</option>
-                    <option value="MCH">Maternal & Child (MCH)</option>
+                    {wards.length > 0 ? (
+                      wards.map((w: any) => (
+                        <option key={w._id || w.id} value={w._id || w.id}>
+                          {w.name} {w.department ? `(${w.department})` : ''}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="WARD-A">Male Medical (Ward A)</option>
+                        <option value="WARD-B">Female Surgical (Ward B)</option>
+                        <option value="ICU">Intensive Care Unit (ICU)</option>
+                        <option value="MCH">Maternal & Child (MCH)</option>
+                      </>
+                    )}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-600 mb-1">Bed Number</label>
-                  <input
-                    type="text"
+                  <label className="block font-bold text-slate-600 mb-1 flex items-center justify-between">
+                    <span>Bed Number</span>
+                    {loadingBeds && <Loader2 className="w-3 h-3 animate-spin text-[#7fc453]" />}
+                  </label>
+                  <select
                     required
                     value={admissionForm.bedNumber}
                     onChange={(e) => setAdmissionForm({ ...admissionForm, bedNumber: e.target.value })}
-                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium"
-                  />
+                    className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                  >
+                    <option value="">-- Select Available Bed --</option>
+                    {beds
+                      .filter((b: any) => !b.status || b.status === 'AVAILABLE' || b.status === 'Available')
+                      .sort((a: any, b: any) => (a.bedNumber || '').localeCompare(b.bedNumber || ''))
+                      .map((b: any) => (
+                        <option key={b._id || b.id} value={b.bedNumber}>
+                          Bed {b.bedNumber} {b.bedType ? `(${b.bedType})` : ''}
+                        </option>
+                      ))}
+                    {beds.length > 0 && beds.filter((b: any) => !b.status || b.status === 'AVAILABLE' || b.status === 'Available').length === 0 && (
+                      <option value="" disabled>All beds taken / occupied</option>
+                    )}
+                  </select>
+                  {beds.length > 0 && (
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      {beds.filter((b: any) => !b.status || b.status === 'AVAILABLE' || b.status === 'Available').length} available / {beds.length} total beds
+                    </p>
+                  )}
                 </div>
               </div>
 
