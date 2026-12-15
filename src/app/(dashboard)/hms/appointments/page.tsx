@@ -31,6 +31,7 @@ import {
 
 import { AppointmentApiService, API_BASE_URL, getAuthHeaders, getAccessToken } from '@/services/appointment.service';
 import { PatientApiService } from '@/services/patient.service';
+import { departmentService, Department } from '@/services/department.service';
 import {
   IAppointment,
   AppointmentStatus,
@@ -155,6 +156,51 @@ export default function AppointmentsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
   const [authWarning, setAuthWarning] = useState<string | null>(null);
+
+  const [departmentsList, setDepartmentsList] = useState<Department[]>([]);
+  const [isManageDepartmentsOpen, setIsManageDepartmentsOpen] = useState(false);
+  const [newDeptForm, setNewDeptForm] = useState({ name: '', code: '', description: '' });
+  const [deptSubmitting, setDeptSubmitting] = useState(false);
+  const [deptError, setDeptError] = useState<string | null>(null);
+
+  const loadDepartments = useCallback(async () => {
+    try {
+      const list = await departmentService.getDepartments();
+      setDepartmentsList(list);
+    } catch (err) {
+      console.error('Failed to load departments', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDepartments();
+  }, [loadDepartments]);
+
+  const handleCreateDepartment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDeptForm.name.trim()) return;
+    try {
+      setDeptSubmitting(true);
+      setDeptError(null);
+      await departmentService.createDepartment(newDeptForm);
+      setNewDeptForm({ name: '', code: '', description: '' });
+      await loadDepartments();
+    } catch (err: any) {
+      setDeptError(err.message || 'Failed to create department');
+    } finally {
+      setDeptSubmitting(false);
+    }
+  };
+
+  const handleDeleteDepartment = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this department?')) return;
+    try {
+      await departmentService.deleteDepartment(id);
+      await loadDepartments();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete department');
+    }
+  };
 
   const [bookForm, setBookForm] = useState<SmartCreateAppointmentDTO>({
     patientId: '',
@@ -456,9 +502,10 @@ export default function AppointmentsPage() {
   }, [appointments, queue, selectedDate]);
 
   const departments = useMemo(() => {
-    const values = appointments.map((a: any) => a.department).filter(Boolean);
-    return [...new Set(values)] as string[];
-  }, [appointments]);
+    const fromApi = departmentsList.map((d) => d.name);
+    const fromAppointments = appointments.map((a: any) => a.department).filter(Boolean);
+    return [...new Set([...fromApi, ...fromAppointments])] as string[];
+  }, [departmentsList, appointments]);
 
   const getRealAppointmentChartData = () => {
     const resultDays: { dateKey: string; label: string; booked: number; completed: number }[] = [];
@@ -861,8 +908,28 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-600 mb-1">Department</label>
-                <input type="text" placeholder="e.g. Cardiology" value={bookForm.department || ''} onChange={(e) => setBookForm({ ...bookForm, department: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium" />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-slate-600">Department</label>
+                  <button
+                    type="button"
+                    onClick={() => setIsManageDepartmentsOpen(true)}
+                    className="text-xs font-extrabold text-[#7fc453] hover:underline flex items-center gap-1"
+                  >
+                    ⚙️ Setup / Manage Departments
+                  </button>
+                </div>
+                <select
+                  value={bookForm.department || ''}
+                  onChange={(e) => setBookForm({ ...bookForm, department: e.target.value })}
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-bold text-slate-700"
+                >
+                  <option value="">-- Select Department --</option>
+                  {departmentsList.map((dept) => (
+                    <option key={dept._id} value={dept.name}>
+                      {dept.name} {dept.code ? `(${dept.code})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -1020,6 +1087,120 @@ export default function AppointmentsPage() {
                 </div>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: MANAGE DEPARTMENTS */}
+      {isManageDepartmentsOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-xl w-full p-7 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-base flex items-center gap-2">
+                <Building className="w-5 h-5 text-[#7fc453]" /> Manage Hospital Departments
+              </h3>
+              <button onClick={() => setIsManageDepartmentsOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500">
+              Configure and set up the hospital's clinical and administrative departments. These appear in appointment booking and filters.
+            </p>
+
+            {deptError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold">
+                {deptError}
+              </div>
+            )}
+
+            {/* Add Department Form */}
+            <form onSubmit={handleCreateDepartment} className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+              <h4 className="text-xs font-black text-[#0a1a30] uppercase tracking-wider">Add New Department</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Department Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Cardiology"
+                    value={newDeptForm.name}
+                    onChange={(e) => setNewDeptForm({ ...newDeptForm, name: e.target.value })}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl outline-none bg-white font-medium text-xs text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Department Code</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. CARD"
+                    value={newDeptForm.code}
+                    onChange={(e) => setNewDeptForm({ ...newDeptForm, code: e.target.value })}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl outline-none bg-white font-medium text-xs text-slate-800"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Description</label>
+                <input
+                  type="text"
+                  placeholder="Brief description or specialty details"
+                  value={newDeptForm.description}
+                  onChange={(e) => setNewDeptForm({ ...newDeptForm, description: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 rounded-xl outline-none bg-white font-medium text-xs text-slate-800"
+                />
+              </div>
+              <div className="flex justify-end pt-1">
+                <button
+                  type="submit"
+                  disabled={deptSubmitting}
+                  className="px-5 py-2 text-white rounded-full text-xs font-black shadow-sm flex items-center gap-1.5"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
+                >
+                  {deptSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Add Department</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Departments List */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-black text-[#0a1a30] uppercase tracking-wider">Active Departments ({departmentsList.length})</h4>
+              <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                {departmentsList.map((dept) => (
+                  <div key={dept._id} className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-slate-200 transition">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-800 text-xs">{dept.name}</span>
+                        {dept.code && <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-extrabold rounded-md">{dept.code}</span>}
+                      </div>
+                      {dept.description && <p className="text-[11px] text-slate-400 mt-0.5">{dept.description}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDepartment(dept._id)}
+                      className="text-slate-400 hover:text-rose-600 p-1.5 transition rounded-lg hover:bg-rose-50"
+                      title="Delete department"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                {departmentsList.length === 0 && (
+                  <div className="text-center py-6 text-slate-400 text-xs">No departments configured yet.</div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsManageDepartmentsOpen(false)}
+                className="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-full text-xs font-black hover:bg-slate-200 transition"
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}
