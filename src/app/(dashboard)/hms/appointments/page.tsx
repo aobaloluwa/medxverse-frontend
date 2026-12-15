@@ -487,8 +487,9 @@ export default function AppointmentsPage() {
       await AppointmentApiService.checkIn(selectedAppointment._id, checkInForm);
       setIsCheckInModalOpen(false);
       setSelectedAppointment(null);
-      await Promise.all([loadAppointments(), loadQueue()]);
+      await Promise.all([loadAppointments(), loadQueue(), loadChartAppointments()]);
     } catch (err: any) {
+      alert(err.message || 'Check-in failed');
       setFormError(err.message || 'Check-in failed');
     } finally {
       setSubmitting(false);
