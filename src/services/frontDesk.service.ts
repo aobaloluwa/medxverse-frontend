@@ -180,7 +180,7 @@ export const FrontDeskService = {
   async dischargePatient(admissionId: string, dischargeSummary: string) {
     return requestJson<any>(
       `${API_BASE_URL}/admissions/${encodeURIComponent(admissionId)}/discharge`,
-      { method: 'POST', body: JSON.stringify({ dischargeSummary }) },
+      { method: 'PATCH', body: JSON.stringify({ dischargeSummary }) },
       'Failed to discharge patient'
     );
   },

@@ -36,6 +36,6 @@ export const ipdService = {
   },
 
   dischargePatient: async (admissionId: string, payload: any) => {
-    return apiClient.post(`/ipd/admissions/${admissionId}/discharge`, payload);
+    return apiClient.patch(`/ipd/admissions/${admissionId}/discharge`, payload);
   },
 };
