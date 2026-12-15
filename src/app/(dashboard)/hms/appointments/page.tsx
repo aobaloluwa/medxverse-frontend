@@ -915,7 +915,7 @@ export default function AppointmentsPage() {
                     onClick={() => setIsManageDepartmentsOpen(true)}
                     className="text-xs font-extrabold text-[#7fc453] hover:underline flex items-center gap-1"
                   >
-                    ⚙️ Setup / Manage Departments
+                    Setup / Manage Departments
                   </button>
                 </div>
                 <select
