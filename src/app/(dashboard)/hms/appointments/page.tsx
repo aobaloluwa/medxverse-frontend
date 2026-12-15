@@ -136,6 +136,7 @@ const STATUS_BADGE_STYLES: Record<AppointmentStatus, string> = {
 
 export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState<IAppointment[]>([]);
+  const [chartAppointments, setChartAppointments] = useState<IAppointment[]>([]);
   const [queue, setQueue] = useState<IQueueTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [queueLoading, setQueueLoading] = useState(true);
@@ -150,6 +151,22 @@ export default function AppointmentsPage() {
   const [queuePriority, setQueuePriority] = useState<string>('ALL');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  const loadChartAppointments = useCallback(async () => {
+    try {
+      const query: Record<string, unknown> = { limit: 200 };
+      if (selectedDepartment) query.department = selectedDepartment;
+      if (selectedDoctor) query.doctorId = selectedDoctor;
+      const res = await AppointmentApiService.getAppointments(query as any);
+      setChartAppointments(Array.isArray(res?.appointments) ? res.appointments : []);
+    } catch (err) {
+      console.error('Failed to load chart appointments', err);
+    }
+  }, [selectedDepartment, selectedDoctor]);
+
+  useEffect(() => {
+    void loadChartAppointments();
+  }, [loadChartAppointments]);
 
   const [isBookModalOpen, setIsBookModalOpen] = useState(false);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
@@ -533,7 +550,7 @@ export default function AppointmentsPage() {
       map.set(item.dateKey, { booked: 0, completed: 0 });
     });
 
-    appointments.forEach((a: any) => {
+    chartAppointments.forEach((a: any) => {
       const dateVal = a.appointmentDate || a.createdAt;
       if (dateVal) {
         const dateKey = new Date(dateVal).toISOString().slice(0, 10);
@@ -721,7 +738,7 @@ export default function AppointmentsPage() {
             <option value="">All departments</option>
             {departments.map((department) => <option key={department} value={department}>{department}</option>)}
           </select>
-          <button onClick={() => { void loadAppointments(); void loadQueue(); }} className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm" title="Refresh">
+          <button onClick={() => { void loadAppointments(); void loadQueue(); void loadChartAppointments(); }} className="p-3 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-slate-700 rounded-full transition shadow-sm" title="Refresh">
             <RefreshCw className={`w-4 h-4 ${loading || queueLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
