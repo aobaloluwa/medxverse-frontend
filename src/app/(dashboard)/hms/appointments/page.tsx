@@ -49,6 +49,17 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 const MAIN_COLOR = '#7fc453';
 const SECONDARY_COLOR = '#0a1a30';
 
+const REASON_TEMPLATES = [
+  'Routine Follow-up Consultation',
+  'General Medical Consultation',
+  'Chronic Condition Management & Review',
+  'Acute Symptoms / Urgent Evaluation',
+  'Prescription & Medication Refill',
+  'Pre-operative Clinical Assessment',
+  'Post-surgical Recovery Follow-up',
+  'Diagnostic Test & Lab Results Review',
+];
+
 interface SmartCreateAppointmentDTO extends CreateAppointmentDTO {
   department?: string;
   priority?: QueuePriority;
@@ -933,8 +944,23 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-600 mb-1">Reason for Visit</label>
-                <textarea rows={2} value={bookForm.reason || ''} onChange={(e) => setBookForm({ ...bookForm, reason: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium" />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-slate-600">Reason for Visit</label>
+                  <span className="text-[10px] font-bold text-slate-400">Click template to apply</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {REASON_TEMPLATES.map((tmpl) => (
+                    <button
+                      key={tmpl}
+                      type="button"
+                      onClick={() => setBookForm({ ...bookForm, reason: tmpl })}
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-[#7fc453]/20 text-slate-600 hover:text-slate-900 rounded-full text-[10px] font-bold transition border border-slate-200/80"
+                    >
+                      {tmpl}
+                    </button>
+                  ))}
+                </div>
+                <textarea rows={2} value={bookForm.reason || ''} onChange={(e) => setBookForm({ ...bookForm, reason: e.target.value })} placeholder="Select template above or type reason..." className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium text-xs text-slate-800" />
               </div>
 
               <div className="pt-4 flex justify-end gap-3">
