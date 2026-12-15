@@ -843,13 +843,14 @@ export default function FrontDeskPage() {
                     <th className="pb-4">Ward / Bed</th>
                     <th className="pb-4">Reason</th>
                     <th className="pb-4">Admitted At</th>
-                    <th className="pb-4 pr-4 text-right">Status</th>
+                    <th className="pb-4">Status</th>
+                    <th className="pb-4 pr-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {admissions.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                      <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
                         No active IPD admissions recorded.
                       </td>
                     </tr>
@@ -860,7 +861,19 @@ export default function FrontDeskPage() {
                         <td className="py-4 text-slate-600 font-semibold">{a.wardId} ({a.bedNumber})</td>
                         <td className="py-4 text-slate-600">{a.admissionReason || 'General Admission'}</td>
                         <td className="py-4 text-slate-500">{new Date(a.createdAt || Date.now()).toLocaleDateString()}</td>
-                        <td className="py-4 pr-4 text-right font-black text-emerald-600">{a.status || 'ADMITTED'}</td>
+                        <td className="py-4 font-black text-emerald-600">{a.status || 'ADMITTED'}</td>
+                        <td className="py-4 pr-4 text-right">
+                          {(!a.status || a.status === 'ADMITTED') ? (
+                            <button
+                              onClick={() => { setSelectedAdmission(a); setShowDischargeModal(true); }}
+                              className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-full transition text-[11px]"
+                            >
+                              Discharge
+                            </button>
+                          ) : (
+                            <span className="text-slate-400 font-bold text-[11px]">Discharged</span>
+                          )}
+                        </td>
                       </tr>
                     ))
                   )}
