@@ -349,4 +349,10 @@ export const RadiologyApiService = {
       }),
     });
   },
+
+  async aiInterpret(id: string): Promise<{ findings: string; impression: string; radiologistNotes: string; templateId: string }> {
+    return request<{ findings: string; impression: string; radiologistNotes: string; templateId: string }>(`/${id}/ai-interpret`, {
+      method: 'POST',
+    });
+  },
 };

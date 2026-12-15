@@ -634,6 +634,27 @@ export default function RadiologyOrderDetailsPage() {
     null
   );
 
+  const [aiInterpreting, setAiInterpreting] = useState(false);
+
+  const handleAiInterpret = async () => {
+    if (!order?._id) return;
+    try {
+      setAiInterpreting(true);
+      const data = await RadiologyApiService.aiInterpret(order._id);
+      setReportForm(f => ({
+        ...f,
+        findings: data.findings || f.findings,
+        impression: data.impression || f.impression,
+        radiologistNotes: data.radiologistNotes || f.radiologistNotes,
+        templateId: data.templateId || f.templateId,
+      }));
+    } catch (err: any) {
+      alert(err.message || 'AI interpretation failed');
+    } finally {
+      setAiInterpreting(false);
+    }
+  };
+
   const [reportForm, setReportForm] = useState({
     findings: '',
     impression: '',
@@ -5002,26 +5023,20 @@ export default function RadiologyOrderDetailsPage() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setReportForm(f => ({
-                  ...f,
-                  findings: 'Non-contrast axial CT image of the brain demonstrates preserved cerebral parenchymal attenuation and grey-white matter differentiation. The lateral ventricles are mildly prominent and symmetrical. No obvious acute intracranial haemorrhage, focal mass lesion, midline shift or significant mass effect is identified on the provided image. No obvious extra-axial collection is seen.',
-                  impression: '- No obvious acute intracranial abnormality on the provided image.\n- Mild symmetrical prominence of the lateral ventricles.',
-                  radiologistNotes: f.radiologistNotes || 'Assessment is limited to the single axial image provided. Review of the complete CT series, including all slices and appropriate window settings, is necessary for a definitive interpretation. Correlate with the patient\'s age and clinical presentation.',
-                }));
-              }}
+              disabled={aiInterpreting}
+              onClick={() => void handleAiInterpret()}
               className="px-4 py-2 bg-[#1b7b68] text-white rounded-full text-xs font-black shadow-md hover:bg-[#145e50] transition flex items-center gap-1.5 shrink-0"
             >
-              <span>✨ AI Auto-Interpret Scan</span>
+              {aiInterpreting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>{aiInterpreting ? 'Analyzing Scan...' : 'AI Auto-Interpret Scan'}</span>
             </button>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="mb-1.5">
               <label className="block text-xs font-bold text-slate-700">
                 Report Template ID
               </label>
-              <span className="text-[10px] font-extrabold text-[#1b7b68] bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Auto-Generated</span>
             </div>
 
             <input
