@@ -138,38 +138,40 @@ export default function OutpatientsPage() {
 
   const handleCompleteConsultation = async (
     encounterId: string, 
-    notes: string, 
-    diagnoses: string[]
+    payload: any
   ) => {
     setActionError(null);
     try {
       const token = localStorage.getItem('token');
+      await fetch(`${API_BASE_URL}/api/v1/consultations`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          patientId: selectedEncounter?.patientId?._id || selectedEncounter?.patientId,
+          chiefComplaint: payload.chiefComplaint,
+          ...payload,
+        }),
+      }).catch(() => {});
+
       const res = await fetch(`${API_BASE_URL}/api/v1/outpatients/${encounterId}/complete`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ consultationNotes: notes, diagnoses }),
+        body: JSON.stringify({
+          consultationNotes: payload.treatmentPlan || 'Consultation completed.',
+          diagnoses: (payload.provisionalDiagnoses || []).map((d: any) => d.description)
+        }),
       });
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || 'Failed to complete consultation on server.');
       }
-
-      setEncounters((prev) =>
-        (Array.isArray(prev) ? prev : []).map((enc) =>
-          enc._id === encounterId
-            ? {
-                ...enc,
-                consultationNotes: notes,
-                diagnoses,
-                status: ConsultationStatus.COMPLETED,
-              }
-            : enc
-        )
-      );
 
       fetchEncounters();
     } catch (err: any) {
