@@ -33,6 +33,39 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const tabs = ['triage', 'history', 'exam', 'diagnosis', 'treatment', 'disposition', 'sign'];
+  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+
+  const isStepAccessible = (tabId: string) => {
+    const idx = tabs.indexOf(tabId);
+    if (idx === 0) return true;
+    const prevTab = tabs[idx - 1];
+    return completedSteps.includes(prevTab) || completedSteps.includes(tabId);
+  };
+
+  const handleNextStep = () => {
+    if (activeTab === 'triage') {
+      if (!form.bpSystolic || !form.pulseRate || !form.temperature) {
+        setErrorMessage('Please complete vital signs before proceeding to the next stage.');
+        return;
+      }
+    }
+    if (activeTab === 'history') {
+      if (!form.chiefComplaint.trim()) {
+        setErrorMessage('Please provide a Chief Complaint before proceeding to the next stage.');
+        return;
+      }
+    }
+    setErrorMessage(null);
+    if (!completedSteps.includes(activeTab)) {
+      setCompletedSteps([...completedSteps, activeTab]);
+    }
+    const idx = tabs.indexOf(activeTab);
+    if (idx < tabs.length - 1) {
+      setActiveTab(tabs[idx + 1] as any);
+    }
+  };
+
   // Form state capturing all 17 clinical sections
   const [form, setForm] = useState({
     visitType: 'New',
@@ -137,6 +170,8 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
   useEffect(() => {
     if (isOpen && encounter) {
       setErrorMessage(null);
+      setCompletedSteps([]);
+      setActiveTab('triage');
       if (encounter.chiefComplaint) {
         setForm(f => ({ ...f, chiefComplaint: encounter.chiefComplaint }));
       }
@@ -155,9 +190,8 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!form.chiefComplaint.trim()) {
-      setErrorMessage('Please provide a Chief Complaint.');
-      setActiveTab('history');
+    if (!completedSteps.includes('disposition')) {
+      setErrorMessage('Please complete all preceding consultation stages before signing.');
       return;
     }
 
@@ -214,7 +248,7 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
           </div>
         )}
 
-        {/* Step Navigation Tabs */}
+        {/* Step Navigation Tabs (Strictly Locked until previous completed) */}
         <div className="flex items-center gap-1.5 my-5 bg-slate-50 p-1.5 rounded-2xl shrink-0 overflow-x-auto border border-slate-200/60">
           {[
             { id: 'triage', label: '1. Triage & Vitals', icon: Activity },
@@ -227,16 +261,32 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
+            const isCompleted = completedSteps.includes(tab.id);
+            const accessible = isStepAccessible(tab.id);
+
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id as any)}
+                disabled={!accessible}
+                onClick={() => {
+                  if (accessible) setActiveTab(tab.id as any);
+                }}
                 className={`px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 whitespace-nowrap ${
-                  isActive ? 'bg-[#0a1a30] text-white shadow-md' : 'text-slate-600 hover:bg-slate-200/60'
+                  isActive
+                    ? 'bg-[#0a1a30] text-white shadow-md'
+                    : accessible
+                    ? 'text-slate-700 hover:bg-slate-200/60'
+                    : 'text-slate-300 bg-slate-100/50 cursor-not-allowed'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-[#7fc453]' : 'text-slate-400'}`} />
+                {isCompleted ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#7fc453]" />
+                ) : !accessible ? (
+                  <span className="text-[10px]">🔒</span>
+                ) : (
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#7fc453]' : 'text-slate-400'}`} />
+                )}
                 {tab.label}
               </button>
             );
@@ -606,9 +656,9 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
                 <button
                   type="button"
                   onClick={() => {
-                    const tabs = ['triage', 'history', 'exam', 'diagnosis', 'treatment', 'disposition', 'sign'];
-                    const idx = tabs.indexOf(activeTab);
-                    if (idx > 0) setActiveTab(tabs[idx - 1] as any);
+                    const tabsList = ['triage', 'history', 'exam', 'diagnosis', 'treatment', 'disposition', 'sign'];
+                    const idx = tabsList.indexOf(activeTab);
+                    if (idx > 0) setActiveTab(tabsList[idx - 1] as any);
                   }}
                   className="px-6 py-3 text-xs font-bold rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                 >
@@ -618,15 +668,11 @@ export function ConsultationModal({ encounter, isOpen, onClose, onSubmit }: Prop
               {activeTab !== 'sign' ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    const tabs = ['triage', 'history', 'exam', 'diagnosis', 'treatment', 'disposition', 'sign'];
-                    const idx = tabs.indexOf(activeTab);
-                    if (idx < tabs.length - 1) setActiveTab(tabs[idx + 1] as any);
-                  }}
+                  onClick={handleNextStep}
                   className="px-6 py-3 text-xs font-black rounded-full text-white shadow-md transition-all"
                   style={{ backgroundColor: '#0a1a30' }}
                 >
-                  Next Step
+                  Next Step (Complete Stage)
                 </button>
               ) : (
                 <button
