@@ -1513,6 +1513,59 @@ export default function FrontDeskPage() {
           </div>
         </div>
       )}
+
+      {/* MODAL: DISCHARGE */}
+      {showDischargeModal && selectedAdmission && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-[32px] max-w-md w-full p-7 space-y-4 shadow-2xl border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-black text-[#0a1a30] text-sm flex items-center gap-2">
+                <BedDouble className="w-4 h-4 text-rose-600" /> Discharge Patient from IPD
+              </h3>
+              <button onClick={() => setShowDischargeModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleDischargePatient} className="space-y-3 text-xs">
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
+                <p className="font-bold text-[#0a1a30]">Patient: {renderPatientName(selectedAdmission)}</p>
+                <p className="text-slate-500">Ward/Bed: {selectedAdmission.wardId} ({selectedAdmission.bedNumber})</p>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Discharge Summary & Notes</label>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Enter discharge condition, prescription, and follow-up notes..."
+                  value={dischargeSummary}
+                  onChange={(e) => setDischargeSummary(e.target.value)}
+                  className="w-full p-3 border border-slate-200 rounded-2xl outline-none bg-slate-50 font-medium text-xs text-slate-800"
+                />
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowDischargeModal(false)}
+                  className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-full font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-6 py-2.5 text-white rounded-full font-black shadow-md flex items-center gap-2"
+                  style={{ backgroundColor: SECONDARY_COLOR }}
+                >
+                  {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{actionLoading ? 'Discharging...' : 'Confirm Discharge'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
