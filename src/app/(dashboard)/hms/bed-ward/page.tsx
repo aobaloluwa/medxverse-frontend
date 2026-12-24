@@ -614,7 +614,7 @@ export default function BedWardCommandCenterPage() {
         if (!cancelled) setPatientResults(response.patients || []);
       } catch {
         if (!cancelled) setPatientResults([]);
-      } font-bold {
+      } finally {
         if (!cancelled) setPatientSearching(false);
       }
     }, 250);
