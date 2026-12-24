@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { StaffApiService } from '@/services/staff.service';
 import {
@@ -19,6 +19,8 @@ import {
   UserRound,
   Users,
   X,
+  Check,
+  Zap,
 } from 'lucide-react';
 
 const DEFAULT_HOST = 'https://medxverse-backend.onrender.com';
@@ -31,6 +33,9 @@ const RAW_API_BASE_URL = (
 const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api/v1')
   ? RAW_API_BASE_URL
   : `${RAW_API_BASE_URL}/api/v1`;
+
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
 
 enum SurgeryStatus {
   SCHEDULED = 'SCHEDULED',
@@ -229,31 +234,31 @@ const statusConfig: Record<
 > = {
   [SurgeryStatus.SCHEDULED]: {
     label: 'Scheduled',
-    className: 'bg-blue-50 text-blue-700 border-blue-100',
+    className: 'bg-blue-50 text-blue-700 border border-blue-200/60',
   },
   [SurgeryStatus.PRE_OP_PREPARATION]: {
     label: 'Pre-Op',
-    className: 'bg-amber-50 text-amber-700 border-amber-100',
+    className: 'bg-amber-50 text-amber-700 border border-amber-200/60',
   },
   [SurgeryStatus.IN_PROGRESS]: {
     label: 'In Progress',
-    className: 'bg-purple-50 text-purple-700 border-purple-100',
+    className: 'bg-purple-50 text-purple-700 border border-purple-200/60',
   },
   [SurgeryStatus.RECOVERY]: {
     label: 'Recovery',
-    className: 'bg-cyan-50 text-cyan-700 border-cyan-100',
+    className: 'bg-cyan-50 text-cyan-700 border border-cyan-200/60',
   },
   [SurgeryStatus.COMPLETED]: {
     label: 'Completed',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
   },
   [SurgeryStatus.CANCELLED]: {
     label: 'Cancelled',
-    className: 'bg-rose-50 text-rose-700 border-rose-100',
+    className: 'bg-rose-50 text-rose-700 border border-rose-200/60',
   },
   [SurgeryStatus.POSTPONED]: {
     label: 'Postponed',
-    className: 'bg-slate-100 text-slate-600 border-slate-200',
+    className: 'bg-slate-100 text-slate-600 border border-slate-200/60',
   },
 };
 
@@ -263,15 +268,15 @@ const urgencyConfig: Record<
 > = {
   [UrgencyLevel.ELECTIVE]: {
     label: 'Elective',
-    className: 'bg-slate-100 text-slate-600 border-slate-200',
+    className: 'bg-slate-100 text-slate-600 border border-slate-200/60',
   },
   [UrgencyLevel.URGENT]: {
     label: 'Urgent',
-    className: 'bg-orange-50 text-orange-700 border-orange-100',
+    className: 'bg-orange-50 text-orange-700 border border-orange-200/60',
   },
   [UrgencyLevel.EMERGENCY]: {
     label: 'Emergency',
-    className: 'bg-rose-50 text-rose-700 border-rose-100',
+    className: 'bg-rose-50 text-rose-700 border border-rose-200/60',
   },
 };
 
@@ -294,9 +299,10 @@ const normalizeObjectId = (value?: string): string | undefined => {
   if (!value) return undefined;
 
   const trimmed = value.trim();
-  const raw = trimmed.match(/ObjectId\(\s*['\"]?([0-9a-fA-F]{24})['\"]?\s*\)/)?.[1]
-    || trimmed.match(/^([0-9a-fA-F]{24})$/)?.[1]
-    || trimmed.match(/([0-9a-fA-F]{24})/)?.[1];
+  const raw =
+    trimmed.match(/ObjectId\(\s*['\"]?([0-9a-fA-F]{24})['\"]?\s*\)/)?.[1] ||
+    trimmed.match(/^([0-9a-fA-F]{24})$/)?.[1] ||
+    trimmed.match(/([0-9a-fA-F]{24})/)?.[1];
 
   return raw ? raw.toLowerCase() : undefined;
 };
@@ -332,7 +338,8 @@ const extractRefId = (value: unknown): string | undefined => {
     const nestedRef = extractRefId(nestedId);
     if (nestedRef) return nestedRef;
 
-    const rawString = typeof record.toString === 'function' ? record.toString() : '';
+    const rawString =
+      typeof record.toString === 'function' ? record.toString() : '';
     const normalizedString = normalizeObjectId(rawString);
     if (normalizedString) {
       return normalizedString;
@@ -351,7 +358,9 @@ const resolveStaffMember = (
   const valueId = extractRefId(value);
 
   if (valueId && staffList.length > 0) {
-    const match = staffList.find((candidate) => extractRefId(candidate._id) === valueId);
+    const match = staffList.find(
+      (candidate) => extractRefId(candidate._id) === valueId
+    );
     if (match) return match;
   }
 
@@ -366,7 +375,7 @@ const resolveStaffMember = (
 };
 
 const inputClass =
-  'w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1b7b68]/20 focus:border-[#1b7b68]';
+  'w-full px-4 py-3 text-xs rounded-2xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all shadow-sm';
 
 type VitalsFormState = Record<string, string> & {
   bpSystolic: string;
@@ -431,21 +440,16 @@ export default function SurgeryCaseDetailsPage() {
     try {
       const token = localStorage.getItem('token');
 
-      const res = await fetch(
-        `${API_BASE_URL}/surgery/${caseId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const res = await fetch(`${API_BASE_URL}/surgery/${caseId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       const json = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(
-          json?.message || 'Failed to load surgical case.'
-        );
+        throw new Error(json?.message || 'Failed to load surgical case.');
       }
 
       const data = json?.data || json;
@@ -460,9 +464,7 @@ export default function SurgeryCaseDetailsPage() {
       setPostOpNotes(data.postOpNotes || '');
     } catch (error: any) {
       console.error(error);
-      setActionError(
-        error?.message || 'Unable to load surgical case.'
-      );
+      setActionError(error?.message || 'Unable to load surgical case.');
       setSurgeryCase(null);
     } finally {
       setLoading(false);
@@ -564,20 +566,24 @@ export default function SurgeryCaseDetailsPage() {
     resolveStaffMember(surgeryCase?.leadSurgeonId, staff) || leadSurgeon;
 
   const surgeonName = resolvedLeadSurgeon
-    ? `${resolvedLeadSurgeon.firstName || ''} ${resolvedLeadSurgeon.lastName || ''}`.trim() || 'Assigned Surgeon'
+    ? `${resolvedLeadSurgeon.firstName || ''} ${resolvedLeadSurgeon.lastName || ''}`.trim() ||
+      'Assigned Surgeon'
     : 'Assigned Surgeon';
 
   const request = async (url: string, options: RequestInit = {}) => {
     const token = localStorage.getItem('token');
 
-    const res = await fetch(`${API_BASE_URL}${url.startsWith('/') ? url : `/${url}`}`, {
-      ...options,
-      headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        Authorization: `Bearer ${token}`,
-        ...(options.headers || {}),
-      },
-    });
+    const res = await fetch(
+      `${API_BASE_URL}${url.startsWith('/') ? url : `/${url}`}`,
+      {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {}),
+        },
+      }
+    );
 
     const json = await res.json().catch(() => ({}));
 
@@ -595,13 +601,10 @@ export default function SurgeryCaseDetailsPage() {
     setActionError(null);
 
     try {
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/pre-op`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify(preOpForm),
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/pre-op`, {
+        method: 'PATCH',
+        body: JSON.stringify(preOpForm),
+      });
 
       setSurgeryCase(updated);
       setPreOpForm(updated.preOpAssessment || {});
@@ -620,13 +623,10 @@ export default function SurgeryCaseDetailsPage() {
     setActionError(null);
 
     try {
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/consent`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify(consentForm),
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/consent`, {
+        method: 'PATCH',
+        body: JSON.stringify(consentForm),
+      });
 
       setSurgeryCase(updated);
       setConsentForm(updated.consent || {});
@@ -682,13 +682,10 @@ export default function SurgeryCaseDetailsPage() {
           ])
       );
 
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/vitals`,
-        {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/vitals`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
 
       setSurgeryCase(updated);
 
@@ -772,8 +769,6 @@ export default function SurgeryCaseDetailsPage() {
   const startSurgery = async () => {
     if (!surgeryCase) return;
 
-    // A surgery can only be started once. Once it has reached recovery,
-    // completed, or cancelled, starting it again is permanently blocked.
     if (
       surgeryCase.status === SurgeryStatus.IN_PROGRESS ||
       surgeryCase.status === SurgeryStatus.RECOVERY ||
@@ -787,12 +782,9 @@ export default function SurgeryCaseDetailsPage() {
     setActionError(null);
 
     try {
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/start`,
-        {
-          method: 'PATCH',
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/start`, {
+        method: 'PATCH',
+      });
 
       setSurgeryCase(updated);
     } catch (error: any) {
@@ -815,15 +807,12 @@ export default function SurgeryCaseDetailsPage() {
     setActionError(null);
 
     try {
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/cancel`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            cancellationReason: reason.trim(),
-          }),
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          cancellationReason: reason.trim(),
+        }),
+      });
 
       setSurgeryCase(updated);
     } catch (error: any) {
@@ -840,21 +829,18 @@ export default function SurgeryCaseDetailsPage() {
     setActionError(null);
 
     try {
-      const updated = await request(
-        `/surgery/${surgeryCase._id}/complete`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            anesthesiaNotes: anaesthesiaNotes,
-            postOpNotes,
-            intraopDocs: {
-              ...intraopForm,
-              consumablesUsed: consumables,
-              equipmentChecklist: equipment,
-            },
-          }),
-        }
-      );
+      const updated = await request(`/surgery/${surgeryCase._id}/complete`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          anesthesiaNotes: anaesthesiaNotes,
+          postOpNotes,
+          intraopDocs: {
+            ...intraopForm,
+            consumablesUsed: consumables,
+            equipmentChecklist: equipment,
+          },
+        }),
+      });
 
       setSurgeryCase(updated);
       setIntraopForm(updated.intraopDocs || {});
@@ -871,9 +857,9 @@ export default function SurgeryCaseDetailsPage() {
     return (
       <div className="min-h-screen bg-slate-50/50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-7 h-7 text-[#1b7b68] animate-spin" />
-          <p className="text-xs font-semibold text-slate-400">
-            Loading surgical case...
+          <Loader2 className="w-8 h-8 text-[#7fc453] animate-spin" />
+          <p className="text-xs font-bold text-slate-500">
+            Loading surgical case details...
           </p>
         </div>
       </div>
@@ -882,23 +868,23 @@ export default function SurgeryCaseDetailsPage() {
 
   if (!surgeryCase) {
     return (
-      <div className="min-h-screen bg-slate-50/50 p-6">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen bg-slate-50/50 p-6 font-sans">
+        <div className="max-w-4xl mx-auto space-y-4">
           <button
             onClick={() => router.push('/hms/surgery')}
-            className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#1b7b68] mb-6"
+            className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#0a1a30]"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Surgery
+            Back to Surgery & OT Hub
           </button>
 
-          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-10 text-center">
+          <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-10 text-center">
             <AlertCircle className="w-10 h-10 text-rose-400 mx-auto mb-3" />
-            <h2 className="text-sm font-extrabold text-slate-800">
-              Surgical case not found
+            <h2 className="text-lg font-black text-[#0a1a30]">
+              Surgical Case Not Found
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
-              {actionError || 'Unable to load this surgical case.'}
+            <p className="text-xs text-slate-400 mt-1 font-medium">
+              {actionError || 'Unable to load this surgical case record.'}
             </p>
           </div>
         </div>
@@ -979,339 +965,336 @@ export default function SurgeryCaseDetailsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 font-sans text-slate-800 p-6">
-      <div className="max-w-[1500px] mx-auto space-y-5">
-        {actionError && (
-          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-3">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{actionError}</span>
-            <button
-              onClick={() => setActionError(null)}
-              className="ml-auto p-1 rounded-lg hover:bg-rose-100"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        <div className="flex items-center gap-3">
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
+      {/* Action Error Alert */}
+      {actionError && (
+        <div className="p-4 rounded-3xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-3">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span className="font-medium">{actionError}</span>
           <button
-            onClick={() => router.push('/hms/surgery')}
-            className="w-10 h-10 rounded-2xl bg-white border border-slate-100 shadow-sm flex items-center justify-center text-slate-500 hover:text-[#1b7b68] hover:bg-[#e8f5f3]"
+            onClick={() => setActionError(null)}
+            className="ml-auto p-1 rounded-lg hover:bg-rose-100"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <X className="w-4 h-4" />
           </button>
-
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Operating Theatre
-            </p>
-
-            <div className="flex items-center gap-2 mt-0.5">
-              <h1 className="text-xl font-extrabold">Surgical Case</h1>
-
-              <span className="bg-[#e8f5f3] text-[#1b7b68] text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">
-                Case Details
-              </span>
-            </div>
-          </div>
         </div>
+      )}
 
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
-              <img
-                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                  patientName
-                )}`}
-                alt={patientName}
-                className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200/60"
-              />
+      {/* Top Header & Breadcrumb */}
+      <div className="flex items-center gap-3 px-1">
+        <button
+          onClick={() => router.push('/hms/surgery')}
+          className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:text-white hover:bg-[#7fc453] transition"
+          title="Back to Surgery Hub"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-extrabold">
-                    {surgeryCase.procedureName}
-                  </h2>
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
+          <span>Home</span>
+          <span className="text-slate-300">❯</span>
+          <span className="hover:underline cursor-pointer" onClick={() => router.push('/hms/surgery')}>Surgery & OT</span>
+          <span className="text-slate-300">❯</span>
+          <span className="text-slate-800 font-extrabold">Case Details</span>
+        </div>
+      </div>
 
-                  <span
-                    className={`px-3 py-1 rounded-full border text-[10px] font-bold uppercase ${urgency.className}`}
-                  >
-                    {urgency.label}
+      {/* Case Header Card */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <img
+              src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+                patientName
+              )}`}
+              alt={patientName}
+              className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200/60 shrink-0"
+            />
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-black text-[#0a1a30]">
+                  {surgeryCase.procedureName}
+                </h1>
+
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase ${urgency.className}`}
+                >
+                  {urgency.label}
+                </span>
+
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase ${status.className}`}
+                >
+                  {status.label}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-400 font-medium">
+                <span className="font-extrabold text-slate-700">
+                  Patient: {patientName}
+                </span>
+
+                <span>
+                  MRN:{' '}
+                  <span className="font-mono text-slate-600 font-bold">
+                    {patient?.mrn || 'N/A'}
                   </span>
+                </span>
 
-                  <span
-                    className={`px-3 py-1 rounded-full border text-[10px] font-bold uppercase ${status.className}`}
-                  >
-                    {status.label}
+                <span>
+                  Case ID:{' '}
+                  <span className="font-mono text-slate-600 font-bold">
+                    {surgeryCase._id}
                   </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-400">
-                  <span className="font-semibold text-slate-600">
-                    {patientName}
-                  </span>
-
-                  <span>
-                    MRN:{' '}
-                    <span className="font-mono">
-                      {patient?.mrn || 'N/A'}
-                    </span>
-                  </span>
-
-                  <span>
-                    Case ID:{' '}
-                    <span className="font-mono">
-                      {surgeryCase._id}
-                    </span>
-                  </span>
-                </div>
+                </span>
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center gap-2">
-              {surgeryCase.status !== SurgeryStatus.IN_PROGRESS && (
-                <button
-                  type="button"
-                  disabled={
-                    actionLoading ||
-                    surgeryCase.status === SurgeryStatus.RECOVERY ||
-                    surgeryCase.status === SurgeryStatus.COMPLETED ||
-                    surgeryCase.status === SurgeryStatus.CANCELLED
-                  }
-                  onClick={startSurgery}
-                  className="px-4 py-2.5 bg-[#1b7b68] hover:bg-[#145f50] disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-70 text-white text-xs font-bold rounded-2xl flex items-center gap-2"
-                  title={
-                    surgeryCase.status === SurgeryStatus.RECOVERY
-                      ? 'This surgery has already ended and cannot be started again.'
-                      : surgeryCase.status === SurgeryStatus.COMPLETED
-                      ? 'This surgery is already completed.'
-                      : surgeryCase.status === SurgeryStatus.CANCELLED
-                      ? 'This surgery was cancelled.'
-                      : undefined
-                  }
-                >
-                  {actionLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Activity className="w-4 h-4" />
-                  )}
-                  {surgeryCase.status === SurgeryStatus.RECOVERY
-                    ? 'Surgery Ended'
-                    : surgeryCase.status === SurgeryStatus.COMPLETED
-                    ? 'Surgery Completed'
-                    : surgeryCase.status === SurgeryStatus.CANCELLED
-                    ? 'Surgery Cancelled'
-                    : 'Start Surgery'}
-                </button>
-              )}
+          <div className="flex items-center gap-3">
+            {surgeryCase.status !== SurgeryStatus.IN_PROGRESS && (
+              <button
+                type="button"
+                disabled={
+                  actionLoading ||
+                  surgeryCase.status === SurgeryStatus.RECOVERY ||
+                  surgeryCase.status === SurgeryStatus.COMPLETED ||
+                  surgeryCase.status === SurgeryStatus.CANCELLED
+                }
+                onClick={startSurgery}
+                className="px-6 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ backgroundColor: MAIN_COLOR }}
+              >
+                {actionLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Activity className="w-4 h-4" />
+                )}
+                {surgeryCase.status === SurgeryStatus.RECOVERY
+                  ? 'Surgery Ended'
+                  : surgeryCase.status === SurgeryStatus.COMPLETED
+                  ? 'Surgery Completed'
+                  : surgeryCase.status === SurgeryStatus.CANCELLED
+                  ? 'Surgery Cancelled'
+                  : 'Start Surgery'}
+              </button>
+            )}
 
-              {surgeryCase.status === SurgeryStatus.IN_PROGRESS && (
+            {surgeryCase.status === SurgeryStatus.IN_PROGRESS && (
+              <button
+                disabled={actionLoading}
+                onClick={completeSurgery}
+                className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-full shadow-lg shadow-emerald-600/30 transition active:scale-95 flex items-center gap-2 disabled:opacity-50"
+              >
+                {actionLoading && (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                )}
+                Complete Surgery
+              </button>
+            )}
+
+            {surgeryCase.status !== SurgeryStatus.COMPLETED &&
+              surgeryCase.status !== SurgeryStatus.CANCELLED && (
                 <button
                   disabled={actionLoading}
-                  onClick={completeSurgery}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-2xl flex items-center gap-2"
+                  onClick={cancelCase}
+                  className="px-5 py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-full border border-rose-200/60 transition active:scale-95 flex items-center gap-2"
                 >
-                  {actionLoading && (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  )}
-                  Complete Surgery
+                  <ShieldAlert className="w-4 h-4" />
+                  Cancel Case
                 </button>
               )}
+          </div>
+        </div>
+      </div>
 
-              {surgeryCase.status !== SurgeryStatus.COMPLETED &&
-                surgeryCase.status !== SurgeryStatus.CANCELLED && (
-                  <button
-                    disabled={actionLoading}
-                    onClick={cancelCase}
-                    className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-2xl flex items-center gap-2"
-                  >
-                    <ShieldAlert className="w-4 h-4" />
-                    Cancel Case
-                  </button>
-                )}
-            </div>
+      {/* 6 Quick Summary Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        <InfoSummaryCard
+          icon={<Hospital className="w-4 h-4" />}
+          label="Theatre Room"
+          value={surgeryCase.theatreId}
+        />
+
+        <InfoSummaryCard
+          icon={<CalendarDays className="w-4 h-4" />}
+          label="Date"
+          value={formatDate(surgeryCase.scheduledStartTime)}
+        />
+
+        <InfoSummaryCard
+          icon={<Clock3 className="w-4 h-4" />}
+          label="Scheduled Time"
+          value={`${formatTime(
+            surgeryCase.scheduledStartTime
+          )} — ${formatTime(surgeryCase.scheduledEndTime)}`}
+        />
+
+        <InfoSummaryCard
+          icon={<Activity className="w-4 h-4" />}
+          label="Est. Duration"
+          value={getDuration()}
+        />
+
+        <InfoSummaryCard
+          icon={<Stethoscope className="w-4 h-4" />}
+          label="Lead Surgeon"
+          value={surgeonName}
+        />
+
+        <InfoSummaryCard
+          icon={<Zap className="w-4 h-4" />}
+          label="Anaesthesia"
+          value={formatLabel(surgeryCase.anesthesiaType)}
+        />
+      </div>
+
+      {/* Tab Navigation & Content Container */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+        {/* Navigation Tabs */}
+        <div className="overflow-x-auto border-b border-slate-100 bg-slate-50/40 p-2">
+          <div className="flex items-center gap-1.5 min-w-max">
+            {(
+              [
+                ['overview', 'Overview', Hospital],
+                ['pre-op', 'Pre-Op Assessment', Activity],
+                ['consent', 'Digital Consent', FileCheck2],
+                ['team', 'Surgical Team', Users],
+                ['who', 'WHO Checklist', CheckCircle2],
+                ['equipment', 'Equipment & Consumables', Hospital],
+                ['intraoperative', 'Intraoperative', Activity],
+                ['anaesthesia', 'Anaesthesia Protocol', Activity],
+                ['post-op', 'Post-Op Notes', CheckCircle2],
+              ] as const
+            ).map(([tab, label, Icon]) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2.5 rounded-full text-xs font-extrabold flex items-center gap-2 transition-all whitespace-nowrap ${
+                  activeTab === tab
+                    ? 'bg-[#7fc453] text-white shadow-md shadow-[#7fc453]/25'
+                    : 'text-slate-500 hover:bg-white hover:text-[#0a1a30]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3">
-          <InfoCard
-            icon={<Hospital className="w-4 h-4" />}
-            label="Theatre"
-            value={surgeryCase.theatreId}
-          />
+        {/* Tab Body */}
+        <div className="p-6">
+          {activeTab === 'overview' && (
+            <OverviewTab
+              surgeryCase={surgeryCase}
+              patient={patient}
+              patientName={patientName}
+              surgeonName={surgeonName}
+              readinessItems={readinessItems}
+              whoCompleted={whoCompleted}
+            />
+          )}
 
-          <InfoCard
-            icon={<CalendarDays className="w-4 h-4" />}
-            label="Date"
-            value={formatDate(surgeryCase.scheduledStartTime)}
-          />
+          {activeTab === 'pre-op' && (
+            <PreOpTab
+              form={preOpForm}
+              setForm={(action) => {
+                setPreOpSaved(false);
+                setPreOpForm(action);
+              }}
+              onSave={savePreOp}
+              loading={actionLoading}
+              isSaved={preOpSaved}
+            />
+          )}
 
-          <InfoCard
-            icon={<Clock3 className="w-4 h-4" />}
-            label="Schedule"
-            value={`${formatTime(
-              surgeryCase.scheduledStartTime
-            )} — ${formatTime(surgeryCase.scheduledEndTime)}`}
-          />
+          {activeTab === 'consent' && (
+            <ConsentTab
+              form={consentForm}
+              setForm={(action) => {
+                setConsentSaved(false);
+                setConsentForm(action);
+              }}
+              onSave={saveConsent}
+              loading={actionLoading}
+              isSaved={consentSaved}
+            />
+          )}
 
-          <InfoCard
-            icon={<Activity className="w-4 h-4" />}
-            label="Duration"
-            value={getDuration()}
-          />
+          {activeTab === 'team' && (
+            <TeamTab
+              team={surgeryCase.surgicalTeam || []}
+              staff={staff}
+              leadSurgeonId={extractRefId(surgeryCase.leadSurgeonId)}
+            />
+          )}
 
-          <InfoCard
-            icon={<Stethoscope className="w-4 h-4" />}
-            label="Lead Surgeon"
-            value={surgeonName}
-          />
+          {activeTab === 'who' && (
+            <WHOTab
+              checklist={surgeryCase.whoChecklist}
+              form={whoForm}
+              setForm={setWhoForm}
+              onSave={saveWHO}
+              loading={actionLoading}
+              savedStages={whoSaved}
+            />
+          )}
 
-          <InfoCard
-            icon={<Activity className="w-4 h-4" />}
-            label="Anaesthesia"
-            value={formatLabel(surgeryCase.anesthesiaType)}
-          />
-        </div>
+          {activeTab === 'equipment' && (
+            <EquipmentTab
+              equipment={equipment}
+              setEquipment={(action) => {
+                setEquipmentSaved(false);
+                setEquipment(action);
+              }}
+              consumables={consumables}
+              setConsumables={(action) => {
+                setEquipmentSaved(false);
+                setConsumables(action);
+              }}
+              onSave={saveEquipmentAndConsumables}
+              loading={actionLoading}
+              isSaved={equipmentSaved}
+            />
+          )}
 
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <div className="flex items-center gap-1 p-2 min-w-max border-b border-slate-100 bg-slate-50/30">
-              {(
-                [
-                  ['overview', 'Overview', Hospital],
-                  ['pre-op', 'Pre-Op', Activity],
-                  ['consent', 'Consent', FileCheck2],
-                  ['team', 'Surgical Team', Users],
-                  ['who', 'WHO Checklist', CheckCircle2],
-                  ['equipment', 'Equipment', Hospital],
-                  ['intraoperative', 'Intraoperative', Activity],
-                  ['anaesthesia', 'Anaesthesia', Activity],
-                  ['post-op', 'Post-Op', CheckCircle2],
-                ] as const
-              ).map(([tab, label, Icon]) => (
-                <TabButton
-                  key={tab}
-                  active={activeTab === tab}
-                  onClick={() => setActiveTab(tab)}
-                  icon={<Icon className="w-3.5 h-3.5" />}
-                  label={label}
-                />
-              ))}
-            </div>
-          </div>
+          {activeTab === 'intraoperative' && (
+            <IntraoperativeTab
+              form={intraopForm}
+              setForm={(action) => {
+                setIntraopSaved(false);
+                setIntraopForm(action);
+              }}
+              vitals={surgeryCase.vitalsTimeline || []}
+              vitalsForm={vitalsForm}
+              setVitalsForm={setVitalsForm}
+              onAddVitals={addVitals}
+              onSave={saveIntraop}
+              loading={actionLoading}
+              isSaved={intraopSaved}
+            />
+          )}
 
-          <div className="p-5">
-            {activeTab === 'overview' && (
-              <OverviewTab
-                surgeryCase={surgeryCase}
-                patient={patient}
-                patientName={patientName}
-                surgeonName={surgeonName}
-                readinessItems={readinessItems}
-                whoCompleted={whoCompleted}
-              />
-            )}
+          {activeTab === 'anaesthesia' && (
+            <AnaesthesiaTab
+              notes={anaesthesiaNotes}
+              setNotes={setAnaesthesiaNotes}
+              vitals={surgeryCase.vitalsTimeline || []}
+              anesthesiaType={surgeryCase.anesthesiaType}
+            />
+          )}
 
-            {activeTab === 'pre-op' && (
-              <PreOpTab
-                form={preOpForm}
-                setForm={(action) => {
-                  setPreOpSaved(false);
-                  setPreOpForm(action);
-                }}
-                onSave={savePreOp}
-                loading={actionLoading}
-                isSaved={preOpSaved}
-              />
-            )}
-
-            {activeTab === 'consent' && (
-              <ConsentTab
-                form={consentForm}
-                setForm={(action) => {
-                  setConsentSaved(false);
-                  setConsentForm(action);
-                }}
-                onSave={saveConsent}
-                loading={actionLoading}
-                isSaved={consentSaved}
-              />
-            )}
-
-            {activeTab === 'team' && (
-              <TeamTab
-                team={surgeryCase.surgicalTeam || []}
-                staff={staff}
-                leadSurgeonId={extractRefId(surgeryCase.leadSurgeonId)}
-              />
-            )}
-
-            {activeTab === 'who' && (
-              <WHOTab
-                checklist={surgeryCase.whoChecklist}
-                form={whoForm}
-                setForm={setWhoForm}
-                onSave={saveWHO}
-                loading={actionLoading}
-                savedStages={whoSaved}
-              />
-            )}
-
-            {activeTab === 'equipment' && (
-              <EquipmentTab
-                equipment={equipment}
-                setEquipment={(action) => {
-                  setEquipmentSaved(false);
-                  setEquipment(action);
-                }}
-                consumables={consumables}
-                setConsumables={(action) => {
-                  setEquipmentSaved(false);
-                  setConsumables(action);
-                }}
-                onSave={saveEquipmentAndConsumables}
-                loading={actionLoading}
-                isSaved={equipmentSaved}
-              />
-            )}
-
-            {activeTab === 'intraoperative' && (
-              <IntraoperativeTab
-                form={intraopForm}
-                setForm={(action) => {
-                  setIntraopSaved(false);
-                  setIntraopForm(action);
-                }}
-                vitals={surgeryCase.vitalsTimeline || []}
-                vitalsForm={vitalsForm}
-                setVitalsForm={setVitalsForm}
-                onAddVitals={addVitals}
-                onSave={saveIntraop}
-                loading={actionLoading}
-                isSaved={intraopSaved}
-              />
-            )}
-
-            {activeTab === 'anaesthesia' && (
-              <AnaesthesiaTab
-                notes={anaesthesiaNotes}
-                setNotes={setAnaesthesiaNotes}
-                vitals={surgeryCase.vitalsTimeline || []}
-                anesthesiaType={surgeryCase.anesthesiaType}
-              />
-            )}
-
-            {activeTab === 'post-op' && (
-              <PostOpTab
-                notes={postOpNotes}
-                setNotes={setPostOpNotes}
-                surgeryCase={surgeryCase}
-                onComplete={completeSurgery}
-                loading={actionLoading}
-              />
-            )}
-          </div>
+          {activeTab === 'post-op' && (
+            <PostOpTab
+              notes={postOpNotes}
+              setNotes={setPostOpNotes}
+              surgeryCase={surgeryCase}
+              onComplete={completeSurgery}
+              loading={actionLoading}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -1333,22 +1316,29 @@ function OverviewTab({
   readinessItems: { label: string; complete: boolean }[];
   whoCompleted: number;
 }) {
+  const latestVitals =
+    surgeryCase.vitalsTimeline && surgeryCase.vitalsTimeline.length > 0
+      ? surgeryCase.vitalsTimeline[surgeryCase.vitalsTimeline.length - 1]
+      : null;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-sm font-extrabold">Case Overview</h2>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          Clinical and operational summary for this surgical case.
+        <h2 className="text-lg font-black text-[#0a1a30]">
+          Clinical & Operational Overview
+        </h2>
+        <p className="text-xs text-slate-400 font-medium mt-0.5">
+          Summary of patient records, surgical readiness, and safety checklists
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <SectionCard
           title="Patient Information"
           icon={<UserRound className="w-4 h-4" />}
         >
           <div className="grid grid-cols-2 gap-4">
-            <DetailItem label="Patient" value={patientName} />
+            <DetailItem label="Full Name" value={patientName} />
             <DetailItem label="MRN" value={patient?.mrn || 'N/A'} mono />
             <DetailItem label="Gender" value={patient?.gender || 'N/A'} />
             <DetailItem
@@ -1363,7 +1353,7 @@ function OverviewTab({
         </SectionCard>
 
         <SectionCard
-          title="Surgical Information"
+          title="Surgical Parameters"
           icon={<Stethoscope className="w-4 h-4" />}
         >
           <div className="grid grid-cols-2 gap-4">
@@ -1371,10 +1361,10 @@ function OverviewTab({
             <DetailItem label="ICD Code" value={surgeryCase.icdCode || 'N/A'} />
             <DetailItem label="Lead Surgeon" value={surgeonName} />
             <DetailItem
-              label="Anaesthesia"
+              label="Anaesthesia Protocol"
               value={formatLabel(surgeryCase.anesthesiaType)}
             />
-            <DetailItem label="Theatre" value={surgeryCase.theatreId} />
+            <DetailItem label="Theatre Room" value={surgeryCase.theatreId} />
             <DetailItem
               label="Urgency"
               value={formatLabel(surgeryCase.urgency)}
@@ -1383,17 +1373,70 @@ function OverviewTab({
         </SectionCard>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* Vital Signs Overview Card (Clean metric display instead of heavy chart) */}
+      <SectionCard
+        title="Live Vital Signs Summary"
+        subtitle={
+          latestVitals
+            ? `Latest reading recorded at ${new Date(
+                latestVitals.timestamp
+              ).toLocaleTimeString()}`
+            : 'No intraoperative vitals logged yet'
+        }
+        icon={<Activity className="w-4 h-4" />}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-100 flex flex-col justify-between">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              Heart Rate (HR)
+            </p>
+            <p className="text-2xl font-black text-rose-600 mt-2">
+              {latestVitals?.heartRate ? `${latestVitals.heartRate} bpm` : '--'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 flex flex-col justify-between">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              Blood Pressure (BP)
+            </p>
+            <p className="text-2xl font-black text-blue-700 mt-2">
+              {latestVitals?.bpSystolic
+                ? `${latestVitals.bpSystolic}/${latestVitals.bpDiastolic || '--'}`
+                : '--'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex flex-col justify-between">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              Oxygen Saturation (SpO₂)
+            </p>
+            <p className="text-2xl font-black text-[#7fc453] mt-2">
+              {latestVitals?.spO2 ? `${latestVitals.spO2}%` : '--'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-100 flex flex-col justify-between">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              Temperature
+            </p>
+            <p className="text-2xl font-black text-amber-600 mt-2">
+              {latestVitals?.tempCelsius ? `${latestVitals.tempCelsius}°C` : '--'}
+            </p>
+          </div>
+        </div>
+      </SectionCard>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <SectionCard
-          title="Case Readiness"
-          subtitle="Pre-operative requirements"
+          title="Case Readiness Checklist"
+          subtitle="Pre-operative checklist & consent clearance"
           icon={<CheckCircle2 className="w-4 h-4" />}
         >
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {readinessItems.map((item) => (
               <div
                 key={item.label}
-                className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 bg-slate-50/40"
+                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-slate-50/40"
               >
                 <div className="flex items-center gap-3">
                   <div
@@ -1404,20 +1447,22 @@ function OverviewTab({
                     }`}
                   >
                     {item.complete ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-4 h-4" />
                     ) : (
-                      <Clock3 className="w-3.5 h-3.5" />
+                      <Clock3 className="w-4 h-4" />
                     )}
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-bold text-slate-700">
                     {item.label}
                   </span>
                 </div>
 
                 <span
-                  className={`text-[10px] font-bold ${
-                    item.complete ? 'text-emerald-600' : 'text-amber-600'
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                    item.complete
+                      ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                      : 'bg-amber-50 text-amber-600 border border-amber-100'
                   }`}
                 >
                   {item.complete ? 'Complete' : 'Pending'}
@@ -1429,7 +1474,7 @@ function OverviewTab({
 
         <SectionCard
           title="WHO Surgical Safety Checklist"
-          subtitle={`${whoCompleted}/3 stages completed`}
+          subtitle={`${whoCompleted}/3 stages verified`}
           icon={<ShieldAlert className="w-4 h-4" />}
         >
           <div className="grid grid-cols-3 gap-3">
@@ -1468,7 +1513,7 @@ function PreOpTab({
   return (
     <FormSection
       title="Pre-Operative Assessment"
-      description="Complete surgical and anaesthetic readiness assessment."
+      description="Record surgical and anaesthetic risk ratings and pre-op baseline vitals."
       onSave={onSave}
       loading={loading}
       isSaved={isSaved}
@@ -1485,7 +1530,7 @@ function PreOpTab({
             }
             className={inputClass}
           >
-            <option value="">Select ASA</option>
+            <option value="">Select ASA Class</option>
             {['ASA_1', 'ASA_2', 'ASA_3', 'ASA_4', 'ASA_5', 'ASA_6', 'ASA_E'].map(
               (x) => (
                 <option key={x} value={x}>
@@ -1524,6 +1569,7 @@ function PreOpTab({
                 vteRiskScore: e.target.value,
               }))
             }
+            placeholder="e.g. Caprini Score 3"
             className={inputClass}
           />
         </Field>
@@ -1558,6 +1604,7 @@ function PreOpTab({
                 },
               }))
             }
+            placeholder="mmHg"
             className={inputClass}
           />
         </Field>
@@ -1575,11 +1622,12 @@ function PreOpTab({
                 },
               }))
             }
+            placeholder="mmHg"
             className={inputClass}
           />
         </Field>
 
-        <Field label="Heart Rate">
+        <Field label="Baseline Heart Rate">
           <input
             type="number"
             value={form.preOpVitals?.heartRate ?? ''}
@@ -1592,11 +1640,12 @@ function PreOpTab({
                 },
               }))
             }
+            placeholder="bpm"
             className={inputClass}
           />
         </Field>
 
-        <Field label="Temperature °C">
+        <Field label="Baseline Temp (°C)">
           <input
             type="number"
             step="0.1"
@@ -1610,11 +1659,12 @@ function PreOpTab({
                 },
               }))
             }
+            placeholder="36.5"
             className={inputClass}
           />
         </Field>
 
-        <Field label="SpO₂ %">
+        <Field label="Baseline SpO₂ (%)">
           <input
             type="number"
             value={form.preOpVitals?.spO2 ?? ''}
@@ -1627,6 +1677,7 @@ function PreOpTab({
                 },
               }))
             }
+            placeholder="98"
             className={inputClass}
           />
         </Field>
@@ -1642,11 +1693,12 @@ function PreOpTab({
               infectionScreeningNotes: e.target.value,
             }))
           }
+          placeholder="Record MRSA, COVID-19, or bloodborne pathogen screening notes..."
           className={inputClass}
         />
       </Field>
 
-      <label className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+      <label className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/60 cursor-pointer">
         <input
           type="checkbox"
           checked={form.clearedForSurgery === true}
@@ -1656,10 +1708,10 @@ function PreOpTab({
               clearedForSurgery: e.target.checked,
             }))
           }
-          className="accent-[#1b7b68]"
+          className="w-4 h-4 accent-[#7fc453]"
         />
-        <span className="text-xs font-bold text-emerald-700">
-          Patient cleared for surgery
+        <span className="text-xs font-black text-[#0a1a30]">
+          Patient cleared for surgical procedure
         </span>
       </label>
     </FormSection>
@@ -1687,25 +1739,25 @@ function ConsentTab({
 
   return (
     <FormSection
-      title="Digital Surgical Consent"
-      description="Record required surgical and anaesthetic consents."
+      title="Digital Surgical Consent Verification"
+      description="Record required informed consents and witness signatures."
       onSave={onSave}
       loading={loading}
       isSaved={isSaved}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {[
-          ['procedureConsent', 'Procedure Consent'],
-          ['anesthesiaConsent', 'Anaesthesia Consent'],
+          ['procedureConsent', 'Surgical Procedure Consent'],
+          ['anesthesiaConsent', 'Anaesthesia Administration Consent'],
           ['bloodTransfusionConsent', 'Blood Transfusion Consent'],
-          ['highRiskConsent', 'High-Risk Procedure Consent'],
-          ['signedByPatient', 'Signed By Patient'],
+          ['highRiskConsent', 'High-Risk Procedure Disclosure'],
+          ['signedByPatient', 'Signed By Patient / Legal Representative'],
         ].map(([key, label]) => (
           <label
             key={key}
-            className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50"
+            className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/40 cursor-pointer hover:bg-slate-50"
           >
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-800">
               {label}
             </span>
 
@@ -1713,14 +1765,14 @@ function ConsentTab({
               type="checkbox"
               checked={Boolean(form[key as keyof Consent])}
               onChange={() => toggle(key as keyof Consent)}
-              className="w-4 h-4 accent-[#1b7b68]"
+              className="w-4 h-4 accent-[#7fc453]"
             />
           </label>
         ))}
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <Field label="Witness Name">
+        <Field label="Witness Full Name">
           <input
             value={form.witnessName || ''}
             onChange={(e) =>
@@ -1729,11 +1781,12 @@ function ConsentTab({
                 witnessName: e.target.value,
               }))
             }
+            placeholder="e.g. Nurse Sarah Jenkins"
             className={inputClass}
           />
         </Field>
 
-        <Field label="Digital Signature URL">
+        <Field label="Digital Signature Document URL / Hash">
           <input
             value={form.digitalSignatureUrl || ''}
             onChange={(e) =>
@@ -1742,6 +1795,7 @@ function ConsentTab({
                 digitalSignatureUrl: e.target.value,
               }))
             }
+            placeholder="https://... or signature hash"
             className={inputClass}
           />
         </Field>
@@ -1761,22 +1815,22 @@ function TeamTab({
 }) {
   return (
     <SectionCard
-      title="Surgical Team"
+      title="Surgical Team Roster"
       subtitle={`${team.length} team member${team.length === 1 ? '' : 's'} assigned`}
       icon={<Users className="w-4 h-4" />}
     >
       {team.length ? (
-        <div className="space-y-3">
-          <div className="p-3 rounded-2xl bg-[#e8f5f3]/60 border border-[#1b7b68]/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#1b7b68]">
-              Team Assignment
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#7fc453]">
+              Operating Team Roster
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">
-              The team below was assigned when this surgical case was scheduled.
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
+              Qualified surgical personnel assigned to this procedure.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {team.map((member, index) => {
               const person = resolveStaffMember(member.userId, staff);
               const memberId = extractRefId(member.userId);
@@ -1794,45 +1848,46 @@ function TeamTab({
               return (
                 <div
                   key={`${memberId || index}-${member.role}-${index}`}
-                  className={`flex items-center gap-3 p-4 rounded-2xl border ${
+                  className={`flex items-center gap-3 p-4 rounded-2xl border transition ${
                     isLead
-                      ? 'border-[#1b7b68]/20 bg-[#e8f5f3]/40'
+                      ? 'border-[#7fc453]/30 bg-emerald-50/40 shadow-sm'
                       : 'border-slate-100 bg-slate-50/50'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#e8f5f3] text-[#1b7b68] flex items-center justify-center shrink-0">
-                    <UserRound className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-[#7fc453] flex items-center justify-center shrink-0">
+                    <UserRound className="w-5 h-5" />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold text-slate-700 truncate">
+                      <p className="text-xs font-black text-[#0a1a30] truncate">
                         {name}
                       </p>
 
                       {isLead && (
-                        <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-[#1b7b68] text-white">
+                        <span
+                          className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full text-white shadow-sm"
+                          style={{ backgroundColor: MAIN_COLOR }}
+                        >
                           Lead
                         </span>
                       )}
                     </div>
 
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-400 font-medium mt-0.5">
                       {roleLabels[member.role] || formatLabel(member.role)}
                       {person?.department ? ` • ${person.department}` : ''}
                     </p>
                   </div>
 
                   <span
-                    className={`shrink-0 text-[9px] font-bold px-2 py-1 rounded-lg ${
+                    className={`shrink-0 text-[9px] font-bold px-2.5 py-1 rounded-full border ${
                       member.credentialVerified
-                        ? 'bg-emerald-50 text-emerald-600'
-                        : 'bg-amber-50 text-amber-600'
+                        ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                        : 'bg-amber-50 text-amber-600 border-amber-100'
                     }`}
                   >
-                    {member.credentialVerified
-                      ? 'Verified'
-                      : 'Unverified'}
+                    {member.credentialVerified ? 'Verified' : 'Unverified'}
                   </span>
                 </div>
               );
@@ -1887,16 +1942,16 @@ function WHOTab({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
         {(['signIn', 'timeOut', 'signOut'] as const).map((item) => (
           <button
             key={item}
             onClick={() => setStage(item)}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold ${
+            className={`px-5 py-2.5 rounded-full text-xs font-black transition ${
               stage === item
-                ? 'bg-[#1b7b68] text-white'
-                : 'bg-slate-100 text-slate-500'
+                ? 'bg-[#7fc453] text-white shadow-md shadow-[#7fc453]/25'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             {formatLabel(item)}
@@ -1908,18 +1963,18 @@ function WHOTab({
         title={`${formatLabel(stage)} Checklist`}
         subtitle={
           isCurrentSaved
-            ? 'This stage has been completed.'
-            : 'Complete all applicable checks.'
+            ? 'This WHO checklist stage has been completed.'
+            : 'Verify all safety checks before proceeding.'
         }
         icon={<ShieldAlert className="w-4 h-4" />}
       >
-        <div className="grid md:grid-cols-2 gap-3">
+        <div className="grid md:grid-cols-2 gap-3 mb-4">
           {fields[stage].map((field) => (
             <label
               key={field}
-              className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50"
+              className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/40 cursor-pointer"
             >
-              <span className="text-xs font-semibold text-slate-700">
+              <span className="text-xs font-bold text-slate-800">
                 {formatLabel(field)}
               </span>
 
@@ -1932,14 +1987,14 @@ function WHOTab({
                     [field]: e.target.checked,
                   }))
                 }
-                className="w-4 h-4 accent-[#1b7b68]"
+                className="w-4 h-4 accent-[#7fc453]"
               />
             </label>
           ))}
         </div>
 
         {stage === 'signIn' && (
-          <Field label="Additional Notes">
+          <Field label="Sign In Notes">
             <textarea
               rows={3}
               value={form.notes || ''}
@@ -1949,6 +2004,7 @@ function WHOTab({
                   notes: e.target.value,
                 }))
               }
+              placeholder="Record any anesthesia or airway notes..."
               className={inputClass}
             />
           </Field>
@@ -2015,7 +2071,7 @@ function WHOTab({
               />
             </Field>
 
-            <Field label="Equipment Issues">
+            <Field label="Equipment Issues Noted">
               <textarea
                 rows={3}
                 value={form.equipmentIssuesNoted || ''}
@@ -2045,16 +2101,17 @@ function WHOTab({
           </div>
         )}
 
-        <div className="flex justify-end pt-3">
+        <div className="flex justify-end pt-4">
           <button
             disabled={loading || isCurrentSaved}
             onClick={() => onSave(stage)}
-            className="px-5 py-2.5 bg-[#1b7b68] text-white rounded-xl text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-8 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: MAIN_COLOR }}
           >
             {loading
               ? 'Saving...'
               : isCurrentSaved
-              ? 'Saved'
+              ? 'Stage Completed'
               : `Complete ${formatLabel(stage)}`}
           </button>
         </div>
@@ -2103,16 +2160,16 @@ function EquipmentTab({
     ]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SectionCard
-        title="Equipment & Instruments"
+        title="Sterile Equipment & Instruments"
         icon={<Hospital className="w-4 h-4" />}
       >
         <div className="space-y-3">
           {equipment.map((item, index) => (
             <div
               key={index}
-              className="grid md:grid-cols-4 gap-3 p-3 rounded-2xl bg-slate-50/60 border border-slate-100"
+              className="grid md:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-slate-50/60 border border-slate-100"
             >
               <input
                 placeholder="Equipment name"
@@ -2156,9 +2213,9 @@ function EquipmentTab({
                       )
                     )
                   }
-                  className="accent-[#1b7b68]"
+                  className="w-4 h-4 accent-[#7fc453]"
                 />
-                <span className="text-xs font-semibold">Maintenance OK</span>
+                <span className="text-xs font-bold text-slate-700">Maintenance OK</span>
               </label>
 
               <input
@@ -2178,23 +2235,23 @@ function EquipmentTab({
 
           <button
             onClick={addEquipment}
-            className="flex items-center gap-2 text-xs font-bold text-[#1b7b68]"
+            className="flex items-center gap-2 text-xs font-black text-[#7fc453] hover:underline"
           >
             <Plus className="w-4 h-4" />
-            Add Equipment
+            Add Equipment Item
           </button>
         </div>
       </SectionCard>
 
-      <SectionCard title="Consumables" icon={<Plus className="w-4 h-4" />}>
+      <SectionCard title="Surgical Consumables" icon={<Plus className="w-4 h-4" />}>
         <div className="space-y-3">
           {consumables.map((item, index) => (
             <div
               key={index}
-              className="grid md:grid-cols-4 gap-3 p-3 rounded-2xl bg-slate-50/60 border border-slate-100"
+              className="grid md:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-slate-50/60 border border-slate-100"
             >
               <input
-                placeholder="Item name"
+                placeholder="Consumable item name"
                 value={item.itemName}
                 onChange={(e) =>
                   setConsumables((p) =>
@@ -2208,7 +2265,7 @@ function EquipmentTab({
 
               <input
                 type="number"
-                placeholder="Quantity"
+                placeholder="Quantity used"
                 value={item.quantityUsed}
                 onChange={(e) =>
                   setConsumables((p) =>
@@ -2255,19 +2312,20 @@ function EquipmentTab({
 
           <button
             onClick={addConsumable}
-            className="flex items-center gap-2 text-xs font-bold text-[#1b7b68]"
+            className="flex items-center gap-2 text-xs font-black text-[#7fc453] hover:underline"
           >
             <Plus className="w-4 h-4" />
-            Add Consumable
+            Add Consumable Item
           </button>
         </div>
       </SectionCard>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end pt-2">
         <button
           onClick={onSave}
           disabled={loading || isSaved}
-          className="px-5 py-2.5 bg-[#1b7b68] text-white rounded-xl text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ backgroundColor: MAIN_COLOR }}
         >
           {loading ? 'Saving...' : isSaved ? 'Saved' : 'Save Equipment & Consumables'}
         </button>
@@ -2304,7 +2362,7 @@ function IntraoperativeTab({
     }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SectionCard
         title="Intraoperative Documentation"
         icon={<Activity className="w-4 h-4" />}
@@ -2315,7 +2373,7 @@ function IntraoperativeTab({
             ['postOperativeDiagnosis', 'Post-Operative Diagnosis'],
             ['surgicalFindings', 'Surgical Findings'],
             ['techniqueNotes', 'Operative Technique'],
-            ['bloodProductsAdministered', 'Blood Products'],
+            ['bloodProductsAdministered', 'Blood Products Administered'],
             ['drainsInserted', 'Drains Inserted'],
             ['implantsUsed', 'Implants Used'],
             ['specimensCollected', 'Specimens Collected'],
@@ -2354,8 +2412,8 @@ function IntraoperativeTab({
       </SectionCard>
 
       <SectionCard
-        title="Intraoperative Monitoring"
-        subtitle="Time-series vital signs"
+        title="Intraoperative Vital Signs Recorder"
+        subtitle="Log periodic vitals during procedure"
         icon={<Activity className="w-4 h-4" />}
       >
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -2392,12 +2450,13 @@ function IntraoperativeTab({
                   ecgRhythm: e.target.value,
                 }))
               }
+              placeholder="NSR / Sinus Tachy..."
               className={inputClass}
             />
           </Field>
         </div>
 
-        <Field label="Monitoring Note">
+        <Field label="Monitoring Reading Note">
           <input
             value={vitalsForm.notes || ''}
             onChange={(e) =>
@@ -2406,42 +2465,44 @@ function IntraoperativeTab({
                 notes: e.target.value,
               }))
             }
+            placeholder="Notes regarding this vital reading..."
             className={inputClass}
           />
         </Field>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-2">
           <button
             onClick={onAddVitals}
             disabled={loading}
-            className="px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl text-xs font-bold"
+            className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-full text-xs font-bold transition"
           >
             Add Monitoring Reading
           </button>
         </div>
 
-        <div className="overflow-x-auto mt-5">
-          <table className="w-full text-xs">
+        {/* Vitals Log Table */}
+        <div className="overflow-x-auto mt-5 border border-slate-100 rounded-2xl">
+          <table className="w-full text-xs text-left">
             <thead>
-              <tr className="bg-slate-50 text-[10px] uppercase text-slate-400">
-                <th className="p-3 text-left">Time</th>
-                <th className="p-3 text-left">BP</th>
-                <th className="p-3 text-left">HR</th>
-                <th className="p-3 text-left">SpO₂</th>
-                <th className="p-3 text-left">RR</th>
-                <th className="p-3 text-left">Temp</th>
-                <th className="p-3 text-left">EtCO₂</th>
-                <th className="p-3 text-left">ECG</th>
+              <tr className="bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                <th className="p-3">Time</th>
+                <th className="p-3">BP</th>
+                <th className="p-3">HR</th>
+                <th className="p-3">SpO₂</th>
+                <th className="p-3">RR</th>
+                <th className="p-3">Temp</th>
+                <th className="p-3">EtCO₂</th>
+                <th className="p-3">ECG</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
               {vitals
                 .slice()
                 .reverse()
                 .map((vital, index) => (
-                  <tr key={index}>
-                    <td className="p-3">
+                  <tr key={index} className="hover:bg-slate-50/60">
+                    <td className="p-3 font-mono font-bold">
                       {new Date(vital.timestamp).toLocaleTimeString()}
                     </td>
                     <td className="p-3">
@@ -2463,7 +2524,8 @@ function IntraoperativeTab({
           <button
             onClick={onSave}
             disabled={loading || isSaved}
-            className="px-5 py-2.5 bg-[#1b7b68] text-white rounded-xl text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-8 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: MAIN_COLOR }}
           >
             {loading ? 'Saving...' : isSaved ? 'Saved' : 'Save Operative Documentation'}
           </button>
@@ -2485,75 +2547,71 @@ function AnaesthesiaTab({
   anesthesiaType: AnesthesiaType;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SectionCard
-        title="Anaesthesia Management"
+        title="Anaesthesia Protocol & Notes"
         icon={<Activity className="w-4 h-4" />}
       >
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-3 gap-4 mb-4">
           <DetailItem
             label="Anaesthesia Type"
             value={formatLabel(anesthesiaType)}
           />
 
           <DetailItem
-            label="Monitoring Readings"
-            value={`${vitals.length} recorded`}
+            label="Total Vitals Logged"
+            value={`${vitals.length} reading(s)`}
           />
 
           <DetailItem
-            label="Latest Reading"
+            label="Latest Reading Time"
             value={
               vitals.length
                 ? new Date(
                     vitals[vitals.length - 1].timestamp
                   ).toLocaleTimeString()
-                : 'No readings'
+                : 'No readings logged'
             }
           />
         </div>
 
-        <Field label="Anaesthesia Record / Notes">
+        <Field label="Anaesthesia Documentation / Record">
           <textarea
             rows={8}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className={inputClass}
-            placeholder="Record anaesthetic drugs, airway management, monitoring events, complications, fluid balance and other anaesthesia notes..."
+            placeholder="Record anaesthetic drugs, airway management, ventilation parameters, fluid balance, and complications..."
           />
         </Field>
-
-        <p className="text-[10px] text-slate-400">
-          Anaesthesia notes are saved when the surgical case is completed.
-        </p>
       </SectionCard>
 
       <SectionCard
-        title="Monitoring Timeline"
+        title="Monitoring Log Timeline"
         icon={<Activity className="w-4 h-4" />}
       >
         {vitals.length ? (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {vitals
               .slice()
               .reverse()
               .map((vital, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50/60 border border-slate-100"
+                  className="flex items-center gap-4 p-3.5 rounded-2xl bg-slate-50/60 border border-slate-100"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-[#e8f5f3] text-[#1b7b68] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#7fc453] flex items-center justify-center shrink-0">
                     <Clock3 className="w-4 h-4" />
                   </div>
 
                   <div className="text-xs">
-                    <p className="font-bold text-slate-700">
+                    <p className="font-extrabold text-[#0a1a30]">
                       {new Date(vital.timestamp).toLocaleTimeString()}
                     </p>
 
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      BP {vital.bpSystolic ?? '--'}/{vital.bpDiastolic ?? '--'} • HR{' '}
-                      {vital.heartRate ?? '--'} • SpO₂ {vital.spO2 ?? '--'}% • RR{' '}
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                      BP: {vital.bpSystolic ?? '--'}/{vital.bpDiastolic ?? '--'} • HR:{' '}
+                      {vital.heartRate ?? '--'} • SpO₂: {vital.spO2 ?? '--'}% • RR:{' '}
                       {vital.respRate ?? '--'}
                     </p>
                   </div>
@@ -2561,7 +2619,7 @@ function AnaesthesiaTab({
               ))}
           </div>
         ) : (
-          <EmptyState text="No intraoperative monitoring readings recorded." />
+          <EmptyState text="No intraoperative monitoring readings recorded yet." />
         )}
       </SectionCard>
     </div>
@@ -2583,24 +2641,24 @@ function PostOpTab({
 }) {
   return (
     <SectionCard
-      title="Post-Operative Record"
-      subtitle="Recovery planning and final surgical documentation."
+      title="Post-Operative & Recovery Record"
+      subtitle="Final surgical summary and PACU recovery notes."
       icon={<CheckCircle2 className="w-4 h-4" />}
     >
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-3 gap-4 mb-4">
         <DetailItem label="Procedure" value={surgeryCase.procedureName} />
 
         <DetailItem
-          label="Actual Start"
+          label="Actual Surgery Start"
           value={
             surgeryCase.actualStartTime
               ? new Date(surgeryCase.actualStartTime).toLocaleString()
-              : 'Not started'
+              : 'Not recorded'
           }
         />
 
         <DetailItem
-          label="Actual End"
+          label="Actual Surgery End"
           value={
             surgeryCase.actualEndTime
               ? new Date(surgeryCase.actualEndTime).toLocaleString()
@@ -2609,22 +2667,22 @@ function PostOpTab({
         />
       </div>
 
-      <Field label="Post-Operative Notes">
+      <Field label="Post-Operative Recovery Notes">
         <textarea
-          rows={10}
+          rows={9}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className={inputClass}
-          placeholder="Record post-operative findings, recovery plan, drains, complications, instructions and follow-up..."
+          placeholder="Record post-operative findings, PACU recovery plan, drain outputs, complications, and discharge criteria..."
         />
       </Field>
 
       {surgeryCase.status === SurgeryStatus.IN_PROGRESS && (
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-4">
           <button
             disabled={loading}
             onClick={onComplete}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+            className="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-full shadow-lg shadow-emerald-600/30 transition active:scale-95 disabled:opacity-50"
           >
             {loading ? 'Completing...' : 'Complete Surgical Case'}
           </button>
@@ -2632,9 +2690,9 @@ function PostOpTab({
       )}
 
       {surgeryCase.cancellationReason && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-100">
-          <p className="text-xs font-bold text-rose-700">Cancellation Reason</p>
-          <p className="text-xs text-rose-600 mt-2">
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 mt-4">
+          <p className="text-xs font-black text-rose-700">Cancellation Reason</p>
+          <p className="text-xs text-rose-600 font-medium mt-1">
             {surgeryCase.cancellationReason}
           </p>
         </div>
@@ -2659,19 +2717,20 @@ function FormSection({
   isSaved?: boolean;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-sm font-extrabold text-slate-800">{title}</h2>
-        <p className="text-[11px] text-slate-400 mt-0.5">{description}</p>
+        <h2 className="text-lg font-black text-[#0a1a30]">{title}</h2>
+        <p className="text-xs text-slate-400 font-medium mt-0.5">{description}</p>
       </div>
 
       <div className="space-y-4">{children}</div>
 
-      <div className="flex justify-end pt-3 border-t border-slate-100">
+      <div className="flex justify-end pt-4 border-t border-slate-100">
         <button
           disabled={loading || Boolean(isSaved)}
           onClick={onSave}
-          className="px-5 py-2.5 bg-[#1b7b68] text-white rounded-xl text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ backgroundColor: MAIN_COLOR }}
         >
           {loading ? 'Saving...' : isSaved ? 'Saved' : 'Save Changes'}
         </button>
@@ -2689,7 +2748,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
         {label}
       </span>
       {children}
@@ -2709,24 +2768,25 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-3xl border border-slate-100">
-      <div className="p-5 border-b border-slate-100">
+    <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+      <div className="p-5 border-b border-slate-100 bg-slate-50/40">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#e8f5f3] text-[#1b7b68] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-[#7fc453] flex items-center justify-center">
             {icon}
           </div>
 
           <div>
-            <h3 className="text-sm font-extrabold text-slate-800">{title}</h3>
-
+            <h3 className="text-base font-black text-[#0a1a30]">{title}</h3>
             {subtitle && (
-              <p className="text-[10px] text-slate-400 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                {subtitle}
+              </p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="p-5">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -2741,13 +2801,13 @@ function DetailItem({
   mono?: boolean;
 }) {
   return (
-    <div>
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+    <div className="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/50">
+      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
         {label}
       </p>
 
       <p
-        className={`text-xs font-bold text-slate-700 mt-1 ${
+        className={`text-xs font-black text-[#0a1a30] mt-1 ${
           mono ? 'font-mono' : ''
         }`}
       >
@@ -2757,7 +2817,7 @@ function DetailItem({
   );
 }
 
-function InfoCard({
+function InfoSummaryCard({
   icon,
   label,
   value,
@@ -2767,45 +2827,19 @@ function InfoCard({
   value: string;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5">
+    <div className="bg-white rounded-[24px] border border-slate-100 shadow-sm p-4 hover:shadow-md transition">
       <div className="flex items-center gap-2 mb-2">
-        <div className="w-7 h-7 rounded-xl bg-[#e8f5f3] text-[#1b7b68] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#7fc453] flex items-center justify-center">
           {icon}
         </div>
 
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
           {label}
         </span>
       </div>
 
-      <p className="text-xs font-extrabold text-slate-700 truncate">{value}</p>
+      <p className="text-xs font-black text-[#0a1a30] truncate">{value}</p>
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3.5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
-        active
-          ? 'bg-[#1b7b68] text-white shadow-sm'
-          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
 
@@ -2818,30 +2852,30 @@ function ChecklistStage({
 }) {
   return (
     <div
-      className={`p-3 rounded-2xl border text-center ${
+      className={`p-4 rounded-2xl border text-center transition ${
         completed
-          ? 'border-emerald-100 bg-emerald-50/60'
+          ? 'border-emerald-200 bg-emerald-50/60'
           : 'border-slate-100 bg-slate-50/50'
       }`}
     >
       <div
-        className={`w-8 h-8 rounded-xl mx-auto flex items-center justify-center ${
+        className={`w-9 h-9 rounded-2xl mx-auto flex items-center justify-center ${
           completed
             ? 'bg-emerald-100 text-emerald-600'
             : 'bg-slate-100 text-slate-400'
         }`}
       >
         {completed ? (
-          <CheckCircle2 className="w-4 h-4" />
+          <CheckCircle2 className="w-5 h-5" />
         ) : (
-          <Clock3 className="w-4 h-4" />
+          <Clock3 className="w-5 h-5" />
         )}
       </div>
 
-      <p className="text-[10px] font-bold text-slate-700 mt-2">{label}</p>
+      <p className="text-xs font-black text-[#0a1a30] mt-2.5">{label}</p>
 
       <p
-        className={`text-[9px] font-bold uppercase mt-0.5 ${
+        className={`text-[9px] font-extrabold uppercase mt-1 ${
           completed ? 'text-emerald-600' : 'text-slate-400'
         }`}
       >
@@ -2853,12 +2887,12 @@ function ChecklistStage({
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="py-10 text-center">
-      <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-300 mx-auto flex items-center justify-center">
-        <Users className="w-5 h-5" />
+    <div className="py-12 text-center">
+      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-300 mx-auto flex items-center justify-center">
+        <Users className="w-6 h-6" />
       </div>
 
-      <p className="text-xs font-semibold text-slate-500 mt-3">{text}</p>
+      <p className="text-xs font-bold text-slate-500 mt-3">{text}</p>
     </div>
   );
 }
