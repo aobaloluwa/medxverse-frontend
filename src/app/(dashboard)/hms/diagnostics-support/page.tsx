@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Pill,
   Droplet,
@@ -34,10 +34,32 @@ import {
   Image as ImageIcon,
   Trash2,
   Eye,
+  MoreVertical,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
 import { DiagnosticsSupportService } from '@/services/diagnosticsSupport.service';
 import { PatientApiService } from '@/services/patient.service';
 import SearchablePatientSelect from '@/components/common/SearchablePatientSelect';
+
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
+
+const inputClass =
+  'w-full px-4 py-3 text-xs rounded-2xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all shadow-sm';
+const textareaClass =
+  'w-full px-4 py-3 text-xs rounded-2xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all shadow-sm min-h-24';
 
 export default function DiagnosticsSupportPage() {
   const [activeTab, setActiveTab] = useState<
@@ -171,6 +193,54 @@ export default function DiagnosticsSupportPage() {
       setLoading(false);
     }
   };
+
+  // Real sparkline trends computed from actual timestamps of diagnostics records
+  const sparklineTrend = useMemo(() => {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts: Record<string, number> = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+
+    pathologyList.forEach((item) => {
+      if (item.receivedAt || item.createdAt) {
+        const dayName = days[new Date(item.receivedAt || item.createdAt).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
+
+    cardiacList.forEach((item) => {
+      if (item.createdAt) {
+        const dayName = days[new Date(item.createdAt).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
+
+    return days.map((day) => ({ name: day, val: counts[day] }));
+  }, [pathologyList, cardiacList]);
+
+  // Real Bar Chart data for Diagnostics Workload
+  const unitWorkloadChartData = useMemo(() => {
+    return [
+      { name: 'Pathology', count: pathologyList.length, color: '#a855f7' },
+      { name: 'Cardiac', count: cardiacList.length, color: MAIN_COLOR },
+      { name: 'CSSD Sterile', count: cssdList.length, color: '#f59e0b' },
+      { name: 'IPC Alerts', count: ipcList.length, color: '#f87171' },
+      { name: 'Mortuary', count: mortuaryList.length, color: '#0ea5e9' },
+    ];
+  }, [pathologyList, cardiacList, cssdList, ipcList, mortuaryList]);
+
+  // Real Donut data for Diagnostic Report Types
+  const diagnosticDonutData = useMemo(() => {
+    const echo = cardiacList.filter((c) => c.type === 'ECHOCARDIOGRAM').length;
+    const ecg = cardiacList.filter((c) => c.type === 'ECG').length;
+    const pathology = pathologyList.length;
+    const ipc = ipcList.length;
+
+    return [
+      { name: 'Echo Scan', value: echo, color: MAIN_COLOR },
+      { name: 'ECG Tracing', value: ecg, color: '#3b82f6' },
+      { name: 'Biopsy Specimen', value: pathology, color: '#a855f7' },
+      { name: 'IPC Alerts', value: ipc, color: '#f87171' },
+    ];
+  }, [cardiacList, pathologyList, ipcList]);
 
   // Image Upload Handlers via Cloudinary
   const handleUploadCardiacImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -322,114 +392,349 @@ export default function DiagnosticsSupportPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-[#1b7b68] text-xs font-semibold uppercase tracking-wider mb-1">
-              <Building className="w-4 h-4" /> Hospital Diagnostics Suite
-            </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Diagnostics & Clinical Support Hub</h1>
-            <p className="text-slate-500 text-xs mt-1 max-w-2xl">
-              Centralized support suite for Pharmacy, Blood Bank, Pathology, Cardiac Echo/ECG (with Cloudinary Image Upload & Lightbox Analyzer), CSSD Sterilization, IPC Surveillance, and Mortuary.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => {
-                if (activeTab === 'pathology') setShowPathologyModal(true);
-                else if (activeTab === 'cardiac') setShowCardiacModal(true);
-                else if (activeTab === 'cssd') setShowCssdModal(true);
-                else if (activeTab === 'ipc') setShowIpcModal(true);
-                else if (activeTab === 'mortuary') setShowMortuaryModal(true);
-                else setShowCardiacModal(true);
-              }}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#1b7b68] text-white rounded-xl font-bold text-xs hover:bg-[#145e50] transition shadow-sm"
-            >
-              <Plus className="w-4 h-4" /> Log Entry
-            </button>
-            <button
-              onClick={fetchInitialData}
-              className="p-2.5 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 rounded-xl transition"
-              title="Refresh"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
       {/* Alerts */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center justify-between text-xs font-medium">
-          <div className="flex items-center gap-2">
+        <div className="p-4 rounded-3xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+            <span className="font-medium">{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-rose-500 hover:text-rose-800">
+          <button onClick={() => setError(null)} className="p-1 rounded-lg hover:bg-rose-100">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-between text-xs font-medium">
-          <div className="flex items-center gap-2">
+        <div className="p-4 rounded-3xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{successMsg}</span>
+            <span className="font-bold">{successMsg}</span>
           </div>
-          <button onClick={() => setSuccessMsg(null)} className="text-emerald-500 hover:text-emerald-800">
+          <button onClick={() => setSuccessMsg(null)} className="p-1 rounded-lg hover:bg-emerald-100">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-purple-50 text-purple-700 rounded-lg">
-            <Microscope className="w-5 h-5" />
+      {/* Top Header Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Diagnostics & Clinical Support Hub</span>
+      </div>
+
+      {/* Title & Top Action Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-1">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-black tracking-tight text-[#0a1a30]">
+              Diagnostics & Clinical Support Hub
+            </h1>
+            <span
+              className="text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider text-white shadow-sm"
+              style={{ backgroundColor: MAIN_COLOR }}
+            >
+              Diagnostic Suite
+            </span>
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Pathology Biopsies</p>
-            <p className="text-lg font-bold text-slate-800">{pathologyList.length}</p>
+          <p className="text-xs text-slate-400 mt-1 font-medium">
+            Pathology biopsies, Cardiac Echo/ECG, CSSD Sterilization, Infection Control, and Mortuary management.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={fetchInitialData}
+            className="p-3 bg-white rounded-full border border-slate-200/80 text-slate-600 hover:text-[#0a1a30] hover:shadow-sm transition active:scale-95"
+            title="Refresh Diagnostic Data"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+
+          <button
+            onClick={() => {
+              if (activeTab === 'pathology') setShowPathologyModal(true);
+              else if (activeTab === 'cardiac') setShowCardiacModal(true);
+              else if (activeTab === 'cssd') setShowCssdModal(true);
+              else if (activeTab === 'ipc') setShowIpcModal(true);
+              else if (activeTab === 'mortuary') setShowMortuaryModal(true);
+              else setShowCardiacModal(true);
+            }}
+            className="px-7 py-3 rounded-full text-white text-xs font-black shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2"
+            style={{ backgroundColor: MAIN_COLOR }}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Log Diagnostic Record</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Top 4 KPI Metric Cards (Overview Style) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* Card 1: Pathology Biopsies */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-rose-50 text-rose-500 shadow-sm">
+              <Microscope className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
+          </div>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              Pathology Biopsies
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : pathologyList.length}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorPathology" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f87171" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#f87171" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#f87171"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorPathology)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-red-50 text-red-700 rounded-lg">
-            <HeartPulse className="w-5 h-5" />
+        {/* Card 2: Cardiac Diagnostic Reports */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-emerald-50 text-[#7fc453] shadow-sm">
+              <HeartPulse className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Cardiac Reports</p>
-            <p className="text-lg font-bold text-slate-800">{cardiacList.length || stats.cardiacReportsCount}</p>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              Cardiac Reports (ECG/Echo)
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : cardiacList.length || stats.cardiacReportsCount}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorCardiac" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={MAIN_COLOR} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={MAIN_COLOR} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke={MAIN_COLOR}
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorCardiac)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg">
-            <Flame className="w-5 h-5" />
+        {/* Card 3: CSSD Sterile Batches */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-amber-50 text-amber-500 shadow-sm">
+              <Flame className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">CSSD Sterile Batches</p>
-            <p className="text-lg font-bold text-slate-800">{stats.cssdActiveBatchesCount}</p>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              CSSD Sterile Batches
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : cssdList.length || stats.cssdActiveBatchesCount}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorCssd" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#f59e0b"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorCssd)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-[#64748b]/10 text-slate-700 rounded-lg">
-            <Building className="w-5 h-5" />
+        {/* Card 4: Mortuary Occupancy */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-cyan-50 text-cyan-500 shadow-sm">
+              <Building className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase">Mortuary Occupancy</p>
-            <p className="text-lg font-bold text-slate-800">{stats.mortuaryOccupiedCount}</p>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              Mortuary Occupancy
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : mortuaryList.length || stats.mortuaryOccupiedCount}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorMortuary" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#0ea5e9"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorMortuary)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* 7 Tab Navigation */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-1.5 flex flex-wrap gap-1">
+      {/* Analytics Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left 2 Cols: Unit Workload Bar Chart */}
+        <div className="lg:col-span-2 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Diagnostic Unit Workload
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Total records across Pathology, Cardiac, CSSD, IPC & Mortuary
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-[#7fc453]" />
+              <span className="text-xs font-bold text-slate-600">Active Records</span>
+            </div>
+          </div>
+
+          <div className="h-64 w-full mt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={unitWorkloadChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0a1a30',
+                    borderRadius: '16px',
+                    border: 'none',
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                  }}
+                  itemStyle={{ color: '#7fc453' }}
+                />
+                <Bar dataKey="count" radius={[12, 12, 0, 0]}>
+                  {unitWorkloadChartData.map((entry, index) => (
+                    <Cell key={`workload-bar-${index}`} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Right 1 Col: Report Type Breakdown Donut Chart */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Diagnostic Test Distribution
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Ratio of Cardiac Scans, Pathology & IPC Alerts
+              </p>
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer" />
+          </div>
+
+          <div className="h-52 w-full relative my-3 flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={diagnosticDonutData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={85}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {diagnosticDonutData.map((entry, index) => (
+                    <Cell key={`diag-donut-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0a1a30',
+                    borderRadius: '12px',
+                    border: 'none',
+                    color: '#fff',
+                    fontSize: '11px',
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-2xl font-black text-[#0a1a30]">
+                {cardiacList.length + pathologyList.length + ipcList.length}
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Reports
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            {diagnosticDonutData.map((item) => (
+              <div key={item.name} className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                <span className="text-[11px] font-bold text-slate-600 truncate">{item.name}: {item.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Tab Navigation Buttons (Overview Style) */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-2 flex flex-wrap gap-1.5">
         {[
           { id: 'pharmacy', label: 'Pharmacy & Dispensary', icon: Pill },
           { id: 'blood', label: 'Blood Bank', icon: Droplet },
@@ -445,10 +750,10 @@ export default function DiagnosticsSupportPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition ${
+              className={`flex items-center gap-2 px-5 py-3 rounded-full font-extrabold text-xs transition-all ${
                 isActive
-                  ? 'bg-[#1b7b68] text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                  ? 'bg-[#7fc453] text-white shadow-md shadow-[#7fc453]/25'
+                  : 'text-slate-500 hover:text-[#0a1a30] hover:bg-slate-50'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -460,10 +765,12 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 1: PHARMACY & DISPENSARY */}
       {activeTab === 'pharmacy' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4 text-center">
-          <Pill className="w-10 h-10 text-[#1b7b68] mx-auto" />
-          <h2 className="text-base font-bold text-slate-800">Hospital Pharmacy & Dispensary Integration</h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 text-center space-y-4">
+          <Pill className="w-12 h-12 text-[#7fc453] mx-auto" />
+          <h2 className="text-lg font-black text-[#0a1a30]">
+            Hospital Pharmacy & Dispensary Integration
+          </h2>
+          <p className="text-xs text-slate-400 font-medium max-w-md mx-auto">
             Integrated with Pharmacy module (`/hms/pharmacy`) for e-prescribing queue, drug interaction checks, and stock dispensing.
           </p>
         </div>
@@ -471,10 +778,12 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 2: BLOOD BANK */}
       {activeTab === 'blood' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4 text-center">
-          <Droplet className="w-10 h-10 text-rose-600 mx-auto" />
-          <h2 className="text-base font-bold text-slate-800">Blood Bank & Transfusion Safety Hub</h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 text-center space-y-4">
+          <Droplet className="w-12 h-12 text-rose-600 mx-auto" />
+          <h2 className="text-lg font-black text-[#0a1a30]">
+            Blood Bank & Transfusion Safety Hub
+          </h2>
+          <p className="text-xs text-slate-400 font-medium max-w-md mx-auto">
             Blood group unit inventory (A+, B+, O-, etc.), crossmatch verification, and transfusion safety release clearance.
           </p>
         </div>
@@ -482,55 +791,60 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 3: PATHOLOGY & HISTOLOGY */}
       {activeTab === 'pathology' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Pathology & Histology Specimen Registry</h2>
-              <p className="text-xs text-slate-400">Tissue biopsy processing (Grossing &rarr; Sectioning &rarr; Staining &rarr; Microscopy) with Cloudinary slide attachments.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Pathology & Histology Specimen Registry
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                Tissue biopsy processing (Grossing &rarr; Sectioning &rarr; Staining &rarr; Microscopy) with Cloudinary slide attachments
+              </p>
             </div>
             <button
               onClick={() => setShowPathologyModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-purple-600 text-white rounded-xl font-bold text-xs hover:bg-purple-700 transition"
+              className="px-6 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2"
+              style={{ backgroundColor: MAIN_COLOR }}
             >
               <Plus className="w-4 h-4" /> Log Biopsy Specimen
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Patient</th>
-                  <th className="p-3">Specimen & Site</th>
-                  <th className="p-3">Clinical Diagnosis</th>
-                  <th className="p-3">Histology Slides</th>
-                  <th className="p-3">Received At</th>
-                  <th className="p-3 font-right rounded-r-xl">Status</th>
+            <table className="w-full text-left border-collapse min-w-[900px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                  <th className="py-4 px-6">Patient</th>
+                  <th className="py-4 px-6">Specimen & Site</th>
+                  <th className="py-4 px-6">Clinical Diagnosis</th>
+                  <th className="py-4 px-6">Histology Slides</th>
+                  <th className="py-4 px-6">Received At</th>
+                  <th className="py-4 px-6 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
                 {pathologyList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       No pathology specimen records found.
                     </td>
                   </tr>
                 ) : (
                   pathologyList.map((p: any) => (
-                    <tr key={p._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-semibold text-slate-800">
+                    <tr key={p._id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-4 px-6 font-bold text-[#0a1a30]">
                         {p.patientId?.firstName ? `${p.patientId.firstName} ${p.patientId.lastName}` : 'Patient'}
                       </td>
-                      <td className="p-3 font-bold text-purple-700">{p.specimenType} ({p.organOrSite})</td>
-                      <td className="p-3 text-slate-600">{p.clinicalDiagnosis || 'Under Evaluation'}</td>
-                      <td className="p-3">
+                      <td className="py-4 px-6 font-black text-[#7fc453]">{p.specimenType} ({p.organOrSite})</td>
+                      <td className="py-4 px-6 text-slate-600 font-bold">{p.clinicalDiagnosis || 'Under Evaluation'}</td>
+                      <td className="py-4 px-6">
                         {p.histologySlideUrls && p.histologySlideUrls.length > 0 ? (
                           <div className="flex items-center gap-1.5">
                             {p.histologySlideUrls.map((url: string, idx: number) => (
                               <button
                                 key={idx}
                                 onClick={() => openLightbox(url, `Histology Slide #${idx + 1} - ${p.organOrSite}`)}
-                                className="w-8 h-8 rounded-lg border border-purple-200 overflow-hidden relative group shrink-0"
+                                className="w-9 h-9 rounded-xl border border-purple-200 overflow-hidden relative group shrink-0 shadow-sm"
                                 title="Click to open zoom analyzer"
                               >
                                 <img src={url} alt="Slide" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
@@ -544,9 +858,9 @@ export default function DiagnosticsSupportPage() {
                           <span className="text-[10px] text-slate-400 italic">No image attached</span>
                         )}
                       </td>
-                      <td className="p-3 text-slate-500">{new Date(p.receivedAt).toLocaleDateString()}</td>
-                      <td className="p-3">
-                        <span className="px-2.5 py-1 bg-purple-100 text-purple-800 rounded-full font-bold text-[10px]">
+                      <td className="py-4 px-6 text-slate-500">{new Date(p.receivedAt).toLocaleDateString()}</td>
+                      <td className="py-4 px-6 text-right">
+                        <span className="px-3 py-1 bg-purple-50 text-purple-700 border border-purple-200/60 rounded-full font-extrabold text-[10px] uppercase">
                           {p.status}
                         </span>
                       </td>
@@ -561,58 +875,62 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 4: CARDIAC DIAGNOSTICS */}
       {activeTab === 'cardiac' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Cardiac Diagnostics (ECG, Echocardiogram, Holter)</h2>
-              <p className="text-xs text-slate-400">Echocardiogram Ejection Fraction %, Valvular regurgitation, ECG wave tracing images with Interactive Lightbox Zoom Analyzer.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Cardiac Diagnostics (ECG, Echocardiogram, Holter)
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                Echocardiogram Ejection Fraction %, Valvular status, and ECG wave tracing images with Interactive Lightbox Zoom Analyzer
+              </p>
             </div>
             <button
               onClick={() => setShowCardiacModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-red-600 text-white rounded-xl font-bold text-xs hover:bg-red-700 transition"
+              className="px-6 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-rose-500/30 bg-rose-600 hover:bg-rose-700 transition active:scale-95 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" /> Save Cardiac Report
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Patient</th>
-                  <th className="p-3">Test Type</th>
-                  <th className="p-3">Diagnostic Image / Scan</th>
-                  <th className="p-3">Ejection Fraction (EF)</th>
-                  <th className="p-3">Rhythm & Valves</th>
-                  <th className="p-3 font-right rounded-r-xl">Cardiologist Impression</th>
+            <table className="w-full text-left border-collapse min-w-[950px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                  <th className="py-4 px-6">Patient</th>
+                  <th className="py-4 px-6">Test Type</th>
+                  <th className="py-4 px-6">Diagnostic Image / Scan</th>
+                  <th className="py-4 px-6">Ejection Fraction (EF)</th>
+                  <th className="py-4 px-6">Rhythm & Valves</th>
+                  <th className="py-4 px-6 text-right">Cardiologist Impression</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
                 {cardiacList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       No cardiac diagnostic reports found. Click "Save Cardiac Report" to upload scans.
                     </td>
                   </tr>
                 ) : (
                   cardiacList.map((c: any) => (
-                    <tr key={c._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-semibold text-slate-800">
+                    <tr key={c._id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-4 px-6 font-bold text-[#0a1a30]">
                         {c.patientId?.firstName ? `${c.patientId.firstName} ${c.patientId.lastName}` : 'Patient'}
                       </td>
-                      <td className="p-3 font-bold text-red-700">{c.type}</td>
-                      <td className="p-3">
+                      <td className="py-4 px-6 font-black text-rose-600">{c.type}</td>
+                      <td className="py-4 px-6">
                         {c.resultImageUrls && c.resultImageUrls.length > 0 ? (
                           <div className="flex items-center gap-2">
                             {c.resultImageUrls.map((url: string, idx: number) => (
                               <button
                                 key={idx}
                                 onClick={() => openLightbox(url, `Cardiac Diagnostic Scan #${idx + 1} (${c.type})`)}
-                                className="flex items-center gap-1.5 px-2 py-1 bg-red-50 border border-red-200 text-red-700 rounded-lg hover:bg-red-100 transition text-[11px] font-bold shrink-0"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 border border-rose-200/60 text-rose-700 rounded-full hover:bg-rose-100 transition text-[11px] font-bold shrink-0 shadow-sm"
                               >
                                 <ImageIcon className="w-3.5 h-3.5" />
                                 <span>Scan #{idx + 1}</span>
-                                <Eye className="w-3 h-3 text-red-500 ml-0.5" />
+                                <Eye className="w-3 h-3 text-rose-500 ml-0.5" />
                               </button>
                             ))}
                           </div>
@@ -620,11 +938,11 @@ export default function DiagnosticsSupportPage() {
                           <span className="text-[10px] text-slate-400 italic">No scan attached</span>
                         )}
                       </td>
-                      <td className="p-3 font-bold text-slate-800">
+                      <td className="py-4 px-6 font-black text-slate-800">
                         {c.ejectionFractionPercent ? `${c.ejectionFractionPercent}%` : 'N/A'}
                       </td>
-                      <td className="p-3 text-slate-600">{c.rhythm || c.valvularStatus || 'Normal'}</td>
-                      <td className="p-3 text-slate-700 font-medium max-w-xs truncate">{c.impression}</td>
+                      <td className="py-4 px-6 text-slate-600 font-bold">{c.rhythm || c.valvularStatus || 'Normal'}</td>
+                      <td className="py-4 px-6 text-right max-w-xs truncate font-medium text-slate-700">{c.impression}</td>
                     </tr>
                   ))
                 )}
@@ -636,51 +954,55 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 5: CSSD STERILIZATION */}
       {activeTab === 'cssd' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Central Sterile Supply Department (CSSD)</h2>
-              <p className="text-xs text-slate-400">Autoclave sterilization batch logs, indicator tape verification, and sterile expiry dates.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Central Sterile Supply Department (CSSD)
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                Autoclave sterilization batch logs, indicator tape verification, and sterile expiry dates
+              </p>
             </div>
             <button
               onClick={() => setShowCssdModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition"
+              className="px-6 py-3 text-white text-xs font-black rounded-full shadow-lg shadow-emerald-600/30 bg-emerald-600 hover:bg-emerald-700 transition active:scale-95 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" /> Log Autoclave Batch
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Batch Code</th>
-                  <th className="p-3">Tray Description</th>
-                  <th className="p-3">Sterilization Parameters</th>
-                  <th className="p-3">Indicator Tape</th>
-                  <th className="p-3">Expires At</th>
-                  <th className="p-3 font-right rounded-r-xl">Status</th>
+            <table className="w-full text-left border-collapse min-w-[900px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                  <th className="py-4 px-6">Batch Code</th>
+                  <th className="py-4 px-6">Tray Description</th>
+                  <th className="py-4 px-6">Sterilization Parameters</th>
+                  <th className="py-4 px-6">Indicator Tape</th>
+                  <th className="py-4 px-6">Expires At</th>
+                  <th className="py-4 px-6 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
                 {cssdList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       No CSSD batch sterilization records found.
                     </td>
                   </tr>
                 ) : (
                   cssdList.map((cs: any) => (
-                    <tr key={cs._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-emerald-700">{cs.batchCode}</td>
-                      <td className="p-3 font-semibold text-slate-800">{cs.trayDescription}</td>
-                      <td className="p-3 text-slate-600">{cs.cycleTemperatureCelsius}°C | {cs.cyclePressureBar} bar</td>
-                      <td className="p-3 font-bold text-emerald-600">
+                    <tr key={cs._id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-4 px-6 font-black text-[#7fc453]">{cs.batchCode}</td>
+                      <td className="py-4 px-6 font-bold text-slate-800">{cs.trayDescription}</td>
+                      <td className="py-4 px-6 text-slate-600 font-bold">{cs.cycleTemperatureCelsius}°C | {cs.cyclePressureBar} bar</td>
+                      <td className="py-4 px-6 font-extrabold text-emerald-600">
                         {cs.indicatorTapePassed ? 'PASSED (PASSED)' : 'FAILED'}
                       </td>
-                      <td className="p-3 text-slate-500">{new Date(cs.expiresAt).toLocaleDateString()}</td>
-                      <td className="p-3">
-                        <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-[10px]">
+                      <td className="py-4 px-6 text-slate-500">{new Date(cs.expiresAt).toLocaleDateString()}</td>
+                      <td className="py-4 px-6 text-right">
+                        <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-full font-extrabold text-[10px] uppercase">
                           {cs.status}
                         </span>
                       </td>
@@ -695,56 +1017,60 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 6: INFECTION CONTROL (IPC) */}
       {activeTab === 'ipc' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Infection Prevention & Control (IPC) Surveillance</h2>
-              <p className="text-xs text-slate-400">Nosocomial infection surveillance, pathogen culture alerts (MRSA, ESBL), and isolation precautions.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Infection Prevention & Control (IPC) Surveillance
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                Nosocomial infection surveillance, pathogen culture alerts (MRSA, ESBL), and isolation precautions
+              </p>
             </div>
             <button
               onClick={() => setShowIpcModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-rose-600 text-white rounded-xl font-bold text-xs hover:bg-rose-700 transition"
+              className="px-6 py-3 bg-rose-600 text-white text-xs font-black rounded-full shadow-lg shadow-rose-600/30 hover:bg-rose-700 transition active:scale-95 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" /> Log IPC Alert
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Ward / Location</th>
-                  <th className="p-3">Pathogen Isolated</th>
-                  <th className="p-3">Infection Site</th>
-                  <th className="p-3">Isolation Precautions</th>
-                  <th className="p-3 font-right rounded-r-xl">Surveillance Notes</th>
+            <table className="w-full text-left border-collapse min-w-[900px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                  <th className="py-4 px-6">Ward / Location</th>
+                  <th className="py-4 px-6">Pathogen Isolated</th>
+                  <th className="py-4 px-6">Infection Site</th>
+                  <th className="py-4 px-6">Isolation Precautions</th>
+                  <th className="py-4 px-6 text-right">Surveillance Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
                 {ipcList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400">
+                    <td colSpan={5} className="py-12 text-center text-slate-400">
                       No IPC surveillance flags active.
                     </td>
                   </tr>
                 ) : (
                   ipcList.map((ipc: any) => (
-                    <tr key={ipc._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-bold text-slate-800">{ipc.wardId || 'Hospital Wide'}</td>
-                      <td className="p-3 font-bold text-rose-700">{ipc.pathogenIsolated || 'MRSA'}</td>
-                      <td className="p-3 text-slate-600">{ipc.infectionSite || 'Surgical Site'}</td>
-                      <td className="p-3 font-bold">
+                    <tr key={ipc._id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-4 px-6 font-bold text-[#0a1a30]">{ipc.wardId || 'Hospital Wide'}</td>
+                      <td className="py-4 px-6 font-black text-rose-600">{ipc.pathogenIsolated || 'MRSA'}</td>
+                      <td className="py-4 px-6 text-slate-600 font-bold">{ipc.infectionSite || 'Surgical Site'}</td>
+                      <td className="py-4 px-6">
                         {ipc.isolationPrecautionsRequired ? (
-                          <span className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px]">
+                          <span className="px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200/60 rounded-full font-extrabold text-[10px] uppercase">
                             CONTACT ISOLATION
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px]">
+                          <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full font-extrabold text-[10px] uppercase">
                             STANDARD
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-slate-600 max-w-xs truncate">{ipc.notes}</td>
+                      <td className="py-4 px-6 text-right max-w-xs truncate text-slate-600 font-medium">{ipc.notes}</td>
                     </tr>
                   ))
                 )}
@@ -756,71 +1082,75 @@ export default function DiagnosticsSupportPage() {
 
       {/* TAB CONTENT 7: MORTUARY MANAGEMENT */}
       {activeTab === 'mortuary' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Mortuary Management & Cold Chamber Registry</h2>
-              <p className="text-xs text-slate-400">Deceased body reception, cold chamber bay allocation, death certificates, and body release.</p>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Mortuary Management & Cold Chamber Registry
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                Deceased body reception, cold chamber bay allocation, death certificates, and body release
+              </p>
             </div>
             <button
               onClick={() => setShowMortuaryModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-slate-800 text-white rounded-xl font-bold text-xs hover:bg-slate-900 transition"
+              className="px-6 py-3 bg-slate-800 text-white rounded-full text-xs font-black shadow-lg shadow-slate-800/30 hover:bg-slate-900 transition active:scale-95 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" /> Mortuary Reception
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-3 rounded-l-xl">Body Tag Code</th>
-                  <th className="p-3">Deceased Name</th>
-                  <th className="p-3">Cold Chamber Bay</th>
-                  <th className="p-3">Date of Death & Cause</th>
-                  <th className="p-3">Next-of-Kin Contact</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right rounded-r-xl">Actions</th>
+            <table className="w-full text-left border-collapse min-w-[950px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                  <th className="py-4 px-6">Body Tag Code</th>
+                  <th className="py-4 px-6">Deceased Name</th>
+                  <th className="py-4 px-6">Cold Chamber Bay</th>
+                  <th className="py-4 px-6">Date of Death & Cause</th>
+                  <th className="py-4 px-6">Next-of-Kin Contact</th>
+                  <th className="py-4 px-6">Status</th>
+                  <th className="py-4 px-6 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
                 {mortuaryList.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
                       No mortuary records found.
                     </td>
                   </tr>
                 ) : (
                   mortuaryList.map((m: any) => (
-                    <tr key={m._id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3 font-extrabold text-[#1b7b68]">{m.bodyTagCode}</td>
-                      <td className="p-3 font-semibold text-slate-800">{m.deceasedName}</td>
-                      <td className="p-3 font-bold text-slate-700">{m.chamberBayNumber}</td>
-                      <td className="p-3 text-slate-600">
+                    <tr key={m._id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-4 px-6 font-black text-[#7fc453]">{m.bodyTagCode}</td>
+                      <td className="py-4 px-6 font-bold text-[#0a1a30]">{m.deceasedName}</td>
+                      <td className="py-4 px-6 font-extrabold text-slate-800">{m.chamberBayNumber}</td>
+                      <td className="py-4 px-6 text-slate-600">
                         {new Date(m.dateOfDeath).toLocaleDateString()} - {m.causeOfDeath}
                       </td>
-                      <td className="p-3 text-slate-600">
+                      <td className="py-4 px-6 text-slate-600 font-bold">
                         {m.nextOfKinName} ({m.nextOfKinPhone})
                       </td>
-                      <td className="p-3">
+                      <td className="py-4 px-6">
                         <span
-                          className={`px-2.5 py-1 rounded-full font-bold text-[10px] ${
+                          className={`px-3 py-1 rounded-full font-extrabold text-[10px] uppercase border ${
                             m.status === 'RELEASED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-200 text-slate-800'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-800 border-slate-200'
                           }`}
                         >
                           {m.status}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="py-4 px-6 text-right">
                         {m.status !== 'RELEASED' && (
                           <button
                             onClick={() => {
                               setSelectedMortuaryId(m._id);
                               setShowReleaseModal(true);
                             }}
-                            className="px-2.5 py-1 bg-slate-800 text-white rounded-lg font-bold text-[11px] hover:bg-slate-900 transition"
+                            className="px-4 py-2 bg-slate-800 text-white rounded-full font-extrabold text-[11px] hover:bg-slate-900 transition shadow-sm"
                           >
                             Clear Body Release
                           </button>
@@ -837,19 +1167,22 @@ export default function DiagnosticsSupportPage() {
 
       {/* MODAL: CARDIAC DIAGNOSTICS WITH CLOUDINARY UPLOAD */}
       {showCardiacModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <HeartPulse className="w-4 h-4 text-red-600" /> Save Cardiac Diagnostic Report
-              </h3>
-              <button onClick={() => setShowCardiacModal(false)} className="text-slate-400 hover:text-slate-600">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="font-black text-[#0a1a30] text-lg flex items-center gap-2">
+                  <HeartPulse className="w-5 h-5 text-rose-600" /> Save Cardiac Diagnostic Report
+                </h3>
+                <p className="text-xs text-slate-400 font-medium mt-0.5">Attach ECG tracings & Echocardiogram scan images.</p>
+              </div>
+              <button onClick={() => setShowCardiacModal(false)} className="p-2 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateCardiac} className="space-y-3 text-xs">
+            <form onSubmit={handleCreateCardiac} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Select Patient *</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={cardiacForm.patientId}
@@ -860,11 +1193,11 @@ export default function DiagnosticsSupportPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Test Type</label>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Test Type</label>
                   <select
                     value={cardiacForm.type}
                     onChange={(e) => setCardiacForm({ ...cardiacForm, type: e.target.value as any })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold"
+                    className={inputClass}
                   >
                     <option value="ECHOCARDIOGRAM">Echocardiogram (Echo)</option>
                     <option value="ECG">ECG (Electrocardiogram)</option>
@@ -873,56 +1206,56 @@ export default function DiagnosticsSupportPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Ejection Fraction (EF %)</label>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Ejection Fraction (EF %)</label>
                   <input
                     type="number"
                     min="10"
                     max="90"
                     value={cardiacForm.ejectionFractionPercent}
                     onChange={(e) => setCardiacForm({ ...cardiacForm, ejectionFractionPercent: parseInt(e.target.value) || 60 })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold text-red-700"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Rhythm Summary</label>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Rhythm Summary</label>
                 <input
                   type="text"
                   value={cardiacForm.rhythm}
                   onChange={(e) => setCardiacForm({ ...cardiacForm, rhythm: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Cardiologist Impression</label>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Cardiologist Impression *</label>
                 <textarea
                   required
                   rows={2}
                   value={cardiacForm.impression}
                   onChange={(e) => setCardiacForm({ ...cardiacForm, impression: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className={textareaClass}
                 />
               </div>
 
               {/* Cloudinary Diagnostic Image Upload Section */}
-              <div className="p-3 bg-red-50/60 border border-red-200/80 rounded-xl space-y-2">
-                <label className="block font-bold text-red-900 text-[11px] flex items-center justify-between">
-                  <span className="flex items-center gap-1.5"><Upload className="w-3.5 h-3.5 text-red-600" /> Upload Diagnostic Scan / ECG Image</span>
-                  <span className="text-[10px] text-red-600 font-semibold">Cloudinary Powered</span>
+              <div className="p-4 bg-rose-50/60 border border-rose-200/80 rounded-2xl space-y-3">
+                <label className="block font-black text-rose-900 text-xs flex items-center justify-between">
+                  <span className="flex items-center gap-1.5"><Upload className="w-4 h-4 text-rose-600" /> Upload Diagnostic Scan / ECG Image</span>
+                  <span className="text-[10px] text-rose-600 font-extrabold uppercase">Cloudinary Powered</span>
                 </label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleUploadCardiacImage}
                   disabled={uploadingImage}
-                  className="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer"
+                  className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-rose-600 file:text-white hover:file:bg-rose-700 cursor-pointer"
                 />
 
                 {uploadingImage && (
-                  <div className="flex items-center gap-2 text-[11px] text-red-700 font-medium pt-1">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
+                  <div className="flex items-center gap-2 text-xs text-rose-700 font-bold pt-1">
+                    <Loader2 className="w-4 h-4 animate-spin text-rose-600" />
                     <span>Uploading diagnostic image to Cloudinary...</span>
                   </div>
                 )}
@@ -930,14 +1263,14 @@ export default function DiagnosticsSupportPage() {
                 {cardiacForm.resultImageUrls.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {cardiacForm.resultImageUrls.map((url, i) => (
-                      <div key={i} className="relative group w-14 h-14 rounded-lg overflow-hidden border border-red-200">
+                      <div key={i} className="relative group w-14 h-14 rounded-xl overflow-hidden border border-rose-200 shadow-sm">
                         <img src={url} alt="Scan preview" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => setCardiacForm((prev) => ({ ...prev, resultImageUrls: prev.resultImageUrls.filter((_, idx) => idx !== i) }))}
                           className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     ))}
@@ -945,18 +1278,18 @@ export default function DiagnosticsSupportPage() {
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-3 flex justify-end gap-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowCardiacModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-6 py-3 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading || uploadingImage}
-                  className="px-4 py-2 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700"
+                  className="px-8 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-full font-black text-xs shadow-lg shadow-rose-600/30 transition active:scale-95"
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Cardiac Report'}
                 </button>
@@ -968,19 +1301,22 @@ export default function DiagnosticsSupportPage() {
 
       {/* MODAL: PATHOLOGY WITH CLOUDINARY UPLOAD */}
       {showPathologyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Microscope className="w-4 h-4 text-purple-600" /> Log Pathology Biopsy Specimen
-              </h3>
-              <button onClick={() => setShowPathologyModal(false)} className="text-slate-400 hover:text-slate-600">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-[32px] max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="font-black text-[#0a1a30] text-lg flex items-center gap-2">
+                  <Microscope className="w-5 h-5 text-purple-600" /> Log Pathology Biopsy Specimen
+                </h3>
+                <p className="text-xs text-slate-400 font-medium mt-0.5">Record histology slide analysis & tissue biopsy results.</p>
+              </div>
+              <button onClick={() => setShowPathologyModal(false)} className="p-2 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreatePathology} className="space-y-3 text-xs">
+            <form onSubmit={handleCreatePathology} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Select Patient</label>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Select Patient *</label>
                 <SearchablePatientSelect
                   patients={patients}
                   selectedPatientId={pathologyForm.patientId}
@@ -991,55 +1327,55 @@ export default function DiagnosticsSupportPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Specimen Type</label>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Specimen Type</label>
                   <input
                     type="text"
                     required
                     value={pathologyForm.specimenType}
                     onChange={(e) => setPathologyForm({ ...pathologyForm, specimenType: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none font-bold text-purple-700"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Organ or Site</label>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Organ or Site</label>
                   <input
                     type="text"
                     required
                     value={pathologyForm.organOrSite}
                     onChange={(e) => setPathologyForm({ ...pathologyForm, organOrSite: e.target.value })}
-                    className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">Pathologist Impression</label>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Pathologist Impression *</label>
                 <textarea
                   required
                   rows={2}
                   value={pathologyForm.pathologistImpression}
                   onChange={(e) => setPathologyForm({ ...pathologyForm, pathologistImpression: e.target.value })}
-                  className="w-full p-2 border border-slate-200 rounded-xl outline-none"
+                  className={textareaClass}
                 />
               </div>
 
               {/* Cloudinary Histology Slide Upload Section */}
-              <div className="p-3 bg-purple-50/60 border border-purple-200/80 rounded-xl space-y-2">
-                <label className="block font-bold text-purple-900 text-[11px] flex items-center justify-between">
-                  <span className="flex items-center gap-1.5"><Upload className="w-3.5 h-3.5 text-purple-600" /> Upload Histology Slide Micrograph</span>
-                  <span className="text-[10px] text-purple-600 font-semibold">Cloudinary Powered</span>
+              <div className="p-4 bg-purple-50/60 border border-purple-200/80 rounded-2xl space-y-3">
+                <label className="block font-black text-purple-900 text-xs flex items-center justify-between">
+                  <span className="flex items-center gap-1.5"><Upload className="w-4 h-4 text-purple-600" /> Upload Histology Slide Micrograph</span>
+                  <span className="text-[10px] text-purple-600 font-extrabold uppercase">Cloudinary Powered</span>
                 </label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleUploadPathologyImage}
                   disabled={uploadingImage}
-                  className="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
+                  className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
                 />
 
                 {uploadingImage && (
-                  <div className="flex items-center gap-2 text-[11px] text-purple-700 font-medium pt-1">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-600" />
+                  <div className="flex items-center gap-2 text-xs text-purple-700 font-bold pt-1">
+                    <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
                     <span>Uploading histology micrograph to Cloudinary...</span>
                   </div>
                 )}
@@ -1047,14 +1383,14 @@ export default function DiagnosticsSupportPage() {
                 {pathologyForm.histologySlideUrls.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {pathologyForm.histologySlideUrls.map((url, i) => (
-                      <div key={i} className="relative group w-14 h-14 rounded-lg overflow-hidden border border-purple-200">
+                      <div key={i} className="relative group w-14 h-14 rounded-xl overflow-hidden border border-purple-200 shadow-sm">
                         <img src={url} alt="Slide preview" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => setPathologyForm((prev) => ({ ...prev, histologySlideUrls: prev.histologySlideUrls.filter((_, idx) => idx !== i) }))}
                           className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     ))}
@@ -1062,18 +1398,18 @@ export default function DiagnosticsSupportPage() {
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-3 flex justify-end gap-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowPathologyModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold"
+                  className="px-6 py-3 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading || uploadingImage}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700"
+                  className="px-8 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-full font-black text-xs shadow-lg shadow-purple-600/30 transition active:scale-95"
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Log Biopsy Specimen'}
                 </button>
@@ -1085,40 +1421,40 @@ export default function DiagnosticsSupportPage() {
 
       {/* MODAL: INTERACTIVE MEDICAL LIGHTBOX ZOOM ANALYZER */}
       {lightboxImageUrl && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-4 font-sans select-none">
+        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-6 font-sans select-none">
           {/* Lightbox Header Bar */}
-          <div className="w-full max-w-5xl flex items-center justify-between text-white border-b border-slate-800 pb-3">
+          <div className="w-full max-w-5xl flex items-center justify-between text-white border-b border-slate-800 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-[#1b7b68] rounded-xl">
-                <Maximize2 className="w-4 h-4 text-white" />
+              <div className="p-2.5 bg-[#7fc453] rounded-2xl text-white shadow-md">
+                <Maximize2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-sm tracking-wide">{lightboxTitle}</h3>
-                <p className="text-[10px] text-slate-400">Interactive High-Resolution Diagnostic Image Analyzer</p>
+                <h3 className="font-black text-base tracking-wide text-white">{lightboxTitle}</h3>
+                <p className="text-xs text-slate-400 font-medium mt-0.5">Interactive High-Resolution Diagnostic Image Analyzer</p>
               </div>
             </div>
 
             {/* Lightbox Controls */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center bg-slate-800 border border-slate-700 rounded-full p-1 text-xs shadow-sm">
                 <button
                   onClick={() => setZoomLevel((z) => Math.max(50, z - 25))}
-                  className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white transition"
+                  className="p-2 hover:bg-slate-700 rounded-full text-slate-300 hover:text-white transition"
                   title="Zoom Out (-25%)"
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
-                <span className="px-3 font-mono font-bold text-emerald-400 text-xs">{zoomLevel}%</span>
+                <span className="px-4 font-mono font-black text-[#7fc453] text-xs">{zoomLevel}%</span>
                 <button
                   onClick={() => setZoomLevel((z) => Math.min(400, z + 25))}
-                  className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white transition"
+                  className="p-2 hover:bg-slate-700 rounded-full text-slate-300 hover:text-white transition"
                   title="Zoom In (+25%)"
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setZoomLevel(100)}
-                  className="px-2.5 py-1 hover:bg-slate-700 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white transition"
+                  className="px-3 py-1.5 hover:bg-slate-700 rounded-full text-[10px] font-bold text-slate-400 hover:text-white transition"
                 >
                   Reset
                 </button>
@@ -1127,33 +1463,33 @@ export default function DiagnosticsSupportPage() {
               {/* Filter Toggles */}
               <button
                 onClick={() => setInvertGrayscale((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-bold transition ${
                   invertGrayscale
-                    ? 'bg-amber-500 text-slate-950 border-amber-400'
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                 }`}
                 title="Invert Grayscale for ECG Tracing Contrast"
               >
-                <Sliders className="w-3.5 h-3.5" />
+                <Sliders className="w-4 h-4" />
                 <span>Invert Grayscale</span>
               </button>
 
               <button
                 onClick={() => setShowGridOverlay((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-bold transition ${
                   showGridOverlay
-                    ? 'bg-blue-600 text-white border-blue-500'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-md'
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                 }`}
                 title="Toggle 1mm Diagnostic Measurement Grid Overlay"
               >
-                <Grid className="w-3.5 h-3.5" />
+                <Grid className="w-4 h-4" />
                 <span>ECG Grid</span>
               </button>
 
               <button
                 onClick={() => setLightboxImageUrl(null)}
-                className="p-2 bg-rose-600/80 hover:bg-rose-600 text-white rounded-xl transition"
+                className="p-2.5 bg-rose-600/80 hover:bg-rose-600 text-white rounded-full transition shadow-md"
                 title="Close Lightbox"
               >
                 <X className="w-5 h-5" />
@@ -1162,7 +1498,7 @@ export default function DiagnosticsSupportPage() {
           </div>
 
           {/* Lightbox Viewer Canvas */}
-          <div className="flex-1 w-full max-w-5xl my-4 relative flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900 border border-slate-800">
+          <div className="flex-1 w-full max-w-5xl my-4 relative flex items-center justify-center overflow-hidden rounded-[32px] bg-slate-900 border border-slate-800">
             {/* Optional ECG Grid Overlay */}
             {showGridOverlay && (
               <div
@@ -1178,7 +1514,7 @@ export default function DiagnosticsSupportPage() {
             )}
 
             {/* Image Stage */}
-            <div className="w-full h-full flex items-center justify-center overflow-auto p-4">
+            <div className="w-full h-full flex items-center justify-center overflow-auto p-6">
               <img
                 src={lightboxImageUrl}
                 alt="Diagnostic Scan High-Res"
@@ -1187,17 +1523,17 @@ export default function DiagnosticsSupportPage() {
                   filter: invertGrayscale ? 'invert(1) contrast(1.2)' : 'none',
                   transition: 'transform 0.2s ease-out, filter 0.2s ease-out',
                 }}
-                className="max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing shadow-2xl rounded"
+                className="max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing shadow-2xl rounded-2xl"
               />
             </div>
           </div>
 
           {/* Lightbox Footer Bar */}
-          <div className="w-full max-w-5xl flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800 pt-3">
-            <span className="flex items-center gap-1.5 font-mono">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Cloudinary Diagnostic Media Asset
+          <div className="w-full max-w-5xl flex items-center justify-between text-xs text-slate-400 border-t border-slate-800 pt-4">
+            <span className="flex items-center gap-2 font-mono font-bold text-[#7fc453]">
+              <CheckCircle2 className="w-4 h-4" /> Cloudinary Diagnostic Media Asset
             </span>
-            <span>Use mouse wheel or zoom buttons to inspect waveform intervals and cellular tissue boundaries.</span>
+            <span className="font-medium">Use controls to inspect waveform intervals and cellular tissue boundaries.</span>
           </div>
         </div>
       )}
