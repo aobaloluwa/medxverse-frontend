@@ -554,7 +554,12 @@ export default function PharmacyPage() {
   const fetchDispenses = useCallback(async () => {
     setDispensesLoading(true);
     try {
-      const data = await apiRequest<any>('/pharmacy/dispenses');
+      let data: any;
+      try {
+        data = await apiRequest<any>('/pharmacy/dispenses');
+      } catch {
+        data = await apiRequest<any>('/pharmacy/dispense');
+      }
       setDispenses(extractArray<IDispenseRecord>(data));
     } catch (err: any) {
       setGlobalError(err.message || 'Failed to load dispense records');
