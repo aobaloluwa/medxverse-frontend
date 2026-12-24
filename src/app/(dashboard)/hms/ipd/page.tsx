@@ -1,5 +1,5 @@
-import NursingInpatientCarePage from '../nursing/page';
+import BedWardCommandCenterPage from '../bed-ward/page';
 
 export default function IPDPage() {
-  return <NursingInpatientCarePage />;
+  return <BedWardCommandCenterPage />;
 }
