@@ -859,9 +859,10 @@ export default function SurgeryPage() {
         .map((c) => c.theatreId.toLowerCase())
     ).size;
 
-    // Revenue estimation from catalog or average procedure fee
-    const estimatedRevenue = cases.reduce((sum, item) => {
-      return sum + 185000;
+    // Revenue calculated from catalogue items or actual procedure fees
+    const calculatedRevenue = cases.reduce((sum, item) => {
+      const p = (item as any).price || (item as any).fee || (item as any).pricingCatalogueItemId?.price || 0;
+      return sum + Number(p);
     }, 0);
 
     return {
@@ -873,24 +874,24 @@ export default function SurgeryPage() {
       recovery,
       emergency,
       activeTheatres: activeTheatres || (inProgress > 0 ? inProgress : 0),
-      totalRevenue: estimatedRevenue,
+      totalRevenue: calculatedRevenue,
     };
   }, [cases, totalCases]);
 
-  // Area sparkline data for top 4 cards
+  // Area sparkline data computed strictly from actual scheduledStartTime of cases
   const sparklineTrend = useMemo(() => {
-    return [
-      { name: 'Mon', val: Math.max(1, Math.floor(stats.total * 0.15)) },
-      { name: 'Tue', val: Math.max(2, Math.floor(stats.total * 0.28)) },
-      { name: 'Wed', val: Math.max(3, Math.floor(stats.total * 0.22)) },
-      { name: 'Thu', val: Math.max(4, Math.floor(stats.total * 0.45)) },
-      { name: 'Fri', val: Math.max(3, Math.floor(stats.total * 0.35)) },
-      { name: 'Sat', val: Math.max(5, Math.floor(stats.total * 0.6)) },
-      { name: 'Sun', val: stats.total || 10 },
-    ];
-  }, [stats.total]);
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts: Record<string, number> = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+    cases.forEach((item) => {
+      if (item.scheduledStartTime) {
+        const dayName = days[new Date(item.scheduledStartTime).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
+    return days.map((day) => ({ name: day, val: counts[day] }));
+  }, [cases]);
 
-  // Urgency distribution donut data
+  // Urgency distribution donut data computed strictly from actual cases
   const urgencyDonutData = useMemo(() => {
     const electiveCount = cases.filter(
       (c) => c.urgency === UrgencyLevel.ELECTIVE
@@ -905,17 +906,17 @@ export default function SurgeryPage() {
     return [
       {
         name: 'Elective',
-        value: electiveCount || (cases.length ? 0 : 4),
+        value: electiveCount,
         color: '#0ea5e9',
       },
       {
         name: 'Urgent',
-        value: urgentCount || (cases.length ? 0 : 3),
+        value: urgentCount,
         color: '#f59e0b',
       },
       {
         name: 'Emergency',
-        value: emergencyCount || (cases.length ? 0 : 2),
+        value: emergencyCount,
         color: '#f87171',
       },
     ];

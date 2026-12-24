@@ -234,54 +234,58 @@ export default function NursingInpatientCarePage() {
     );
   }, [patients, searchQuery]);
 
-  // Sparkline trends for top 4 cards
+  // REAL sparkline trends computed from actual timestamps of marLogs & notes
   const sparklineTrend = useMemo(() => {
-    const total =
-      stationSummary.scheduledMarCount +
-      stationSummary.administeredMarCount +
-      stationSummary.highRiskPatientCount +
-      stationSummary.handoverNotesCount;
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts: Record<string, number> = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
 
-    return [
-      { name: 'Mon', val: Math.max(1, Math.floor(total * 0.15)) },
-      { name: 'Tue', val: Math.max(2, Math.floor(total * 0.28)) },
-      { name: 'Wed', val: Math.max(3, Math.floor(total * 0.22)) },
-      { name: 'Thu', val: Math.max(4, Math.floor(total * 0.45)) },
-      { name: 'Fri', val: Math.max(3, Math.floor(total * 0.35)) },
-      { name: 'Sat', val: Math.max(5, Math.floor(total * 0.6)) },
-      { name: 'Sun', val: total || 8 },
-    ];
-  }, [stationSummary]);
+    marLogs.forEach((item) => {
+      const ts = item.scheduledTime || item.createdAt;
+      if (ts) {
+        const dayName = days[new Date(ts).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
 
-  // Chart data for MAR administration breakdown
+    notes.forEach((item) => {
+      if (item.createdAt) {
+        const dayName = days[new Date(item.createdAt).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
+
+    return days.map((day) => ({ name: day, val: counts[day] }));
+  }, [marLogs, notes]);
+
+  // REAL MAR Chart data computed directly from marLogs
   const marChartData = useMemo(() => {
-    const givenCount = marLogs.filter((m) => m.status === 'GIVEN').length;
-    const scheduledCount = marLogs.filter((m) => m.status === 'SCHEDULED').length;
-    const heldCount = marLogs.filter((m) => m.status === 'HELD').length;
-    const refusedCount = marLogs.filter((m) => m.status === 'REFUSED').length;
+    const administered = marLogs.filter((m) => m.status === 'GIVEN').length;
+    const scheduled = marLogs.filter((m) => m.status === 'SCHEDULED').length;
+    const held = marLogs.filter((m) => m.status === 'HELD').length;
+    const refused = marLogs.filter((m) => m.status === 'REFUSED').length;
 
     return [
-      { name: 'Administered', count: givenCount || stationSummary.administeredMarCount, color: MAIN_COLOR },
-      { name: 'Scheduled', count: scheduledCount || stationSummary.scheduledMarCount, color: '#f59e0b' },
-      { name: 'Held', count: heldCount, color: '#0ea5e9' },
-      { name: 'Refused', count: refusedCount, color: '#f87171' },
+      { name: 'Administered', count: administered, color: MAIN_COLOR },
+      { name: 'Scheduled', count: scheduled, color: '#f59e0b' },
+      { name: 'Held', count: held, color: '#0ea5e9' },
+      { name: 'Refused', count: refused, color: '#f87171' },
     ];
-  }, [marLogs, stationSummary]);
+  }, [marLogs]);
 
-  // Donut data for Risk & Precaution distribution
+  // REAL Donut data for Risk & Precaution distribution computed from real records
   const riskDonutData = useMemo(() => {
-    const highRisk = stationSummary.highRiskPatientCount || notes.filter((n) => n.isHighRisk).length;
+    const highRisk = notes.filter((n) => n.isHighRisk).length;
     const isolation = notes.filter((n) => n.isolationPrecautions).length;
     const npo = notes.filter((n) => n.isNpo).length;
     const routine = Math.max(0, patients.length - (highRisk + isolation + npo));
 
     return [
-      { name: 'High Fall Risk', value: highRisk || 1, color: '#f87171' },
-      { name: 'Isolation', value: isolation || 1, color: '#f59e0b' },
-      { name: 'NPO Status', value: npo || 1, color: '#0ea5e9' },
-      { name: 'Routine Care', value: routine || 5, color: MAIN_COLOR },
+      { name: 'High Risk', value: highRisk, color: '#f87171' },
+      { name: 'Isolation', value: isolation, color: '#f59e0b' },
+      { name: 'NPO Status', value: npo, color: '#0ea5e9' },
+      { name: 'Routine Care', value: routine, color: MAIN_COLOR },
     ];
-  }, [stationSummary, notes, patients]);
+  }, [notes, patients]);
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
