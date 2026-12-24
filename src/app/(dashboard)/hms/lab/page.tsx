@@ -12,16 +12,37 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  CreditCard,
+  DollarSign,
+  Eye,
+  Filter,
   FlaskConical,
+  Hospital,
   Loader2,
+  MoreVertical,
   Plus,
   RefreshCw,
   Search,
+  Stethoscope,
   TestTube2,
+  TrendingUp,
   UserRound,
   Users,
   X,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
 
 /* =========================================================
    TYPES
@@ -172,11 +193,19 @@ interface LaboratoryPricingCatalogue {
    CONSTANTS
 ========================================================= */
 
-const API_BASE_URL =
+const DEFAULT_HOST = 'https://medxverse-backend.onrender.com';
+const RAW_API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  'https://medxverse-backend.onrender.com';
+  DEFAULT_HOST
+).trim().replace(/\/+$/, '');
 
-const API_V1_URL = `${API_BASE_URL}/api/v1`;
+const API_V1_URL = RAW_API_BASE_URL.endsWith('/api/v1')
+  ? RAW_API_BASE_URL
+  : `${RAW_API_BASE_URL}/api/v1`;
+
+const MAIN_COLOR = '#7fc453';
+const SECONDARY_COLOR = '#0a1a30';
 
 const LAB_API_URL = `${API_V1_URL}/lab`;
 const PATIENTS_API_URL = `${API_V1_URL}/patients`;
@@ -197,46 +226,16 @@ const DEPARTMENTS: {
   value: LabDepartment;
   label: string;
 }[] = [
-  {
-    value: 'HAEMATOLOGY',
-    label: 'Haematology',
-  },
-  {
-    value: 'CLINICAL_CHEMISTRY',
-    label: 'Clinical Chemistry',
-  },
-  {
-    value: 'MICROBIOLOGY',
-    label: 'Microbiology',
-  },
-  {
-    value: 'PARASITOLOGY',
-    label: 'Parasitology',
-  },
-  {
-    value: 'IMMUNOLOGY_SEROLOGY',
-    label: 'Immunology / Serology',
-  },
-  {
-    value: 'HISTOPATHOLOGY',
-    label: 'Histopathology',
-  },
-  {
-    value: 'CYTOLOGY',
-    label: 'Cytology',
-  },
-  {
-    value: 'MOLECULAR_DIAGNOSTICS',
-    label: 'Molecular Diagnostics',
-  },
-  {
-    value: 'BLOOD_BANK_TRANSFUSION',
-    label: 'Blood Bank / Transfusion',
-  },
-  {
-    value: 'GENETICS_GENOMIC_TESTING',
-    label: 'Genetics & Genomics',
-  },
+  { value: 'HAEMATOLOGY', label: 'Haematology' },
+  { value: 'CLINICAL_CHEMISTRY', label: 'Clinical Chemistry' },
+  { value: 'MICROBIOLOGY', label: 'Microbiology' },
+  { value: 'PARASITOLOGY', label: 'Parasitology' },
+  { value: 'IMMUNOLOGY_SEROLOGY', label: 'Immunology / Serology' },
+  { value: 'HISTOPATHOLOGY', label: 'Histopathology' },
+  { value: 'CYTOLOGY', label: 'Cytology' },
+  { value: 'MOLECULAR_DIAGNOSTICS', label: 'Molecular Diagnostics' },
+  { value: 'BLOOD_BANK_TRANSFUSION', label: 'Blood Bank / Transfusion' },
+  { value: 'GENETICS_GENOMIC_TESTING', label: 'Genetics & Genomics' },
 ];
 
 /* =========================================================
@@ -267,57 +266,38 @@ function getAuthHeaders(): HeadersInit {
 
 function getEntityId(entity?: PopulatedEntity | string): string {
   if (!entity) return '';
-
   if (typeof entity === 'string') return entity;
-
   return entity._id || entity.id || '';
 }
 
 function getPatientName(patient?: PopulatedEntity | string): string {
   if (!patient) return 'Unknown Patient';
-
   if (typeof patient === 'string') return patient;
-
-  const fullName =
-    `${patient.firstName || ''} ${patient.lastName || ''}`.trim();
-
+  const fullName = `${patient.firstName || ''} ${patient.lastName || ''}`.trim();
   return fullName || patient.name || 'Unknown Patient';
 }
 
 function getDoctorName(doctor?: PopulatedEntity | string): string {
   if (!doctor) return '—';
-
   if (typeof doctor === 'string') return doctor;
-
-  const fullName =
-    `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim();
-
+  const fullName = `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim();
   return fullName || doctor.name || doctor.email || '—';
 }
 
 function getPatientDisplayName(patient: Patient): string {
-  const fullName =
-    `${patient.firstName || ''} ${patient.lastName || ''}`.trim();
-
+  const fullName = `${patient.firstName || ''} ${patient.lastName || ''}`.trim();
   return fullName || patient.name || 'Unnamed Patient';
 }
 
 function getStaffDisplayName(staff: Staff): string {
-  const fullName =
-    `${staff.firstName || ''} ${staff.lastName || ''}`.trim();
-
+  const fullName = `${staff.firstName || ''} ${staff.lastName || ''}`.trim();
   return fullName || staff.name || staff.email || 'Unnamed Staff';
 }
 
 function formatDate(date?: string): string {
   if (!date) return '—';
-
   const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return '—';
-  }
-
+  if (Number.isNaN(parsedDate.getTime())) return '—';
   return parsedDate.toLocaleDateString('en-NG', {
     day: '2-digit',
     month: 'short',
@@ -327,13 +307,8 @@ function formatDate(date?: string): string {
 
 function formatDateTime(date?: string): string {
   if (!date) return '—';
-
   const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return '—';
-  }
-
+  if (Number.isNaN(parsedDate.getTime())) return '—';
   return parsedDate.toLocaleString('en-NG', {
     day: '2-digit',
     month: 'short',
@@ -345,13 +320,8 @@ function formatDateTime(date?: string): string {
 
 function formatDepartment(value?: string): string {
   if (!value) return 'Unknown';
-
-  const department = DEPARTMENTS.find(
-    (item) => item.value === value
-  );
-
+  const department = DEPARTMENTS.find((item) => item.value === value);
   if (department) return department.label;
-
   return value
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -360,7 +330,6 @@ function formatDepartment(value?: string): string {
 
 function formatStatus(value?: string): string {
   if (!value) return 'Unknown';
-
   return value
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -374,82 +343,50 @@ function getOrderTimestamp(order: LabOrder): number {
 
 function getOrderCalendarDay(order: LabOrder): number {
   const date = new Date(order.createdAt);
-
   if (Number.isNaN(date.getTime())) return 0;
-
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate()
-  ).getTime();
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
 function isStatOrder(order: LabOrder): boolean {
   return order.isStat || order.priority === 'STAT';
 }
 
-function sortLabOrders(orderList: LabOrder[]): LabOrder[] {
-  return [...orderList].sort((a, b) => {
-    const dayDifference =
-      getOrderCalendarDay(b) - getOrderCalendarDay(a);
-
-    if (dayDifference !== 0) {
-      return dayDifference;
-    }
-
-    const statDifference =
-      Number(isStatOrder(b)) - Number(isStatOrder(a));
-
-    if (statDifference !== 0) {
-      return statDifference;
-    }
-
-    return getOrderTimestamp(b) - getOrderTimestamp(a);
-  });
-}
-
 function getStatusClasses(status?: string): string {
   switch (status) {
     case 'COMPLETED':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200/60 font-extrabold';
     case 'VERIFIED':
-      return 'bg-teal-50 text-teal-700 border-teal-100';
-
+      return 'bg-teal-50 text-teal-700 border-teal-200/60 font-extrabold';
     case 'RESULTS_RECORDED':
-      return 'bg-blue-50 text-blue-700 border-blue-100';
-
+      return 'bg-blue-50 text-blue-700 border-blue-200/60 font-extrabold';
     case 'IN_PROGRESS':
-      return 'bg-amber-50 text-amber-700 border-amber-100';
-
+      return 'bg-amber-50 text-amber-700 border-amber-200/60 font-extrabold';
     case 'SAMPLE_COLLECTED':
     case 'SPECIMEN_RECEIVED':
-      return 'bg-cyan-50 text-cyan-700 border-cyan-100';
-
+      return 'bg-cyan-50 text-cyan-700 border-cyan-200/60 font-extrabold';
     case 'SAMPLE_REJECTED':
     case 'RECOLLECTION_REQUIRED':
-      return 'bg-rose-50 text-rose-700 border-rose-100';
-
+      return 'bg-rose-50 text-rose-700 border-rose-200/60 font-extrabold';
     case 'CANCELLED':
-      return 'bg-slate-100 text-slate-600 border-slate-200';
-
+      return 'bg-slate-100 text-slate-600 border-slate-200/60 font-extrabold';
     default:
-      return 'bg-slate-50 text-slate-600 border-slate-200';
+      return 'bg-slate-50 text-slate-600 border-slate-200/60 font-extrabold';
   }
 }
 
 function getPriorityClasses(priority?: string): string {
   switch (priority) {
     case 'STAT':
-      return 'bg-rose-50 text-rose-700 border-rose-100';
-
+      return 'bg-rose-50 text-rose-700 border-rose-200/60 font-extrabold';
     case 'URGENT':
-      return 'bg-orange-50 text-orange-700 border-orange-100';
-
+      return 'bg-orange-50 text-orange-700 border-orange-200/60 font-extrabold';
     default:
-      return 'bg-slate-50 text-slate-600 border-slate-200';
+      return 'bg-slate-50 text-slate-600 border-slate-200/60 font-extrabold';
   }
 }
+
+const inputClass =
+  'w-full px-4 py-3 text-xs rounded-2xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all shadow-sm';
 
 /* =========================================================
    COMPONENT
@@ -464,61 +401,38 @@ export default function LabPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
-  const [departmentFilter, setDepartmentFilter] =
-    useState('ALL');
+  const [departmentFilter, setDepartmentFilter] = useState('ALL');
 
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
 
-  const [showCreateModal, setShowCreateModal] =
-    useState(false);
-
-  const [creatingOrder, setCreatingOrder] =
-    useState(false);
-
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creatingOrder, setCreatingOrder] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [form, setForm] = useState<CreateOrderForm>(INITIAL_FORM);
 
-  const [form, setForm] =
-    useState<CreateOrderForm>(INITIAL_FORM);
-
-  /*
-   * Patient selection
-   */
+  /* Patient selection */
   const [patients, setPatients] = useState<Patient[]>([]);
   const [patientSearch, setPatientSearch] = useState('');
-  const [loadingPatients, setLoadingPatients] =
-    useState(false);
-  const [selectedPatient, setSelectedPatient] =
-    useState<Patient | null>(null);
+  const [loadingPatients, setLoadingPatients] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
 
-  /*
-   * Doctor / staff selection
-   */
+  /* Doctor selection */
   const [staff, setStaff] = useState<Staff[]>([]);
   const [doctorSearch, setDoctorSearch] = useState('');
-  const [loadingStaff, setLoadingStaff] =
-    useState(false);
-  const [selectedDoctor, setSelectedDoctor] =
-    useState<Staff | null>(null);
+  const [loadingStaff, setLoadingStaff] = useState(false);
+  const [selectedDoctor, setSelectedDoctor] = useState<Staff | null>(null);
 
-  /*
-   * Laboratory pricing catalogue selection
-   */
+  /* Catalogue selection */
   const [catalogueSearch, setCatalogueSearch] = useState('');
   const [catalogues, setCatalogues] = useState<LaboratoryPricingCatalogue[]>([]);
   const [loadingCatalogues, setLoadingCatalogues] = useState(false);
   const [selectedCatalogue, setSelectedCatalogue] = useState<LaboratoryPricingCatalogue | null>(null);
 
-  /* =========================================================
-     FETCH LAB ORDERS
-  ========================================================= */
-
+  /* FETCH LAB ORDERS */
   const fetchOrders = useCallback(
-    async (
-      requestedPage = 1,
-      showRefreshState = false
-    ) => {
+    async (requestedPage = 1, showRefreshState = false) => {
       try {
         if (showRefreshState) {
           setRefreshing(true);
@@ -529,7 +443,6 @@ export default function LabPage() {
         setError('');
 
         const params = new URLSearchParams();
-
         params.set('page', String(requestedPage));
         params.set('limit', '20');
 
@@ -549,26 +462,19 @@ export default function LabPage() {
           params.set('department', departmentFilter);
         }
 
-        const response = await fetch(
-          `${LAB_API_URL}?${params.toString()}`,
-          {
-            method: 'GET',
-            headers: {
-              ...getAuthHeaders(),
-              'Content-Type': 'application/json',
-            },
-            cache: 'no-store',
-          }
-        );
+        const response = await fetch(`${LAB_API_URL}?${params.toString()}`, {
+          method: 'GET',
+          headers: {
+            ...getAuthHeaders(),
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
 
-        const result: LabOrdersResponse =
-          await response.json().catch(() => ({}));
+        const result: LabOrdersResponse = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error(
-            result.message ||
-              'Failed to load laboratory orders.'
-          );
+          throw new Error(result.message || 'Failed to load laboratory orders.');
         }
 
         const responseData = result.data || result;
@@ -576,31 +482,16 @@ export default function LabPage() {
         setOrders(responseData.orders || []);
         setTotal(responseData.total || 0);
         setPage(responseData.page || requestedPage);
-
-        setPages(
-          responseData.pages ||
-            responseData.totalPages ||
-            1
-        );
+        setPages(responseData.pages || responseData.totalPages || 1);
       } catch (err) {
         setOrders([]);
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to load laboratory orders.'
-        );
+        setError(err instanceof Error ? err.message : 'Unable to load laboratory orders.');
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [
-      search,
-      statusFilter,
-      priorityFilter,
-      departmentFilter,
-    ]
+    [search, statusFilter, priorityFilter, departmentFilter]
   );
 
   useEffect(() => {
@@ -611,1741 +502,1065 @@ export default function LabPage() {
     return () => clearTimeout(timer);
   }, [fetchOrders]);
 
-  /* =========================================================
-     FETCH PATIENTS
-  ========================================================= */
-
-  const fetchPatients = useCallback(
-    async (queryTerm = '') => {
-      try {
-        setLoadingPatients(true);
-
-        const params = new URLSearchParams();
-
-        params.set('limit', '10');
-
-        if (queryTerm.trim()) {
-          params.set('search', queryTerm.trim());
-        }
-
-        const response = await fetch(
-          `${PATIENTS_API_URL}?${params.toString()}`,
-          {
-            headers: getAuthHeaders(),
-          }
-        );
-
-        const json = await response
-          .json()
-          .catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            json?.message ||
-              'Failed to load patients.'
-          );
-        }
-
-        const data = json?.data || json;
-
-        const patientRows =
-          data?.patients ||
-          data?.items ||
-          data?.results ||
-          (Array.isArray(data) ? data : []);
-
-        setPatients(
-          Array.isArray(patientRows)
-            ? patientRows
-            : []
-        );
-      } catch (err) {
-        console.error(
-          'Failed to search patients:',
-          err
-        );
-
-        setPatients([]);
-      } finally {
-        setLoadingPatients(false);
-      }
-    },
-    []
-  );
-
-  /* =========================================================
-     FETCH DOCTORS FROM STAFF
-  ========================================================= */
-
-  const fetchDoctors = useCallback(
-    async (queryTerm = '') => {
-      try {
-        setLoadingStaff(true);
-
-        const params = new URLSearchParams();
-
-        params.set('isActive', 'true');
-
-        /*
-         * This matches the appointment/surgery pattern
-         * and asks the backend for doctors.
-         */
-        params.set('role', 'DOCTOR');
-
-        if (queryTerm.trim()) {
-          params.set('search', queryTerm.trim());
-        }
-
-        const response = await fetch(
-          `${STAFF_API_URL}?${params.toString()}`,
-          {
-            headers: getAuthHeaders(),
-          }
-        );
-
-        const json = await response
-          .json()
-          .catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            json?.message ||
-              'Failed to load doctors.'
-          );
-        }
-
-        const data = json?.data || json;
-
-        const staffRows =
-          data?.staff ||
-          data?.items ||
-          data?.results ||
-          (Array.isArray(data) ? data : []);
-
-        setStaff(
-          Array.isArray(staffRows)
-            ? staffRows
-            : []
-        );
-      } catch (err) {
-        console.error(
-          'Failed to search doctors:',
-          err
-        );
-
-        setStaff([]);
-      } finally {
-        setLoadingStaff(false);
-      }
-    },
-    []
-  );
-
-  /* =========================================================
-     FETCH LABORATORY PRICING CATALOGUES
-  ========================================================= */
-
-  const loadCatalogues = useCallback(async (queryTerm = '') => {
+  /* FETCH PATIENTS */
+  const fetchPatients = useCallback(async (queryTerm = '') => {
     try {
-      setLoadingCatalogues(true);
-
+      setLoadingPatients(true);
       const params = new URLSearchParams();
-      params.set('limit', '50');
+      params.set('limit', '10');
       if (queryTerm.trim()) params.set('search', queryTerm.trim());
 
-      const response = await fetch(
-        `${LAB_API_URL}/pricing-catalogues?${params.toString()}`,
-        {
-          method: 'GET',
-          headers: {
-            ...getAuthHeaders(),
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        }
-      );
-
+      const response = await fetch(`${PATIENTS_API_URL}?${params.toString()}`, {
+        headers: getAuthHeaders(),
+      });
       const json = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(
-          json?.message ||
-            json?.error ||
-            `Failed to load laboratory pricing catalogues (${response.status})`
-        );
-      }
+      if (!response.ok) throw new Error(json?.message || 'Failed to load patients.');
 
-      const data = json?.data ?? json;
-      const raw = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.items)
-          ? data.items
-          : Array.isArray(data?.catalogues)
-            ? data.catalogues
-            : Array.isArray(data?.results)
-              ? data.results
-              : [];
-
-      const active = raw.filter(
-        (item: LaboratoryPricingCatalogue) =>
-          item && item._id && item.isActive !== false
-      );
-
-      setCatalogues(active);
-
-      if (active.length === 1 && !selectedCatalogue) {
-        setSelectedCatalogue(active[0]);
-      }
+      const data = json?.data || json;
+      const patientRows = data?.patients || data?.items || data?.results || (Array.isArray(data) ? data : []);
+      setPatients(Array.isArray(patientRows) ? patientRows : []);
     } catch (err) {
-      console.error('Failed to load laboratory pricing catalogues:', err);
+      console.error('Failed to search patients:', err);
+      setPatients([]);
+    } finally {
+      setLoadingPatients(false);
+    }
+  }, []);
+
+  /* FETCH DOCTORS */
+  const fetchDoctors = useCallback(async (queryTerm = '') => {
+    try {
+      setLoadingStaff(true);
+      const params = new URLSearchParams();
+      params.set('isActive', 'true');
+      params.set('role', 'DOCTOR');
+      if (queryTerm.trim()) params.set('search', queryTerm.trim());
+
+      const response = await fetch(`${STAFF_API_URL}?${params.toString()}`, {
+        headers: getAuthHeaders(),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json?.message || 'Failed to load doctors.');
+
+      const data = json?.data || json;
+      const staffRows = data?.staff || data?.users || data?.items || (Array.isArray(data) ? data : []);
+      setStaff(Array.isArray(staffRows) ? staffRows : []);
+    } catch (err) {
+      console.error('Failed to search doctors:', err);
+      setStaff([]);
+    } finally {
+      setLoadingStaff(false);
+    }
+  }, []);
+
+  /* FETCH CATALOGUE */
+  const fetchCatalogues = useCallback(async (queryTerm = '') => {
+    try {
+      setLoadingCatalogues(true);
+      const params = new URLSearchParams();
+      params.set('departmentName', 'Laboratory');
+      params.set('activeOnly', 'true');
+      if (queryTerm.trim()) params.set('search', queryTerm.trim());
+
+      const response = await fetch(`${API_V1_URL}/billing/catalogue/available?${params.toString()}`, {
+        headers: getAuthHeaders(),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json?.message || 'Failed to load Lab pricing catalogues.');
+
+      const raw = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : Array.isArray(json?.items) ? json.items : [];
+      setCatalogues(raw.filter((item: LaboratoryPricingCatalogue) => item && item._id && item.isActive !== false));
+    } catch (err) {
+      console.error('Failed to load Lab pricing catalogues:', err);
       setCatalogues([]);
     } finally {
       setLoadingCatalogues(false);
     }
-  }, [selectedCatalogue]);
+  }, []);
 
-  /*
-   * Search patients only while modal is open
-   */
   useEffect(() => {
     if (!showCreateModal) return;
-
-    const timer = setTimeout(() => {
-      fetchPatients(patientSearch);
-    }, 300);
-
+    const timer = setTimeout(() => fetchPatients(patientSearch), 300);
     return () => clearTimeout(timer);
-  }, [
-    patientSearch,
-    showCreateModal,
-    fetchPatients,
-  ]);
+  }, [showCreateModal, patientSearch, fetchPatients]);
 
-  /*
-   * Search doctors only while modal is open
-   */
   useEffect(() => {
     if (!showCreateModal) return;
-
-    const timer = setTimeout(() => {
-      fetchDoctors(doctorSearch);
-    }, 300);
-
+    const timer = setTimeout(() => fetchDoctors(doctorSearch), 300);
     return () => clearTimeout(timer);
-  }, [
-    doctorSearch,
-    showCreateModal,
-    fetchDoctors,
-  ]);
+  }, [showCreateModal, doctorSearch, fetchDoctors]);
 
-  /*
-   * Search pricing catalogues only while modal is open.
-   */
   useEffect(() => {
     if (!showCreateModal) return;
-
-    const timer = setTimeout(() => {
-      loadCatalogues(catalogueSearch);
-    }, 300);
-
+    const timer = setTimeout(() => fetchCatalogues(catalogueSearch), 300);
     return () => clearTimeout(timer);
-  }, [showCreateModal, catalogueSearch, loadCatalogues]);
+  }, [showCreateModal, catalogueSearch, fetchCatalogues]);
 
-  /* =========================================================
-     MODAL HELPERS
-  ========================================================= */
-
-  const openCreateModal = () => {
-    setCreateError('');
+  const resetForm = () => {
     setForm(INITIAL_FORM);
-
-    setPatients([]);
     setPatientSearch('');
     setSelectedPatient(null);
-
-    setStaff([]);
     setDoctorSearch('');
     setSelectedDoctor(null);
-
     setCatalogueSearch('');
-    setCatalogues([]);
     setSelectedCatalogue(null);
-
-    setShowCreateModal(true);
+    setCreateError('');
   };
 
-  const closeCreateModal = () => {
-    if (creatingOrder) return;
-
-    setShowCreateModal(false);
+  const handleCreateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
     setCreateError('');
 
-    setPatients([]);
-    setPatientSearch('');
-    setSelectedPatient(null);
+    if (!form.patientId) {
+      setCreateError('Please search and select a patient.');
+      return;
+    }
 
-    setStaff([]);
-    setDoctorSearch('');
-    setSelectedDoctor(null);
+    if (!form.doctorId) {
+      setCreateError('Please search and select a requesting doctor.');
+      return;
+    }
 
-    setCatalogueSearch('');
-    setCatalogues([]);
-    setSelectedCatalogue(null);
-  };
+    if (!form.testName.trim()) {
+      setCreateError('Please enter a test name or select a Lab pricing plan.');
+      return;
+    }
 
-  const selectPatient = (patient: Patient) => {
-    const patientId = patient._id || patient.id || '';
-
-    setSelectedPatient(patient);
-
-    setForm((current) => ({
-      ...current,
-      patientId,
-    }));
-
-    setPatientSearch('');
-    setPatients([]);
-  };
-
-  const selectDoctor = (doctor: Staff) => {
-    const doctorId = doctor._id || doctor.id || '';
-
-    setSelectedDoctor(doctor);
-
-    setForm((current) => ({
-      ...current,
-      doctorId,
-    }));
-
-    setDoctorSearch('');
-    setStaff([]);
-  };
-
-  /* =========================================================
-     CREATE LAB ORDER
-  ========================================================= */
-
-  const handleCreateOrder = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
+    setCreatingOrder(true);
 
     try {
-      setCreatingOrder(true);
-      setCreateError('');
-
-      if (!form.patientId) {
-        throw new Error(
-          'Please select a patient.'
-        );
-      }
-
-      if (!selectedCatalogue?._id) {
-        throw new Error(
-          'Please select a Laboratory pricing plan.'
-        );
-      }
-
       const payload = {
         patientId: form.patientId,
-        doctorId: form.doctorId || undefined,
+        doctorId: form.doctorId,
         testName: form.testName.trim(),
         testCategory: form.testCategory,
-        sampleType: form.sampleType.trim(),
-        priority: form.isStat
-          ? 'STAT'
-          : form.priority,
-        isStat: form.isStat,
+        sampleType: form.sampleType.trim() || undefined,
+        priority: form.isStat ? 'STAT' : form.priority,
+        isStat: form.isStat || form.priority === 'STAT',
         notes: form.notes.trim() || undefined,
-        pricingCatalogueItemId: selectedCatalogue._id,
+        pricingCatalogueItemId: selectedCatalogue?._id || undefined,
       };
 
-      const response = await fetch(
-        LAB_API_URL,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...getAuthHeaders(),
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      const response = await fetch(LAB_API_URL, {
+        method: 'POST',
+        headers: {
+          ...getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
 
-      const result = await response
-        .json()
-        .catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(
-          result.message ||
-            'Failed to create laboratory order.'
-        );
+        throw new Error(result?.message || 'Failed to create laboratory order.');
       }
 
       setShowCreateModal(false);
-      setForm(INITIAL_FORM);
-
-      setPatients([]);
-      setPatientSearch('');
-      setSelectedPatient(null);
-
-      setStaff([]);
-      setDoctorSearch('');
-      setSelectedDoctor(null);
-
-      setCatalogueSearch('');
-      setCatalogues([]);
-      setSelectedCatalogue(null);
-
-      await fetchOrders(1, true);
+      resetForm();
+      fetchOrders(1);
     } catch (err) {
-      setCreateError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to create laboratory order.'
-      );
+      setCreateError(err instanceof Error ? err.message : 'Unable to create order.');
     } finally {
       setCreatingOrder(false);
     }
   };
 
-  /* =========================================================
-     DASHBOARD STATS
-  ========================================================= */
+  const sortedOrders = useMemo(() => {
+    return orders.slice().sort((a, b) => getOrderTimestamp(b) - getOrderTimestamp(a));
+  }, [orders]);
 
   const stats = useMemo(() => {
-    const pending = orders.filter(
-      (order) =>
-        ![
-          'COMPLETED',
-          'CANCELLED',
-          'SAMPLE_REJECTED',
-        ].includes(order.status)
+    const totalCount = total || orders.length;
+    const statCount = orders.filter(isStatOrder).length;
+    const inProgressCount = orders.filter((item) =>
+      ['IN_PROGRESS', 'SAMPLE_COLLECTED', 'SPECIMEN_RECEIVED'].includes(item.status)
     ).length;
-
-    const inProgress = orders.filter((order) =>
-      [
-        'SAMPLE_COLLECTED',
-        'SPECIMEN_RECEIVED',
-        'IN_PROGRESS',
-        'RESULTS_RECORDED',
-      ].includes(order.status)
-    ).length;
-
-    const completed = orders.filter(
-      (order) =>
-        order.status === 'COMPLETED'
-    ).length;
-
-    const critical = orders.filter(
-      (order) =>
-        order.criticalResultNotified ||
-        order.priority === 'STAT' ||
-        order.isStat
+    const completedCount = orders.filter((item) =>
+      ['COMPLETED', 'VERIFIED', 'RESULTS_RECORDED'].includes(item.status)
     ).length;
 
     return {
-      pending,
-      inProgress,
-      completed,
-      critical,
+      total: totalCount,
+      stat: statCount,
+      inProgress: inProgressCount,
+      completed: completedCount,
     };
+  }, [orders, total]);
+
+  // Real Sparkline Trends computed from actual timestamps of orders
+  const sparklineTrend = useMemo(() => {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts: Record<string, number> = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+    orders.forEach((o) => {
+      if (o.createdAt) {
+        const dayName = days[new Date(o.createdAt).getDay()];
+        counts[dayName] = (counts[dayName] || 0) + 1;
+      }
+    });
+    return days.map((day) => ({ name: day, val: counts[day] }));
   }, [orders]);
 
-  const sortedOrders = useMemo(
-    () => sortLabOrders(orders),
-    [orders]
-  );
+  // Real Bar Chart data for Lab Workload
+  const statusChartData = useMemo(() => {
+    const pending = orders.filter((o) => o.status === 'PENDING').length;
+    const collected = orders.filter((o) => ['SAMPLE_COLLECTED', 'SPECIMEN_RECEIVED'].includes(o.status)).length;
+    const inProg = orders.filter((o) => o.status === 'IN_PROGRESS').length;
+    const recorded = orders.filter((o) => o.status === 'RESULTS_RECORDED').length;
+    const verified = orders.filter((o) => ['VERIFIED', 'COMPLETED'].includes(o.status)).length;
 
-  /* =========================================================
-     RENDER
-  ========================================================= */
+    return [
+      { name: 'Pending', count: pending, color: '#3b82f6' },
+      { name: 'Sample Collected', count: collected, color: '#0ea5e9' },
+      { name: 'In Progress', count: inProg, color: '#a855f7' },
+      { name: 'Recorded', count: recorded, color: '#f59e0b' },
+      { name: 'Completed', count: verified, color: MAIN_COLOR },
+    ];
+  }, [orders]);
+
+  // Real Donut data for Department Category Breakdown
+  const categoryDonutData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    orders.forEach((o) => {
+      const dept = formatDepartment(o.testCategory);
+      counts[dept] = (counts[dept] || 0) + 1;
+    });
+
+    const colors = [MAIN_COLOR, '#3b82f6', '#f59e0b', '#a855f7', '#0ea5e9', '#f87171'];
+    return Object.entries(counts).map(([name, value], idx) => ({
+      name,
+      value,
+      color: colors[idx % colors.length],
+    }));
+  }, [orders]);
 
   return (
-    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300">
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
+    <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
+      {/* Action Error Alert */}
+      {error && (
+        <div className="p-4 rounded-3xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span className="font-medium">{error}</span>
+          </div>
+          <button onClick={() => setError('')} className="p-1 rounded-lg hover:bg-rose-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      {/* Top Header Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 px-1">
+        <span>Home</span>
+        <span className="text-slate-300">❯</span>
+        <span className="text-slate-800 font-extrabold">Laboratory Diagnostics Hub</span>
+      </div>
+
+      {/* Title & Top Control Buttons */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-1">
         <div>
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#e8f5f3]">
-              <FlaskConical className="h-4.5 w-4.5 text-[#1b7b68]" />
-            </div>
-
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#1b7b68]">
-              MedxVerse Laboratory
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-black tracking-tight text-[#0a1a30]">
+              Laboratory Diagnostics Hub
+            </h1>
+            <span
+              className="text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider text-white shadow-sm"
+              style={{ backgroundColor: MAIN_COLOR }}
+            >
+              Lab Live Suite
             </span>
           </div>
-
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Laboratory Management
-          </h1>
-
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-            Manage laboratory orders, specimens,
-            testing, results and diagnostic workflows.
+          <p className="text-xs text-slate-400 mt-1 font-medium">
+            Manage test accessions, specimen collection, result verification, and diagnostic billing.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-3">
           <button
-            type="button"
-            onClick={() =>
-              fetchOrders(page, true)
-            }
-            disabled={refreshing || loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 shadow-sm transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => fetchOrders(page, true)}
+            className="p-3 bg-white rounded-full border border-slate-200/80 text-slate-600 hover:text-[#0a1a30] hover:shadow-sm transition active:scale-95"
+            title="Refresh Orders"
           >
-            <RefreshCw
-              className={`h-4 w-4 ${
-                refreshing
-                  ? 'animate-spin'
-                  : ''
-              }`}
-            />
-            Refresh
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
 
           <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#146253]"
+            onClick={() => {
+              resetForm();
+              setShowCreateModal(true);
+            }}
+            className="px-7 py-3 rounded-full text-white text-xs font-black shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2"
+            style={{ backgroundColor: MAIN_COLOR }}
           >
-            <Plus className="h-4 w-4" />
-            New Lab Order
+            <Plus className="w-4 h-4" />
+            <span>New Lab Order</span>
           </button>
         </div>
       </div>
 
-      {/* =====================================================
-          STATS
-      ===================================================== */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-                Active Orders
-              </p>
-
-              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
-                {stats.pending}
-              </h2>
-
-              <p className="mt-2 text-xs font-medium text-slate-400">
-                Currently in workflow
-              </p>
+      {/* Top 4 Metric Cards (Overview Style) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* Card 1: Total Lab Orders */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-rose-50 text-rose-500 shadow-sm">
+              <FlaskConical className="w-6 h-6" />
             </div>
-
-            <div className="rounded-2xl bg-[#e8f5f3] p-3">
-              <ClipboardList className="h-5 w-5 text-[#1b7b68]" />
-            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
           </div>
-        </div>
-
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-                In Progress
-              </p>
-
-              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
-                {stats.inProgress}
-              </h2>
-
-              <p className="mt-2 text-xs font-medium text-slate-400">
-                Specimens being processed
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-amber-50 p-3">
-              <Activity className="h-5 w-5 text-amber-600" />
-            </div>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              Total Lab Orders
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : stats.total}
+            </p>
           </div>
-        </div>
-
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-                Completed
-              </p>
-
-              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
-                {stats.completed}
-              </h2>
-
-              <p className="mt-2 text-xs font-medium text-slate-400">
-                Results authorized
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-emerald-50 p-3">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-                Priority / STAT
-              </p>
-
-              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
-                {stats.critical}
-              </h2>
-
-              <p className="mt-2 text-xs font-medium text-slate-400">
-                Requires priority attention
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-rose-50 p-3">
-              <AlertCircle className="h-5 w-5 text-rose-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================
-          WORKLIST
-      ===================================================== */}
-
-      <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
-        {/* HEADER + FILTERS */}
-
-        <div className="border-b border-slate-100 p-5 sm:p-6">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  Laboratory Worklist
-                </h2>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  {total} laboratory order
-                  {total === 1 ? '' : 's'} found
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <Clock3 className="h-4 w-4 text-[#1b7b68]" />
-                Real-time workflow monitoring
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
-              <div className="relative xl:col-span-2">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                <input
-                  value={search}
-                  onChange={(event) =>
-                    setSearch(event.target.value)
-                  }
-                  placeholder="Search accession number..."
-                  className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorTotalLab" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f87171" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#f87171" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#f87171"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorTotalLab)"
                 />
-              </div>
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
+        {/* Card 2: STAT & Urgent Tests */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-purple-50 text-purple-500 shadow-sm">
+              <Activity className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
+          </div>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              STAT & Urgent Tests
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : stats.stat}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorStatLab" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#a855f7"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorStatLab)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Card 3: In Progress & Collected */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-amber-50 text-amber-500 shadow-sm">
+              <Clock3 className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
+          </div>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              In Progress & Specimen
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : stats.inProgress}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorProgLab" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke="#f59e0b"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorProgLab)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Card 4: Completed & Verified */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-[20px] flex items-center justify-center bg-emerald-50 text-[#7fc453] shadow-sm">
+              <CheckCircle2 className="w-6 h-6" />
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600" />
+          </div>
+          <div className="mt-5">
+            <p className="text-xs font-bold text-slate-400 tracking-tight">
+              Completed & Verified
+            </p>
+            <p className="text-3xl font-black text-[#0a1a30] mt-1">
+              {loading ? '...' : stats.completed}
+            </p>
+          </div>
+          <div className="h-14 mt-4 -mx-6 -mb-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={sparklineTrend}>
+                <defs>
+                  <linearGradient id="colorCompLab" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={MAIN_COLOR} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={MAIN_COLOR} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="val"
+                  stroke={MAIN_COLOR}
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorCompLab)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Analytics Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left 2 Cols: Lab Workload Bar Chart */}
+        <div className="lg:col-span-2 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Laboratory Test Status Workload
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Distribution of test orders by lifecycle status
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-[#7fc453]" />
+              <span className="text-xs font-bold text-slate-600">Active Test Orders</span>
+            </div>
+          </div>
+
+          <div className="h-64 w-full mt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={statusChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0a1a30',
+                    borderRadius: '16px',
+                    border: 'none',
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                  }}
+                  itemStyle={{ color: '#7fc453' }}
+                />
+                <Bar dataKey="count" radius={[12, 12, 0, 0]}>
+                  {statusChartData.map((entry, index) => (
+                    <Cell key={`lab-bar-${index}`} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Right 1 Col: Test Department Category Donut Chart */}
+        <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-[#0a1a30]">
+                Department Breakdown
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Test requests categorized by lab specialty
+              </p>
+            </div>
+            <MoreVertical className="w-4 h-4 text-slate-400 cursor-pointer" />
+          </div>
+
+          <div className="h-52 w-full relative my-3 flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={categoryDonutData.length ? categoryDonutData : [{ name: 'Haematology', value: 1, color: MAIN_COLOR }]}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={85}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {categoryDonutData.map((entry, index) => (
+                    <Cell key={`dept-donut-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0a1a30',
+                    borderRadius: '12px',
+                    border: 'none',
+                    color: '#fff',
+                    fontSize: '11px',
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-2xl font-black text-[#0a1a30]">
+                {stats.total}
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Orders Total
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            {categoryDonutData.slice(0, 4).map((item) => (
+              <div key={item.name} className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                <span className="text-[11px] font-bold text-slate-600 truncate">{item.name}: {item.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Table Container */}
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+        {/* Table Controls */}
+        <div className="p-6 border-b border-slate-100 flex flex-col xl:flex-row items-center justify-between gap-4 bg-slate-50/40">
+          <div className="relative w-full xl:w-96">
+            <Search className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search accession #, patient, test name..."
+              className="w-full pl-11 pr-4 py-3 text-xs rounded-full border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7fc453]/20 focus:border-[#7fc453] transition-all shadow-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+            <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <span>Status:</span>
               <select
                 value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(
-                    event.target.value
-                  )
-                }
-                className="h-11 rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-600 outline-none transition-all focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer font-bold text-[#0a1a30]"
               >
-                <option value="ALL">
-                  All Statuses
-                </option>
-
-                <option value="PENDING">
-                  Pending
-                </option>
-
-                <option value="SAMPLE_SCHEDULED">
-                  Sample Scheduled
-                </option>
-
-                <option value="SAMPLE_COLLECTED">
-                  Sample Collected
-                </option>
-
-                <option value="SPECIMEN_RECEIVED">
-                  Specimen Received
-                </option>
-
-                <option value="IN_PROGRESS">
-                  In Progress
-                </option>
-
-                <option value="RESULTS_RECORDED">
-                  Results Recorded
-                </option>
-
-                <option value="VERIFIED">
-                  Verified
-                </option>
-
-                <option value="COMPLETED">
-                  Completed
-                </option>
-
-                <option value="SAMPLE_REJECTED">
-                  Sample Rejected
-                </option>
-
-                <option value="RECOLLECTION_REQUIRED">
-                  Recollection Required
-                </option>
-
-                <option value="CANCELLED">
-                  Cancelled
-                </option>
+                <option value="ALL">All Statuses</option>
+                <option value="PENDING">Pending</option>
+                <option value="SAMPLE_COLLECTED">Sample Collected</option>
+                <option value="SPECIMEN_RECEIVED">Specimen Received</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="RESULTS_RECORDED">Results Recorded</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="SAMPLE_REJECTED">Sample Rejected</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
+            </div>
 
+            <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+              <span>Priority:</span>
               <select
                 value={priorityFilter}
-                onChange={(event) =>
-                  setPriorityFilter(
-                    event.target.value
-                  )
-                }
-                className="h-11 rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-600 outline-none transition-all focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer font-bold text-[#0a1a30]"
               >
-                <option value="ALL">
-                  All Priorities
-                </option>
-
-                <option value="ROUTINE">
-                  Routine
-                </option>
-
-                <option value="URGENT">
-                  Urgent
-                </option>
-
-                <option value="STAT">
-                  STAT
-                </option>
+                <option value="ALL">All Priorities</option>
+                <option value="ROUTINE">Routine</option>
+                <option value="URGENT">Urgent</option>
+                <option value="STAT">STAT (Emergency)</option>
               </select>
+            </div>
 
+            <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+              <span>Department:</span>
               <select
                 value={departmentFilter}
-                onChange={(event) =>
-                  setDepartmentFilter(
-                    event.target.value
-                  )
-                }
-                className="h-11 rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-600 outline-none transition-all focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer font-bold text-[#0a1a30]"
               >
-                <option value="ALL">
-                  All Departments
-                </option>
-
-                {DEPARTMENTS.map(
-                  (department) => (
-                    <option
-                      key={department.value}
-                      value={department.value}
-                    >
-                      {department.label}
-                    </option>
-                  )
-                )}
+                <option value="ALL">All Departments</option>
+                {DEPARTMENTS.map((dept) => (
+                  <option key={dept.value} value={dept.value}>
+                    {dept.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
         </div>
 
-        {/* ERROR */}
+        {/* Orders Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[1050px]">
+            <thead>
+              <tr className="border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider bg-slate-50/60">
+                <th className="py-4 px-6">Patient</th>
+                <th className="py-4 px-6">Accession #</th>
+                <th className="py-4 px-6">Test & Category</th>
+                <th className="py-4 px-6">Doctor</th>
+                <th className="py-4 px-6">Priority</th>
+                <th className="py-4 px-6">Status</th>
+                <th className="py-4 px-6 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center">
+                    <Loader2 className="w-8 h-8 text-[#7fc453] animate-spin mx-auto mb-2" />
+                    <p className="text-xs font-bold text-slate-400">Loading laboratory test orders...</p>
+                  </td>
+                </tr>
+              ) : sortedOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center">
+                    <FlaskConical className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-slate-700">No laboratory test orders found</p>
+                    <p className="text-xs text-slate-400 mt-0.5 font-medium">Try adjusting your filters or create a new order.</p>
+                  </td>
+                </tr>
+              ) : (
+                sortedOrders.map((order) => {
+                  const pName = getPatientName(order.patientId);
+                  const docName = getDoctorName(order.doctorId);
+                  const isStat = isStatOrder(order);
 
-        {error && (
-          <div className="m-5 flex items-start gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700 sm:m-6">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                  return (
+                    <tr key={order._id} className="hover:bg-slate-50/70 transition-all duration-150">
+                      <td className="py-4 px-6 font-bold text-[#0a1a30]">
+                        <p className="font-extrabold text-sm">{pName}</p>
+                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                          Date: {formatDate(order.createdAt)}
+                        </p>
+                      </td>
 
-            <div>
-              <p className="font-bold">
-                Unable to load laboratory orders
-              </p>
+                      <td className="py-4 px-6">
+                        <span className="font-mono font-extrabold text-slate-800 bg-slate-100 px-3 py-1 rounded-full border border-slate-200/60">
+                          {order.accessionNumber || order._id}
+                        </span>
+                      </td>
 
-              <p className="mt-1 text-rose-600">
-                {error}
-              </p>
-            </div>
-          </div>
-        )}
+                      <td className="py-4 px-6 max-w-[240px]">
+                        <p className="font-extrabold text-[#7fc453] text-sm">{order.testName}</p>
+                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                          {formatDepartment(order.testCategory)} {order.sampleType ? `• ${order.sampleType}` : ''}
+                        </p>
+                      </td>
 
-        {/* LOADING */}
-
-        {loading ? (
-          <div className="flex min-h-[420px] flex-col items-center justify-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f5f3]">
-              <Loader2 className="h-5 w-5 animate-spin text-[#1b7b68]" />
-            </div>
-
-            <p className="mt-4 text-xs font-medium text-slate-400">
-              Loading laboratory worklist...
-            </p>
-          </div>
-        ) : orders.length === 0 ? (
-          <div className="flex min-h-[420px] flex-col items-center justify-center px-6 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#e8f5f3]">
-              <TestTube2 className="h-7 w-7 text-[#1b7b68]" />
-            </div>
-
-            <h3 className="mt-5 text-base font-extrabold text-slate-900">
-              No laboratory orders found
-            </h3>
-
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-400">
-              Create a new laboratory order or
-              adjust your filters to view
-              available orders.
-            </p>
-
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[#1b7b68] px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#146253]"
-            >
-              <Plus className="h-4 w-4" />
-              Create Lab Order
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* MOBILE CARDS */}
-
-            <div className="divide-y divide-slate-100 lg:hidden">
-              {sortedOrders.map((order) => (
-                <Link
-                  key={order._id}
-                  href={`/hms/lab/${order._id}`}
-                  className="block p-5 transition-all hover:bg-slate-50/70"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
-                        {getPatientName(
-                          order.patientId
-                        )}
-                      </p>
-
-                      <p className="mt-1 font-mono text-[11px] font-medium text-[#1b7b68]">
-                        {order.accessionNumber}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
-                        getPriorityClasses(
-                          order.isStat
-                            ? 'STAT'
-                            : order.priority
-                        )
-                      }`}
-                    >
-                      {order.isStat
-                        ? 'STAT'
-                        : order.priority}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                        Test
-                      </p>
-
-                      <p className="mt-1 text-xs font-semibold text-slate-700">
-                        {order.testName}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                        Department
-                      </p>
-
-                      <p className="mt-1 text-xs font-semibold text-slate-700">
-                        {formatDepartment(
-                          order.testCategory
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between">
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${getStatusClasses(
-                        order.status
-                      )}`}
-                    >
-                      {formatStatus(order.status)}
-                    </span>
-
-                    <span className="text-[11px] text-slate-400">
-                      {formatDateTime(
-                        order.createdAt
-                      )}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            {/* DESKTOP TABLE */}
-
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[1150px]">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70">
-                    <th className="px-6 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Patient / Accession
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Test
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Department
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Priority
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Status
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      TAT
-                    </th>
-
-                    <th className="px-5 py-4 text-left text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Ordered
-                    </th>
-
-                    <th className="px-6 py-4 text-right text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {sortedOrders.map((order) => (
-                    <tr
-                      key={order._id}
-                      className="transition-all hover:bg-slate-50/70"
-                    >
-                      <td className="px-6 py-4">
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">
-                            {getPatientName(
-                              order.patientId
-                            )}
-                          </p>
-
-                          <div className="mt-1 flex items-center gap-2">
-                            <span className="font-mono text-[11px] font-semibold text-[#1b7b68]">
-                              {order.accessionNumber}
-                            </span>
-
-                            {typeof order.patientId ===
-                              'object' &&
-                              order.patientId?.mrn && (
-                                <span className="text-[11px] text-slate-400">
-                                  {order.patientId.mrn}
-                                </span>
-                              )}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#7fc453] flex items-center justify-center">
+                            <Stethoscope className="w-4 h-4" />
                           </div>
+                          <span className="font-bold text-slate-800">{docName}</span>
                         </div>
                       </td>
 
-                      <td className="px-5 py-4">
-                        <p className="text-xs font-bold text-slate-800">
-                          {order.testName}
-                        </p>
-
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          {order.sampleType}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-xs font-medium text-slate-600">
-                          {formatDepartment(
-                            order.testCategory
-                          )}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
+                      <td className="py-4 px-6">
                         <span
-                          className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold ${getPriorityClasses(
-                            order.isStat
-                              ? 'STAT'
-                              : order.priority
+                          className={`px-3 py-1 rounded-full text-[10px] uppercase border ${getPriorityClasses(
+                            order.priority
                           )}`}
                         >
-                          {order.isStat
-                            ? 'STAT'
-                            : order.priority}
+                          {isStat ? 'STAT' : order.priority}
                         </span>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td className="py-4 px-6">
                         <span
-                          className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold ${getStatusClasses(
+                          className={`px-3 py-1 rounded-full text-[10px] uppercase border ${getStatusClasses(
                             order.status
                           )}`}
                         >
-                          {formatStatus(
-                            order.status
-                          )}
+                          {formatStatus(order.status)}
                         </span>
                       </td>
 
-                      <td className="px-5 py-4">
-                        <span className="text-xs font-medium text-slate-500">
-                          {order.predictedTatMinutes
-                            ? `${order.predictedTatMinutes} min`
-                            : '—'}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-xs font-medium text-slate-500">
-                          {formatDate(
-                            order.createdAt
-                          )}
-                        </span>
-                      </td>
-
-                      <td className="px-6 py-4 text-right">
+                      <td className="py-4 px-6 text-right">
                         <Link
                           href={`/hms/lab/${order._id}`}
-                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#1b7b68] transition-all hover:bg-[#e8f5f3]"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7fc453]/10 hover:bg-[#7fc453] text-[#7fc453] hover:text-white text-xs font-black transition-all"
                         >
-                          View
-                          <ChevronRight className="h-4 w-4" />
+                          <Eye className="w-3.5 h-3.5" />
+                          Process Order
                         </Link>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
-            {/* PAGINATION */}
+        {/* Pagination Bar */}
+        <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-bold">
+          <span>
+            Page <strong className="text-slate-900">{page}</strong> of{' '}
+            <strong className="text-slate-900">{pages}</strong> (Total {total} Orders)
+          </span>
 
-            <div className="flex flex-col gap-4 border-t border-slate-100 bg-slate-50/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <p className="text-xs font-medium text-slate-400">
-                Showing page{' '}
-                <strong className="text-slate-700">
-                  {page}
-                </strong>{' '}
-                of{' '}
-                <strong className="text-slate-700">
-                  {pages}
-                </strong>
-              </p>
+          <div className="flex items-center gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage((current) => Math.max(current - 1, 1))}
+              className="p-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={
-                    page <= 1 || loading
-                  }
-                  onClick={() =>
-                    fetchOrders(page - 1)
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-
-                <button
-                  type="button"
-                  disabled={
-                    page >= pages || loading
-                  }
-                  onClick={() =>
-                    fetchOrders(page + 1)
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </>
-        )}
+            <button
+              disabled={page >= pages}
+              onClick={() => setPage((current) => Math.min(current + 1, pages))}
+              className="p-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* =====================================================
-          CREATE ORDER MODAL
-      ===================================================== */}
-
+      {/* CREATE LAB ORDER MODAL */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
-          <div className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-t-[2rem] bg-white shadow-2xl sm:rounded-3xl">
-            {/* MODAL HEADER */}
-
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-5 sm:px-6">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-[32px] max-w-2xl w-full p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f5f3]">
-                    <Beaker className="h-4 w-4 text-[#1b7b68]" />
-                  </div>
-
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#1b7b68]">
-                    New Requisition
-                  </span>
-                </div>
-
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Create Laboratory Order
-                </h2>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  Create a digital laboratory
-                  requisition and assign a patient.
+                <h2 className="text-xl font-black text-[#0a1a30]">New Laboratory Requisition Order</h2>
+                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                  Select patient, requesting doctor, lab test catalogue, and priority.
                 </p>
               </div>
-
-              <button
-                type="button"
-                onClick={closeCreateModal}
-                disabled={creatingOrder}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-              >
-                <X className="h-5 w-5" />
+              <button onClick={() => setShowCreateModal(false)} className="p-2 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form
-              onSubmit={handleCreateOrder}
-              className="p-5 sm:p-6"
-            >
-              {createError && (
-                <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700">
-                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            {createError && (
+              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{createError}</span>
+              </div>
+            )}
 
-                  <div>
-                    <p className="font-bold">
-                      Unable to create laboratory
-                      order
-                    </p>
-
-                    <p className="mt-1">
-                      {createError}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-6">
-                {/* =========================================
-                    PATIENT SELECTION
-                ========================================= */}
-
-                <div>
-                  <div className="mb-3 flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f5f3]">
-                      <UserRound className="h-4 w-4 text-[#1b7b68]" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-800">
-                        Patient
-                      </h3>
-
-                      <p className="text-[11px] text-slate-400">
-                        Search and select the patient
-                        for this laboratory order.
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedPatient ? (
-                    <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#1b7b68]/15 bg-[#e8f5f3]/60 p-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1b7b68] text-white">
-                          <UserRound className="h-4 w-4" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-extrabold text-slate-800">
-                            {getPatientDisplayName(
-                              selectedPatient
-                            )}
-                          </p>
-
-                          <p className="mt-1 text-[11px] text-slate-500">
-                            {selectedPatient.mrn
-                              ? `MRN: ${selectedPatient.mrn}`
-                              : selectedPatient.email ||
-                                'Selected patient'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedPatient(null);
-
-                          setForm((current) => ({
-                            ...current,
-                            patientId: '',
-                          }));
-                        }}
-                        className="rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-rose-600 shadow-sm transition-all hover:bg-rose-50"
-                      >
-                        Change
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                        <input
-                          autoFocus
-                          value={patientSearch}
-                          onChange={(event) =>
-                            setPatientSearch(
-                              event.target.value
-                            )
-                          }
-                          placeholder="Search patient by name, MRN or other details..."
-                          className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                        />
-
-                        {loadingPatients && (
-                          <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#1b7b68]" />
-                        )}
-                      </div>
-
-                      {(loadingPatients ||
-                        patients.length > 0) && (
-                        <div className="mt-2 max-h-56 overflow-y-auto rounded-2xl border border-slate-100 bg-white shadow-lg">
-                          {loadingPatients &&
-                          patients.length === 0 ? (
-                            <div className="flex items-center gap-2 p-4 text-xs text-slate-400">
-                              <Loader2 className="h-4 w-4 animate-spin text-[#1b7b68]" />
-                              Searching patients...
-                            </div>
-                          ) : (
-                            patients.map(
-                              (patient) => (
-                                <button
-                                  key={
-                                    patient._id ||
-                                    patient.id
-                                  }
-                                  type="button"
-                                  onClick={() =>
-                                    selectPatient(
-                                      patient
-                                    )
-                                  }
-                                  className="flex w-full items-center gap-3 border-b border-slate-50 p-4 text-left transition-all last:border-0 hover:bg-[#e8f5f3]/60"
-                                >
-                                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                                    <UserRound className="h-4 w-4" />
-                                  </div>
-
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-bold text-slate-800">
-                                      {getPatientDisplayName(
-                                        patient
-                                      )}
-                                    </p>
-
-                                    <p className="mt-1 truncate text-[11px] text-slate-400">
-                                      {patient.mrn
-                                        ? `MRN: ${patient.mrn}`
-                                        : patient.email ||
-                                          patient.phone ||
-                                          'Patient record'}
-                                    </p>
-                                  </div>
-                                </button>
-                              )
-                            )
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* =========================================
-                    REQUESTING DOCTOR
-                ========================================= */}
-
-                <div>
-                  <div className="mb-3 flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f5f3]">
-                      <Users className="h-4 w-4 text-[#1b7b68]" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-800">
-                        Requesting Doctor
-                        <span className="ml-1 font-medium text-slate-400">
-                          (optional)
-                        </span>
-                      </h3>
-
-                      <p className="text-[11px] text-slate-400">
-                        Search active doctors from the
-                        hospital staff directory.
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedDoctor ? (
-                    <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#1b7b68]/15 bg-[#e8f5f3]/60 p-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1b7b68] text-white">
-                          <Users className="h-4 w-4" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-extrabold text-slate-800">
-                            {getStaffDisplayName(
-                              selectedDoctor
-                            )}
-                          </p>
-
-                          <p className="mt-1 truncate text-[11px] text-slate-500">
-                            {selectedDoctor.role ||
-                              selectedDoctor.jobTitle ||
-                              selectedDoctor.designation ||
-                              selectedDoctor.email ||
-                              'Hospital staff'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDoctor(null);
-
-                          setForm((current) => ({
-                            ...current,
-                            doctorId: '',
-                          }));
-                        }}
-                        className="rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-rose-600 shadow-sm transition-all hover:bg-rose-50"
-                      >
-                        Change
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                        <input
-                          value={doctorSearch}
-                          onChange={(event) =>
-                            setDoctorSearch(
-                              event.target.value
-                            )
-                          }
-                          placeholder="Search doctors..."
-                          className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                        />
-
-                        {loadingStaff && (
-                          <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#1b7b68]" />
-                        )}
-                      </div>
-
-                      {(loadingStaff ||
-                        staff.length > 0) && (
-                        <div className="mt-2 max-h-56 overflow-y-auto rounded-2xl border border-slate-100 bg-white shadow-lg">
-                          {loadingStaff &&
-                          staff.length === 0 ? (
-                            <div className="flex items-center gap-2 p-4 text-xs text-slate-400">
-                              <Loader2 className="h-4 w-4 animate-spin text-[#1b7b68]" />
-                              Searching doctors...
-                            </div>
-                          ) : (
-                            staff.map((person) => (
-                              <button
-                                key={
-                                  person._id ||
-                                  person.id
-                                }
-                                type="button"
-                                onClick={() =>
-                                  selectDoctor(
-                                    person
-                                  )
-                                }
-                                className="flex w-full items-center gap-3 border-b border-slate-50 p-4 text-left transition-all last:border-0 hover:bg-[#e8f5f3]/60"
-                              >
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                                  <Users className="h-4 w-4" />
-                                </div>
-
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold text-slate-800">
-                                    {getStaffDisplayName(
-                                      person
-                                    )}
-                                  </p>
-
-                                  <p className="mt-1 truncate text-[11px] text-slate-400">
-                                    {person.role ||
-                                      person.jobTitle ||
-                                      person.designation ||
-                                      person.email ||
-                                      'Hospital staff'}
-                                  </p>
-                                </div>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* =========================================
-                    TEST INFORMATION
-                ========================================= */}
-
-                <div>
-                  <div className="mb-4">
-                    <h3 className="text-sm font-extrabold text-slate-800">
-                      Test Information
-                    </h3>
-
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Specify the requested laboratory
-                      investigation.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-600">
-                        Test Name
-                      </label>
-
-                      <input
-                        required
-                        value={form.testName}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            testName:
-                              event.target.value,
-                          }))
-                        }
-                        placeholder="e.g. Full Blood Count"
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-600">
-                        Sample Type
-                      </label>
-
-                      <input
-                        required
-                        value={form.sampleType}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            sampleType:
-                              event.target.value,
-                          }))
-                        }
-                        placeholder="e.g. EDTA Whole Blood"
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-600">
-                        Laboratory Department
-                      </label>
-
-                      <select
-                        value={form.testCategory}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            testCategory:
-                              event.target
-                                .value as LabDepartment,
-                          }))
-                        }
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-700 outline-none transition-all focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                      >
-                        {DEPARTMENTS.map(
-                          (department) => (
-                            <option
-                              key={
-                                department.value
-                              }
-                              value={
-                                department.value
-                              }
-                            >
-                              {
-                                department.label
-                              }
-                            </option>
-                          )
-                        )}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-600">
-                        Priority
-                      </label>
-
-                      <select
-                        value={form.priority}
-                        onChange={(event) => {
-                          const priority =
-                            event.target
-                              .value as LabPriority;
-
-                          setForm((current) => ({
-                            ...current,
-                            priority,
-                            isStat:
-                              priority === 'STAT',
-                          }));
-                        }}
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-medium text-slate-700 outline-none transition-all focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                      >
-                        <option value="ROUTINE">
-                          Routine
-                        </option>
-
-                        <option value="URGENT">
-                          Urgent
-                        </option>
-
-                        <option value="STAT">
-                          STAT
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* =========================================
-                    LABORATORY PRICING PLAN
-                ========================================= */}
-
-                <div>
-                  <div className="mb-3 flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f5f3]">
-                      <Beaker className="h-4 w-4 text-[#1b7b68]" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-800">
-                        Laboratory Pricing Plan *
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Select the Billing catalogue that should price this laboratory test.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      value={catalogueSearch}
-                      onChange={(event) => setCatalogueSearch(event.target.value)}
-                      placeholder="Search pricing plans..."
-                      className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
-                    />
-                    {loadingCatalogues && (
-                      <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#1b7b68]" />
-                    )}
-                  </div>
-
-                  {loadingCatalogues && catalogues.length === 0 ? (
-                    <div className="mt-2 rounded-2xl border border-slate-100 bg-white p-4 text-xs text-slate-400">
-                      Loading laboratory pricing plans...
-                    </div>
-                  ) : catalogues.length === 0 ? (
-                    <div className="mt-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-xs text-slate-400">
-                      No active laboratory pricing plans are available.
-                    </div>
-                  ) : (
-                    <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
-                      {catalogues.map((catalogue) => {
-                        const isSelected = selectedCatalogue?._id === catalogue._id;
-                        const planName = catalogue.planName || catalogue.name || 'Laboratory pricing plan';
-                        const price = typeof catalogue.price === 'number'
-                          ? new Intl.NumberFormat('en-NG', {
-                              style: 'currency',
-                              currency: catalogue.currency || 'NGN',
-                            }).format(catalogue.price)
-                          : 'Price unavailable';
-
-                        return (
-                          <button
-                            key={catalogue._id}
-                            type="button"
-                            onClick={() => setSelectedCatalogue(catalogue)}
-                            className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                              isSelected
-                                ? 'border-[#1b7b68] bg-[#e8f5f3]/70 ring-2 ring-[#1b7b68]/10'
-                                : 'border-slate-100 bg-white hover:border-[#1b7b68]/30 hover:bg-slate-50'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-extrabold text-slate-800">
-                                  {planName}
-                                </p>
-                                <p className="mt-1 text-[10px] font-medium text-slate-400">
-                                  {catalogue.code || 'LABORATORY'} • Version {catalogue.version || 1}
-                                </p>
-                                {catalogue.description && (
-                                  <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-slate-400">
-                                    {catalogue.description}
-                                  </p>
-                                )}
-                              </div>
-
-                              <p className="shrink-0 text-sm font-extrabold text-slate-900">
-                                {price}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* =========================================
-                    STAT ORDER
-                ========================================= */}
-
-                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition-all hover:border-[#1b7b68]/20 hover:bg-[#e8f5f3]/40">
-                  <input
-                    type="checkbox"
-                    checked={form.isStat}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        isStat:
-                          event.target.checked,
-                        priority:
-                          event.target.checked
-                            ? 'STAT'
-                            : current.priority ===
-                                'STAT'
-                              ? 'ROUTINE'
-                              : current.priority,
-                      }))
-                    }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1b7b68] focus:ring-[#1b7b68]"
-                  />
-
-                  <div>
-                    <p className="text-xs font-extrabold text-slate-700">
-                      Mark as STAT
-                    </p>
-
-                    <p className="mt-1 text-[11px] leading-5 text-slate-400">
-                      Prioritize this specimen for
-                      immediate laboratory processing.
-                    </p>
-                  </div>
+            <form onSubmit={handleCreateOrder} className="space-y-4 text-xs">
+              {/* Patient Selection */}
+              <div>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Patient *
                 </label>
+                {selectedPatient ? (
+                  <div className="flex items-center justify-between p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/50">
+                    <div>
+                      <p className="text-xs font-black text-[#0a1a30]">
+                        {getPatientDisplayName(selectedPatient)}
+                      </p>
+                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        MRN: {selectedPatient.mrn || 'N/A'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPatient(null);
+                        setForm((prev) => ({ ...prev, patientId: '' }));
+                        setPatientSearch('');
+                      }}
+                      className="text-[10px] font-bold text-rose-600 hover:underline"
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="relative">
+                      <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={patientSearch}
+                        onChange={(e) => setPatientSearch(e.target.value)}
+                        placeholder="Search patient by name or MRN..."
+                        className={`${inputClass} pl-10`}
+                      />
+                    </div>
+                    {patientSearch.trim() && (
+                      <div className="mt-2 border border-slate-100 rounded-2xl overflow-hidden bg-white shadow-md max-h-48 overflow-y-auto divide-y divide-slate-100">
+                        {patients.length ? (
+                          patients.map((patient) => (
+                            <button
+                              type="button"
+                              key={patient._id}
+                              onClick={() => {
+                                setSelectedPatient(patient);
+                                setForm((prev) => ({ ...prev, patientId: patient._id }));
+                                setPatientSearch('');
+                              }}
+                              className="w-full text-left px-4 py-3 hover:bg-slate-50 transition"
+                            >
+                              <p className="text-xs font-bold text-[#0a1a30]">{getPatientDisplayName(patient)}</p>
+                              <p className="text-[10px] text-slate-400 font-mono mt-0.5">MRN: {patient.mrn || 'N/A'}</p>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="p-4 text-center text-xs text-slate-400">
+                            {loadingPatients ? 'Searching patients...' : 'No patients found.'}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
 
-                {/* =========================================
-                    NOTES
-                ========================================= */}
+              {/* Requesting Doctor Selection */}
+              <div>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Requesting Doctor *
+                </label>
+                {selectedDoctor ? (
+                  <div className="flex items-center justify-between p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/50">
+                    <div>
+                      <p className="text-xs font-black text-[#0a1a30]">
+                        {getStaffDisplayName(selectedDoctor)}
+                      </p>
+                      <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                        {selectedDoctor.designation || selectedDoctor.role || 'Doctor'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedDoctor(null);
+                        setForm((prev) => ({ ...prev, doctorId: '' }));
+                        setDoctorSearch('');
+                      }}
+                      className="text-[10px] font-bold text-rose-600 hover:underline"
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="relative">
+                      <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={doctorSearch}
+                        onChange={(e) => setDoctorSearch(e.target.value)}
+                        placeholder="Search doctor by name..."
+                        className={`${inputClass} pl-10`}
+                      />
+                    </div>
+                    {doctorSearch.trim() && (
+                      <div className="mt-2 border border-slate-100 rounded-2xl overflow-hidden bg-white shadow-md max-h-48 overflow-y-auto divide-y divide-slate-100">
+                        {staff.length ? (
+                          staff.map((doc) => (
+                            <button
+                              type="button"
+                              key={doc._id}
+                              onClick={() => {
+                                setSelectedDoctor(doc);
+                                setForm((prev) => ({ ...prev, doctorId: doc._id }));
+                                setDoctorSearch('');
+                              }}
+                              className="w-full text-left px-4 py-3 hover:bg-slate-50 transition"
+                            >
+                              <p className="text-xs font-bold text-[#0a1a30]">{getStaffDisplayName(doc)}</p>
+                              <p className="text-[10px] text-slate-400 font-medium mt-0.5">{doc.email || 'Doctor'}</p>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="p-4 text-center text-xs text-slate-400">
+                            {loadingStaff ? 'Searching doctors...' : 'No doctors found.'}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
 
+              {/* Lab Pricing Plan Selection */}
+              <div className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-black text-[#0a1a30]">Laboratory Test Pricing Catalogue</p>
+                    <p className="text-[10px] text-slate-400 font-medium">Select a pricing plan or type test details manually below</p>
+                  </div>
+                  <CreditCard className="w-4 h-4 text-[#7fc453]" />
+                </div>
+
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-3.5 w-3.5 h-3.5 text-slate-400" />
+                  <input
+                    value={catalogueSearch}
+                    onChange={(e) => setCatalogueSearch(e.target.value)}
+                    placeholder="Search Lab pricing plans..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#7fc453]"
+                  />
+                </div>
+
+                {catalogues.length > 0 && (
+                  <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+                    {catalogues.map((cat) => {
+                      const selected = selectedCatalogue?._id === cat._id;
+                      return (
+                        <button
+                          key={cat._id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCatalogue(cat);
+                            setForm((prev) => ({
+                              ...prev,
+                              testName: cat.planName || cat.name || prev.testName,
+                            }));
+                          }}
+                          className={`w-full text-left p-3 rounded-xl border transition-all ${
+                            selected
+                              ? 'border-[#7fc453] bg-emerald-50/50 ring-2 ring-[#7fc453]/20'
+                              : 'border-slate-100 bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold text-slate-800">{cat.planName || cat.name}</p>
+                            <p className="text-xs font-black text-[#7fc453]">₦{cat.price?.toLocaleString() || '0'}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Test Name & Category */}
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-2 block text-xs font-bold text-slate-600">
-                    Clinical Notes
-                    <span className="ml-1 font-medium text-slate-400">
-                      (optional)
-                    </span>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+                    Test Name *
                   </label>
+                  <input
+                    required
+                    value={form.testName}
+                    onChange={(e) => setForm({ ...form, testName: e.target.value })}
+                    placeholder="e.g. Full Blood Count (FBC)"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+                    Test Category
+                  </label>
+                  <select
+                    value={form.testCategory}
+                    onChange={(e) => setForm({ ...form, testCategory: e.target.value as LabDepartment })}
+                    className={inputClass}
+                  >
+                    {DEPARTMENTS.map((dept) => (
+                      <option key={dept.value} value={dept.value}>
+                        {dept.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-                  <textarea
-                    rows={4}
-                    value={form.notes}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        notes:
-                          event.target.value,
-                      }))
-                    }
-                    placeholder="Add relevant clinical information or instructions..."
-                    className="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50/50 px-3 py-3 text-xs font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#1b7b68] focus:bg-white focus:ring-4 focus:ring-[#1b7b68]/10"
+              {/* Priority & Sample Type */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+                    Priority
+                  </label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value as LabPriority })}
+                    className={inputClass}
+                  >
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="STAT">STAT (Emergency)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+                    Sample Type
+                  </label>
+                  <input
+                    value={form.sampleType}
+                    onChange={(e) => setForm({ ...form, sampleType: e.target.value })}
+                    placeholder="e.g. Whole Blood (EDTA)"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
-              {/* ACTIONS */}
+              {/* STAT Toggle */}
+              <label className="flex items-center gap-3 p-4 rounded-2xl bg-rose-50/60 border border-rose-200/60 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.isStat}
+                  onChange={(e) => setForm({ ...form, isStat: e.target.checked })}
+                  className="w-4 h-4 accent-rose-600"
+                />
+                <span className="text-xs font-black text-rose-900">
+                  Mark as STAT (Emergency turnaround required)
+                </span>
+              </label>
 
-              <div className="mt-7 flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+              <div className="pt-3 flex justify-end gap-3 border-t border-slate-100">
                 <button
                   type="button"
-                  disabled={creatingOrder}
-                  onClick={closeCreateModal}
-                  className="h-11 rounded-2xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-600 transition-all hover:bg-slate-50 disabled:opacity-50"
+                  onClick={() => setShowCreateModal(false)}
+                  className="px-6 py-3 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
-                  disabled={
-                    creatingOrder ||
-                    !form.patientId
-                  }
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#1b7b68] px-5 text-xs font-bold text-white transition-all hover:bg-[#146253] disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={creatingOrder}
+                  className="px-8 py-3 rounded-full text-white text-xs font-black shadow-lg shadow-[#7fc453]/35 transition active:scale-95 flex items-center gap-2"
+                  style={{ backgroundColor: MAIN_COLOR }}
                 >
-                  {creatingOrder ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Creating Order...
-                    </>
-                  ) : (
-                    <>
-                      <Beaker className="h-4 w-4" />
-                      Create Lab Order
-                    </>
-                  )}
+                  {creatingOrder ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Lab Order'}
                 </button>
               </div>
             </form>
