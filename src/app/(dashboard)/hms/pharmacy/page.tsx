@@ -505,14 +505,34 @@ export default function PharmacyPage() {
   const [showDispenseModal, setShowDispenseModal] = useState(false);
   const [dispensePrescription, setDispensePrescription] = useState<IPrescription | null>(null);
 
+  function extractArray<T>(res: any): T[] {
+    if (!res) return [];
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res.data)) return res.data;
+    if (Array.isArray(res.prescriptions)) return res.prescriptions;
+    if (Array.isArray(res.inventory)) return res.inventory;
+    if (Array.isArray(res.items)) return res.items;
+    if (Array.isArray(res.records)) return res.records;
+    if (Array.isArray(res.dispenses)) return res.dispenses;
+    if (Array.isArray(res.formulary)) return res.formulary;
+    if (Array.isArray(res.data?.prescriptions)) return res.data.prescriptions;
+    if (Array.isArray(res.data?.inventory)) return res.data.inventory;
+    if (Array.isArray(res.data?.items)) return res.data.items;
+    if (Array.isArray(res.data?.records)) return res.data.records;
+    if (Array.isArray(res.data?.dispenses)) return res.data.dispenses;
+    if (Array.isArray(res.data?.formulary)) return res.data.formulary;
+    return [];
+  }
+
   /* FETCH ALL DATA */
   const fetchPrescriptions = useCallback(async () => {
     setPrescriptionsLoading(true);
     try {
-      const data = await apiRequest<IPrescription[]>('/pharmacy/prescriptions');
-      setPrescriptions(data || []);
+      const data = await apiRequest<any>('/pharmacy/prescriptions');
+      setPrescriptions(extractArray<IPrescription>(data));
     } catch (err: any) {
       setGlobalError(err.message || 'Failed to load prescriptions');
+      setPrescriptions([]);
     } finally {
       setPrescriptionsLoading(false);
     }
@@ -521,10 +541,11 @@ export default function PharmacyPage() {
   const fetchInventory = useCallback(async () => {
     setInventoryLoading(true);
     try {
-      const data = await apiRequest<PharmacyInventoryItem[]>('/pharmacy/inventory');
-      setInventory(data || []);
+      const data = await apiRequest<any>('/pharmacy/inventory');
+      setInventory(extractArray<PharmacyInventoryItem>(data));
     } catch (err: any) {
       setGlobalError(err.message || 'Failed to load inventory');
+      setInventory([]);
     } finally {
       setInventoryLoading(false);
     }
@@ -533,10 +554,11 @@ export default function PharmacyPage() {
   const fetchDispenses = useCallback(async () => {
     setDispensesLoading(true);
     try {
-      const data = await apiRequest<IDispenseRecord[]>('/pharmacy/dispenses');
-      setDispenses(data || []);
+      const data = await apiRequest<any>('/pharmacy/dispenses');
+      setDispenses(extractArray<IDispenseRecord>(data));
     } catch (err: any) {
       setGlobalError(err.message || 'Failed to load dispense records');
+      setDispenses([]);
     } finally {
       setDispensesLoading(false);
     }
@@ -545,10 +567,11 @@ export default function PharmacyPage() {
   const fetchFormulary = useCallback(async () => {
     setFormularyLoading(true);
     try {
-      const data = await apiRequest<IFormularyEntry[]>('/pharmacy/formulary');
-      setFormulary(data || []);
+      const data = await apiRequest<any>('/pharmacy/formulary');
+      setFormulary(extractArray<IFormularyEntry>(data));
     } catch (err: any) {
       setGlobalError(err.message || 'Failed to load formulary');
+      setFormulary([]);
     } finally {
       setFormularyLoading(false);
     }
@@ -566,25 +589,42 @@ export default function PharmacyPage() {
   }, [fetchAll]);
 
   /* FILTERED PRESCRIPTIONS */
+  const safePrescriptions = useMemo(
+    () => (Array.isArray(prescriptions) ? prescriptions : []),
+    [prescriptions]
+  );
+  const safeInventory = useMemo(
+    () => (Array.isArray(inventory) ? inventory : []),
+    [inventory]
+  );
+  const safeDispenses = useMemo(
+    () => (Array.isArray(dispenses) ? dispenses : []),
+    [dispenses]
+  );
+  const safeFormulary = useMemo(
+    () => (Array.isArray(formulary) ? formulary : []),
+    [formulary]
+  );
+
   const filteredPrescriptions = useMemo(() => {
-    return prescriptions.filter((p) => {
+    return safePrescriptions.filter((p) => {
       const pName = getPatientName(p.patientId).toLowerCase();
       const pMrn = getPatientMrn(p.patientId).toLowerCase();
       const docName = getPrescriberName(p.prescriberId, p.prescriberName).toLowerCase();
       const query = prescriptionSearch.trim().toLowerCase();
 
       const matchesSearch =
-        !query || pName.includes(query) || pMrn.includes(query) || docName.includes(query) || p._id.toLowerCase().includes(query);
+        !query || pName.includes(query) || pMrn.includes(query) || docName.includes(query) || (p._id && p._id.toLowerCase().includes(query));
       const matchesStatus =
         prescriptionStatusFilter === 'ALL' || p.status === prescriptionStatusFilter;
 
       return matchesSearch && matchesStatus;
     });
-  }, [prescriptions, prescriptionSearch, prescriptionStatusFilter]);
+  }, [safePrescriptions, prescriptionSearch, prescriptionStatusFilter]);
 
   /* FILTERED INVENTORY */
   const filteredInventory = useMemo(() => {
-    return inventory.filter((item) => {
+    return safeInventory.filter((item) => {
       const name = (item.name || item.itemName || '').toLowerCase();
       const generic = (item.genericName || '').toLowerCase();
       const sku = (item.batchNumber || item.gtin || item.sku || '').toLowerCase();
@@ -596,16 +636,16 @@ export default function PharmacyPage() {
 
       return matchesSearch && matchesCategory;
     });
-  }, [inventory, inventorySearch, inventoryCategoryFilter]);
+  }, [safeInventory, inventorySearch, inventoryCategoryFilter]);
 
   /* DYNAMIC METRICS FROM REAL DATA */
   const stats = useMemo(() => {
-    const totalPrescriptions = prescriptions.length;
-    const approvedCount = prescriptions.filter(
+    const totalPrescriptions = safePrescriptions.length;
+    const approvedCount = safePrescriptions.filter(
       (p) => p.status === PrescriptionStatus.APPROVED
     ).length;
-    const dispensesCount = dispenses.length;
-    const lowStockCount = inventory.filter(
+    const dispensesCount = safeDispenses.length;
+    const lowStockCount = safeInventory.filter(
       (item) => (item.quantityInStock || 0) <= (item.reorderLevel || 10)
     ).length;
 
@@ -615,13 +655,13 @@ export default function PharmacyPage() {
       dispensesCount,
       lowStockCount,
     };
-  }, [prescriptions, dispenses, inventory]);
+  }, [safePrescriptions, safeDispenses, safeInventory]);
 
   /* REAL SPARKLINE TRENDS FROM TIMESTAMPS */
   const sparklineTrend = useMemo(() => {
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const counts: Record<string, number> = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
-    prescriptions.forEach((p) => {
+    safePrescriptions.forEach((p) => {
       const ts = p.createdAt || p.requestedAt;
       if (ts) {
         const dayName = days[new Date(ts).getDay()];
@@ -629,15 +669,15 @@ export default function PharmacyPage() {
       }
     });
     return days.map((day) => ({ name: day, val: counts[day] }));
-  }, [prescriptions]);
+  }, [safePrescriptions]);
 
   /* REAL BAR CHART DATA FOR PRESCRIPTIONS WORKLOAD */
   const statusChartData = useMemo(() => {
-    const received = prescriptions.filter((p) => p.status === PrescriptionStatus.RECEIVED).length;
-    const review = prescriptions.filter((p) => p.status === PrescriptionStatus.UNDER_REVIEW).length;
-    const approved = prescriptions.filter((p) => p.status === PrescriptionStatus.APPROVED).length;
-    const dispensed = prescriptions.filter((p) => p.status === PrescriptionStatus.DISPENSED).length;
-    const rejected = prescriptions.filter((p) => p.status === PrescriptionStatus.REJECTED).length;
+    const received = safePrescriptions.filter((p) => p.status === PrescriptionStatus.RECEIVED).length;
+    const review = safePrescriptions.filter((p) => p.status === PrescriptionStatus.UNDER_REVIEW).length;
+    const approved = safePrescriptions.filter((p) => p.status === PrescriptionStatus.APPROVED).length;
+    const dispensed = safePrescriptions.filter((p) => p.status === PrescriptionStatus.DISPENSED).length;
+    const rejected = safePrescriptions.filter((p) => p.status === PrescriptionStatus.REJECTED).length;
 
     return [
       { name: 'Received', count: received, color: '#3b82f6' },
@@ -646,12 +686,12 @@ export default function PharmacyPage() {
       { name: 'Dispensed', count: dispensed, color: '#0ea5e9' },
       { name: 'Rejected', count: rejected, color: '#f87171' },
     ];
-  }, [prescriptions]);
+  }, [safePrescriptions]);
 
   /* REAL DONUT DATA FOR DRUG CATEGORIES */
   const categoryDonutData = useMemo(() => {
     const counts: Record<string, number> = {};
-    inventory.forEach((item) => {
+    safeInventory.forEach((item) => {
       const cat = item.category ? item.category.replaceAll('_', ' ') : 'General';
       counts[cat] = (counts[cat] || 0) + 1;
     });
@@ -662,7 +702,7 @@ export default function PharmacyPage() {
       value,
       color: colors[idx % colors.length],
     }));
-  }, [inventory]);
+  }, [safeInventory]);
 
   return (
     <div className="space-y-6 font-sans text-slate-800 animate-in fade-in duration-300 pb-16">
